@@ -1790,6 +1790,125 @@ export function lessonMatchesTagFilter(lesson: LessonItem, filterTag: string): b
   return false;
 }
 
+/**
+ * جدول التحويلات بين النماذج المتكافئة (A → B / C / D) للتمارين النموذجية.
+ * كل تحويل يطبق على جميع المواضع (وليس الموضع الأول فقط) حتى تبقى معطيات التمرين منسجمة،
+ * وقد تم التحقق رياضياً من كل نموذج:
+ *  - الحسابيات: الكسر a/b يختزل دائماً إلى 10/7 و √(a×b) = k√70.
+ *  - مبرهنة القيم الوسيطية: جذر المعادلة يقع فعلاً داخل ]1, 2[ (f(1) < 0 < f(2) ولا ينعدم f في 1).
+ *  - الحساب المتجهي: MN⃗ و MP⃗ مستقيميتان فعلاً في كل نموذج (انظر correctionGenerator).
+ */
+/** النقطة التي تبلغ فيها الدالة g(x) = kx² + 1 - ln(x) قيمتها الدنيا: x = 1/√(2k) */
+const LN_G_MIN_POINT: Record<number, string> = {
+  1: "1/√2",
+  2: "1/2",
+  3: "1/√6",
+  4: "1/(2√2)",
+  5: "1/√10",
+  6: "1/(2√3)",
+};
+
+export interface SpaceSphereVariant {
+  center: string;
+  R: string;
+  /** المسافة d(Ω, (ABC)) */
+  d: string;
+  /** شعاع الدائرة (Γ) : r = √(R² - d²) */
+  r: string;
+  /** مركز الدائرة (Γ) : المسقط العمودي لـ Ω على (ABC) */
+  H: string;
+  /** القيمة x_Ω + 2y_Ω + 2z_Ω - 5 */
+  planValue: number;
+}
+
+/**
+ * متغيرات الفلكة لتمرين الهندسة الفضائية (المستوى (ABC) : x + 2y + 2z - 5 = 0).
+ * كل متغير تم التحقق منه: d < R و r = √(R² - d²) و H ∈ (ABC).
+ */
+export const SPACE_SPHERE_VARIANTS: { A: SpaceSphereVariant[]; B: SpaceSphereVariant[] } = {
+  A: [
+    { center: "Ω(2, 1, 2)", R: "√5", d: "1", r: "2", H: "H(5/3, 1/3, 4/3)", planValue: 3 },
+    { center: "Ω(1, 2, 3)", R: "√13", d: "2", r: "3", H: "H(1/3, 2/3, 5/3)", planValue: 6 },
+    { center: "Ω(3, 3, 1)", R: "2√2", d: "2", r: "2", H: "H(7/3, 5/3, -1/3)", planValue: 6 },
+    { center: "Ω(0, -1, -1)", R: "5", d: "3", r: "4", H: "H(1, 1, 1)", planValue: -9 },
+  ],
+  B: [
+    { center: "Ω(4, 1, 1)", R: "√10", d: "1", r: "3", H: "H(11/3, 1/3, 1/3)", planValue: 3 },
+    { center: "Ω(-1, 1, -1)", R: "2√5", d: "2", r: "4", H: "H(-1/3, 7/3, 1/3)", planValue: -6 },
+  ],
+};
+
+export function getSpaceSphereVariant(model: string, variantSeed: number = 0): SpaceSphereVariant {
+  const seedMod = Math.abs(Math.floor(variantSeed)) % 4;
+  if (model === "A") return SPACE_SPHERE_VARIANTS.A[seedMod];
+  return SPACE_SPHERE_VARIANTS.B[seedMod % 2];
+}
+
+/** يتعرف على متغير الفلكة انطلاقاً من نص السؤال (لمزامنة التصحيح مع النموذج المعروض) */
+export function findSpaceSphereVariantInText(text: string): SpaceSphereVariant | undefined {
+  return [...SPACE_SPHERE_VARIANTS.A, ...SPACE_SPHERE_VARIANTS.B].find((v) => text.includes(v.center));
+}
+
+export const MODEL_VARIANT_SUBSTITUTIONS: Record<"B" | "C" | "D", Array<[string, string]>> = {
+  B: [
+    ["A = n² + 3n + 4", "A = n² + 5n + 6"],
+    ["a = 540", "a = 720"],
+    ["b = 378", "b = 504"],
+    ["540/378", "720/504"],
+    ["540 × 378", "720 × 504"],
+    ["(n + 11)", "(n + 9)"],
+    ["(2n + 30)", "(2n + 26)"],
+    ["x² - 2x + 3", "x² - 4x + 6"],
+    ["[1, +∞[", "[2, +∞["],
+    ["x³ + x - 3 = 0", "x³ + 2x - 5 = 0"],
+    ["x - 2√x + 2", "x - 4√x + 5"],
+    ["AM⃗ = (3/2)AB⃗", "AM⃗ = 2AB⃗"],
+    ["AN⃗ = 3AC⃗ - AB⃗", "AN⃗ = 3AC⃗ - 2AB⃗"],
+    ["MN⃗ = -(5/2)AB⃗ + 3AC⃗", "MN⃗ = -4AB⃗ + 3AC⃗"],
+    ["AP⃗ = (1/2)AB⃗ + (6/5)AC⃗", "AP⃗ = (3/2)AC⃗"],
+  ],
+  C: [
+    ["A = n² + 3n + 4", "A = n² + 7n + 12"],
+    ["a = 540", "a = 1080"],
+    ["b = 378", "b = 756"],
+    ["540/378", "1080/756"],
+    ["540 × 378", "1080 × 756"],
+    ["(n + 11)", "(n + 13)"],
+    ["(2n + 30)", "(2n + 34)"],
+    ["x² - 2x + 3", "x² - 6x + 10"],
+    ["[1, +∞[", "[3, +∞["],
+    ["x³ + x - 3 = 0", "x³ + 3x - 5 = 0"],
+    ["x - 2√x + 2", "x - 6√x + 10"],
+    ["AM⃗ = (3/2)AB⃗", "AM⃗ = 3AB⃗"],
+    ["AN⃗ = 3AC⃗ - AB⃗", "AN⃗ = 2AC⃗ - AB⃗"],
+    ["MN⃗ = -(5/2)AB⃗ + 3AC⃗", "MN⃗ = -4AB⃗ + 2AC⃗"],
+    ["AP⃗ = (1/2)AB⃗ + (6/5)AC⃗", "AP⃗ = AB⃗ + AC⃗"],
+  ],
+  D: [
+    ["A = n² + 3n + 4", "A = n² + 4n + 3"],
+    ["a = 540", "a = 360"],
+    ["b = 378", "b = 252"],
+    ["540/378", "360/252"],
+    ["540 × 378", "360 × 252"],
+    ["(n + 11)", "(n + 7)"],
+    ["(2n + 30)", "(2n + 22)"],
+    ["x² - 2x + 3", "x² - 8x + 17"],
+    ["[1, +∞[", "[4, +∞["],
+    ["x³ + x - 3 = 0", "x³ + x - 4 = 0"],
+    ["x - 2√x + 2", "x - 8√x + 17"],
+    ["AM⃗ = (3/2)AB⃗", "AM⃗ = (1/2)AB⃗"],
+    ["AN⃗ = 3AC⃗ - AB⃗", "AN⃗ = 4AC⃗ - (1/2)AB⃗"],
+    ["MN⃗ = -(5/2)AB⃗ + 3AC⃗", "MN⃗ = -AB⃗ + 4AC⃗"],
+    ["AP⃗ = (1/2)AB⃗ + (6/5)AC⃗", "AP⃗ = 2AC⃗"],
+  ],
+};
+
+export function applyModelVariantSubstitutions(questions: string[], model: string): string[] {
+  const subs = MODEL_VARIANT_SUBSTITUTIONS[model as "B" | "C" | "D"];
+  if (!subs) return [...questions];
+  return questions.map((q) => subs.reduce((acc, [from, to]) => acc.split(from).join(to), q));
+}
+
 const VARIANT_QUESTIONS_CACHE = new Map<
   string,
   { questionsAr: string[]; questionsFr: string[] }
@@ -1825,108 +1944,11 @@ export function getVariantQuestions(
 
   // إذا كان الأستاذ في الصيغة الأساسية (variantSeed === 0) أو كانت الأسئلة مولدة/معدلة مسبقاً، نستخدمها مع إثرائها عند الحاجة
   if ((variantSeed === 0 || lesson.hasCustomQuestions) && lesson.sampleExerciseAr && lesson.sampleExerciseFr) {
-    if (model === "A") {
-      questionsAr = [...lesson.sampleExerciseAr];
-      questionsFr = [...lesson.sampleExerciseFr];
-    } else if (model === "B") {
-      if (lesson.sampleExerciseModelB_Ar && lesson.sampleExerciseModelB_Fr) {
-        questionsAr = [...lesson.sampleExerciseModelB_Ar];
-        questionsFr = [...lesson.sampleExerciseModelB_Fr];
-  } else {
-        questionsAr = lesson.sampleExerciseAr.map((q) =>
-          q
-            .replace("n² + 3n + 4", "n² + 5n + 6")
-            .replace("540", "720")
-            .replace("378", "504")
-            .replace("(n + 11)", "(n + 9)")
-            .replace("(2n + 30)", "(2n + 26)")
-            .replace("x² - 2x + 3", "x² - 4x + 6")
-            .replace("[1, +∞[", "[2, +∞[")
-            .replace("x³ + x - 3 = 0", "x³ + 2x - 5 = 0")
-            .replace("x - 2√x + 2", "x - 4√x + 5")
-            .replace("(3/2)AB", "(5/2)AB")
-            .replace("3AC - AB", "2AC - 3AB")
-            .replace("-(5/2)AB + 3AC", "-(11/2)AB + 2AC")
-        );
-        questionsFr = lesson.sampleExerciseFr.map((q) =>
-          q
-            .replace("n² + 3n + 4", "n² + 5n + 6")
-            .replace("540", "720")
-            .replace("378", "504")
-            .replace("(n + 11)", "(n + 9)")
-            .replace("(2n + 30)", "(2n + 26)")
-            .replace("x² - 2x + 3", "x² - 4x + 6")
-            .replace("[1, +∞[", "[2, +∞[")
-            .replace("x³ + x - 3 = 0", "x³ + 2x - 5 = 0")
-            .replace("x - 2√x + 2", "x - 4√x + 5")
-            .replace("(3/2)AB", "(5/2)AB")
-            .replace("3AC - AB", "2AC - 3AB")
-            .replace("-(5/2)AB + 3AC", "-(11/2)AB + 2AC")
-        );
-      }
-    } else if (model === "C") {
-      questionsAr = lesson.sampleExerciseAr.map((q) =>
-        q
-          .replace("n² + 3n + 4", "n² + 7n + 12")
-          .replace("540", "1080")
-          .replace("378", "756")
-          .replace("(n + 11)", "(n + 13)")
-          .replace("(2n + 30)", "(2n + 34)")
-          .replace("x² - 2x + 3", "x² - 6x + 10")
-          .replace("[1, +∞[", "[3, +∞[")
-          .replace("x³ + x - 3 = 0", "x³ + 3x - 4 = 0")
-          .replace("x - 2√x + 2", "x - 6√x + 10")
-          .replace("(3/2)AB", "(7/2)AB")
-          .replace("3AC - AB", "4AC - 2AB")
-          .replace("-(5/2)AB + 3AC", "-(7/2)AB + 4AC")
-      );
-      questionsFr = lesson.sampleExerciseFr.map((q) =>
-        q
-          .replace("n² + 3n + 4", "n² + 7n + 12")
-          .replace("540", "1080")
-          .replace("378", "756")
-          .replace("(n + 11)", "(n + 13)")
-          .replace("(2n + 30)", "(2n + 34)")
-          .replace("x² - 2x + 3", "x² - 6x + 10")
-          .replace("[1, +∞[", "[3, +∞[")
-          .replace("x³ + x - 3 = 0", "x³ + 3x - 4 = 0")
-          .replace("x - 2√x + 2", "x - 6√x + 10")
-          .replace("(3/2)AB", "(7/2)AB")
-          .replace("3AC - AB", "4AC - 2AB")
-          .replace("-(5/2)AB + 3AC", "-(7/2)AB + 4AC")
-      );
-  } else {
-      // Model D
-      questionsAr = lesson.sampleExerciseAr.map((q) =>
-        q
-          .replace("n² + 3n + 4", "n² + 4n + 3")
-          .replace("540", "360")
-          .replace("378", "252")
-          .replace("(n + 11)", "(n + 7)")
-          .replace("(2n + 30)", "(2n + 22)")
-          .replace("x² - 2x + 3", "x² - 8x + 17")
-          .replace("[1, +∞[", "[4, +∞[")
-          .replace("x³ + x - 3 = 0", "x³ + x - 2 = 0")
-          .replace("x - 2√x + 2", "x - 8√x + 17")
-          .replace("(3/2)AB", "(9/2)AB")
-          .replace("3AC - AB", "5AC - 3AB")
-          .replace("-(5/2)AB + 3AC", "-(9/2)AB + 5AC")
-      );
-      questionsFr = lesson.sampleExerciseFr.map((q) =>
-        q
-          .replace("n² + 3n + 4", "n² + 4n + 3")
-          .replace("540", "360")
-          .replace("378", "252")
-          .replace("(n + 11)", "(n + 7)")
-          .replace("(2n + 30)", "(2n + 22)")
-          .replace("x² - 2x + 3", "x² - 8x + 17")
-          .replace("[1, +∞[", "[4, +∞[")
-          .replace("x³ + x - 3 = 0", "x³ + x - 2 = 0")
-          .replace("x - 2√x + 2", "x - 8√x + 17")
-          .replace("(3/2)AB", "(9/2)AB")
-          .replace("3AC - AB", "5AC - 3AB")
-          .replace("-(5/2)AB + 3AC", "-(9/2)AB + 5AC")
-      );
+    questionsAr = applyModelVariantSubstitutions(lesson.sampleExerciseAr, model);
+    questionsFr = applyModelVariantSubstitutions(lesson.sampleExerciseFr, model);
+    if (model === "B" && lesson.sampleExerciseModelB_Ar && lesson.sampleExerciseModelB_Fr) {
+      questionsAr = [...lesson.sampleExerciseModelB_Ar];
+      questionsFr = [...lesson.sampleExerciseModelB_Fr];
     }
 
     // إغناء التمارين المقتضبة (أقل من 3 أسئلة) بأسئلة استدلال وتوليف وفق المذكرة المغربية 142-08
@@ -1995,27 +2017,22 @@ export function getVariantQuestions(
       `Calculer le volume de la pyramide $SABCD$, puis déterminer le volume de la pyramide réduite obtenue par section par un plan parallèle à la base passant par $I$.`,
     ];
   } else if (subCat === "هندسة فضائية" || titleFr.includes("espace") || titleAr.includes("الفضائية")) {
-    const seedMod = Math.abs(Math.floor(variantSeed)) % 4;
-    const isAlt = seedMod % 2 === 1;
-    const rList = ["3", "√14", "√17", "5"];
-    const r = model === "A" ? rList[seedMod] : isAlt ? "2√14" : "6";
-    const dPlane = model === "A" ? String(3 + seedMod) : isAlt ? "8" : "6";
-    const center = model === "A" ? (isAlt ? `Ω(${2 + seedMod}, -1, 1)` : `Ω(1, -1, ${2 + seedMod})`) : "Ω(2, 1, -1)";
+    const sv = getSpaceSphereVariant(model, variantSeed);
     questionsAr = [
-      `في الفضاء المنسوب إلى معلم متعامد ممنظم مباشر (O, i, j, k)، نعتبر النقط A(1, 0, 2) و B(2, 1, 0) و C(0, 1, 1) والفلكة (S) التي مركزها ${center} وشعاعها R = ${r}.`,
+      `في الفضاء المنسوب إلى معلم متعامد ممنظم مباشر (O, i, j, k)، نعتبر النقط A(1, 0, 2) و B(1, 2, 0) و C(3, 1, 0) والفلكة (S) التي مركزها ${sv.center} وشعاعها R = ${sv.R}.`,
       `1. أ) أحسب مركبات الجداء المتجهي AB ∧ AC، ثم استنتج أن النقط A و B و C غير مستقيمية.`,
-      `1. ب) بين أن المعادلة الديكارتية للمستوى (ABC) هي: x + 2y + 2z - ${dPlane} = 0.`,
+      `1. ب) بين أن المعادلة الديكارتية للمستوى (ABC) هي: x + 2y + 2z - 5 = 0.`,
       `2. أ) حدد معادلة ديكارتية للفلكة (S)، ثم أحسب مسافة النقطة Ω عن المستوى (ABC).`,
       `2. ب) استنتج أن المستوى (ABC) يقطع الفلكة (S) وفق دائرة (Γ) يطلب تحديد شعاعها r.`,
-      `3. حدد تمثيلاً بارامترياً للمستقيم (Δ) المار من Ω والعمودي على (ABC)، ثم استنتج إحداثيات النقطة H مركز الدائرة (Γ) ومعادلة المستوى (Q) المماس للفلكة (S) عند النقطة A.`,
+      `3. حدد تمثيلاً بارامترياً للمستقيم (Δ) المار من Ω والعمودي على (ABC)، ثم استنتج إحداثيات النقطة H مركز الدائرة (Γ).`,
     ];
     questionsFr = [
-      `Dans l'espace rapporté à un repère orthonormé direct (O, i, j, k), on considère les points A(1, 0, 2), B(2, 1, 0), C(0, 1, 1) et la sphère (S) de centre ${center} et de rayon R = ${r}.`,
+      `Dans l'espace rapporté à un repère orthonormé direct (O, i, j, k), on considère les points A(1, 0, 2), B(1, 2, 0), C(3, 1, 0) et la sphère (S) de centre ${sv.center} et de rayon R = ${sv.R}.`,
       `1. a) Calculer les coordonnées du produit vectoriel AB ∧ AC et en déduire que les points A, B et C ne sont pas alignés.`,
-      `1. b) Montrer qu'une équation cartésienne du plan (ABC) est : x + 2y + 2z - ${dPlane} = 0.`,
+      `1. b) Montrer qu'une équation cartésienne du plan (ABC) est : x + 2y + 2z - 5 = 0.`,
       `2. a) Donner une équation cartésienne de la sphère (S), puis calculer la distance d(Ω, (ABC)).`,
       `2. b) En déduire que le plan (ABC) coupe la sphère (S) suivant un cercle (Γ) dont on précisera le rayon r.`,
-      `3. Déterminer une représentation paramétrique de la droite (Δ) passant par Ω et orthogonale à (ABC), puis en déduire les coordonnées du centre H de (Γ) et l'équation du plan tangent en A.`,
+      `3. Déterminer une représentation paramétrique de la droite (Δ) passant par Ω et orthogonale à (ABC), puis en déduire les coordonnées du centre H de (Γ).`,
     ];
   } else if (titleFr.includes("suite") || titleAr.includes("المتتاليات")) {
     const seedMod = Math.abs(Math.floor(variantSeed)) % 4;
@@ -2043,7 +2060,7 @@ export function getVariantQuestions(
     } else {
       questionsAr = [
         `نعتبر المتتالية العددية (u_n) المعرفة بـ u_0 = ${u0} و u_{n+1} = (${aNum}u_n + ${bNum})/(u_n + 2) لكل n من N.`,
-        `1. أ) أحسب الحدين u_1 و u_2، ثم بين بالترجع أن u_n > ${bNum - 2} لكل n من N.`,
+        `1. أ) أحسب الحدين u_1 و u_2، ثم بين بالترجع أن 0 < u_n < ${bNum} لكل n من N.`,
         `1. ب) تحقق أن u_{n+1} - u_n = -(u_n - ${bNum})(u_n + 1)/(u_n + 2)، ثم أدرس رتابة المتتالية (u_n) واستنتج أنها متقاربة.`,
         `2. نعتبر المتتالية العددية (v_n) المعرفة بـ: v_n = (u_n - ${bNum})/(u_n + 1) لكل n من N.`,
         `2. أ) بين أن (v_n) متتالية هندسية محدداً أساسها q وحدها الأول v_0.`,
@@ -2051,7 +2068,7 @@ export function getVariantQuestions(
       ];
       questionsFr = [
         `Soit (u_n) la suite numérique définie par u_0 = ${u0} et u_{n+1} = (${aNum}u_n + ${bNum})/(u_n + 2) pour tout n ∈ ℕ.`,
-        `1. a) Calculer u_1 et u_2, puis montrer par récurrence que u_n > ${bNum - 2} pour tout n ∈ ℕ.`,
+        `1. a) Calculer u_1 et u_2, puis montrer par récurrence que 0 < u_n < ${bNum} pour tout n ∈ ℕ.`,
         `1. b) Vérifier que u_{n+1} - u_n = -(u_n - ${bNum})(u_n + 1)/(u_n + 2), étudier la monotonie de (u_n) et en déduire qu'elle est convergente.`,
         `2. On considère la suite auxiliaire (v_n) définie sur ℕ par : v_n = (u_n - ${bNum})/(u_n + 1).`,
         `2. a) Montrer que (v_n) est une suite géométrique dont on précisera la raison q et le premier terme v_0.`,
@@ -2063,7 +2080,7 @@ export function getVariantQuestions(
     const kNum = (model === "A" ? 1 : 2) + seedMod;
     const re = `${2 * kNum}√3`;
     const c = `${4 * kNum * kNum}`;
-    const affA = `${kNum}√3 + ${kNum}i`;
+    const affA = kNum === 1 ? "√3 + i" : `${kNum}√3 + ${kNum}i`;
     const affC = `${2 * kNum}i`;
     questionsAr = [
       `I. نعتبر في مجموعة الأعداد العقدية C المعادلة: (E) : z² - ${re} z + ${c} = 0.`,
@@ -2090,7 +2107,7 @@ export function getVariantQuestions(
   ) {
     const seedMod = Math.abs(Math.floor(variantSeed)) % 4;
     const rRoot = (model === "A" ? 1 : 2) + seedMod;
-    const odeEq = `y'' - ${2 * rRoot}y' + ${rRoot * rRoot}y = 0`;
+    const odeEq = `y'' - ${2 * rRoot}y' + ${rRoot === 1 ? "" : rRoot * rRoot}y = 0`;
     questionsAr = [
       `الجزء الأول: نعتبر المعادلة التفاضلية (E) : ${odeEq}.`,
       `1. أ) حل في R المعادلة المميزة المرتبطة بالمعادلة (E)، ثم استنتج الحل العام للمعادلة التفاضلية (E).`,
@@ -2139,18 +2156,19 @@ export function getVariantQuestions(
     const seedMod = Math.abs(Math.floor(variantSeed)) % 5;
     const k = String((model === "A" ? 1 : 2) + seedMod);
     const kCoeff = k === "1" ? "" : k;
+    const gMinPoint = LN_G_MIN_POINT[Number(k)] || `1/√${2 * Number(k)}`;
     questionsAr = [
-      `الجزء الأول: نعتبر الدالة المساعدة g المعرفة على المجال ]0, +∞[ بـ: g(x) = ${kCoeff}x² - ${k} - ln(x).`,
+      `الجزء الأول: نعتبر الدالة المساعدة g المعرفة على المجال ]0, +∞[ بـ: g(x) = ${kCoeff}x² + 1 - ln(x).`,
       `1. أ) أحسب g'(x) لكل x > 0، ثم ضع جدول تغيرات الدالة g على ]0, +∞[ (لا يطلب حساب النهايات).`,
-      `1. ب) أحسب g(1)، ثم استنتج إشارة g(x) على كل من المجالين ]0, 1] و [1, +∞[.`,
+      `1. ب) أحسب g(${gMinPoint})، ثم استنتج أن g(x) > 0 لكل x من ]0, +∞[.`,
       `الجزء الثاني: نعتبر الدالة العددية f المعرفة على ]0, +∞[ بـ: f(x) = ${kCoeff}x - 1 + ln(x)/x، وليكن (C_f) منحناها في معلم متعامد ممنظم (O, i, j).`,
       `2. أ) أحسب lim_{x→0^+} f(x) و lim_{x→+∞} f(x)، وبين أن المستقيم (Δ) ذا المعادلة y = ${kCoeff}x - 1 مقارب مائل للمنحنى (C_f) بجوار +∞ وأدرس وضعه النسبي مع (C_f).`,
       `2. ب) بين أن f'(x) = g(x)/x² لكل x > 0، ضع جدول تغيرات الدالة f، ثم أنشئ المستقيم (Δ) والمنحنى (C_f) وأحسب مساحة الحيز المحصور بين (C_f) و (Δ) والمستقيمين x = 1 و x = e.`,
     ];
     questionsFr = [
-      `Partie I : Soit g la fonction auxiliaire définie sur ]0, +∞[ par : g(x) = ${kCoeff}x² - ${k} - ln(x).`,
+      `Partie I : Soit g la fonction auxiliaire définie sur ]0, +∞[ par : g(x) = ${kCoeff}x² + 1 - ln(x).`,
       `1. a) Calculer g'(x) pour tout x > 0 et dresser le tableau de variations de g sur ]0, +∞[.`,
-      `1. b) Calculer g(1) et en déduire le signe de g(x) sur ]0, +∞[.`,
+      `1. b) Calculer g(${gMinPoint}) et en déduire que g(x) > 0 pour tout x ∈ ]0, +∞[.`,
       `Partie II : On considère la fonction f définie sur ]0, +∞[ par : f(x) = ${kCoeff}x - 1 + ln(x)/x et (C_f) sa courbe représentative dans un repère orthonormé (O, i, j).`,
       `2. a) Calculer les limites de f en 0^+ et en +∞, montrer que la droite (Δ) : y = ${kCoeff}x - 1 est asymptote oblique à (C_f) en +∞ et étudier leur position relative.`,
       `2. b) Montrer que f'(x) = g(x)/x² pour tout x > 0, dresser le tableau de variations de f, construire (Δ) et (C_f), puis calculer l'aire du domaine compris entre (C_f), (Δ) et les droites x = 1 et x = e.`,
@@ -3791,23 +3809,24 @@ export function getQuestionBaremesAndLevels(
     Math.max(1, Math.round((questionCount * normN1) / 100))
   );
 
+  // 1) تحديد مستوى كل سؤال (المستوى الذي اختاره الأستاذ يدوياً له الأولوية)
   for (let i = 0; i < questionCount; i++) {
     const customLvl = customLevels?.[i];
-    if (customLvl) {
-      levels.push(customLvl);
-      rawRatios.push(customLvl === "N1" ? Math.max(15, normN1 / targetN1Count) : customLvl === "N3" ? Math.max(10, normN3) : Math.max(15, n2));
-    } else if (i < targetN1Count) {
-      levels.push("N1");
-      rawRatios.push(Math.max(10, normN1 / Math.max(1, targetN1Count)));
-    } else if (i >= questionCount - targetN3Count) {
-      levels.push("N3");
-      rawRatios.push(Math.max(10, normN3 / Math.max(1, targetN3Count)));
-    } else {
-      levels.push("N2");
-      const n2Count = Math.max(1, questionCount - targetN1Count - targetN3Count);
-      rawRatios.push(Math.max(10, (100 - normN1 - normN3) / n2Count));
-    }
+    if (customLvl) levels.push(customLvl);
+    else if (i < targetN1Count) levels.push("N1");
+    else if (i >= questionCount - targetN3Count) levels.push("N3");
+    else levels.push("N2");
   }
+
+  // 2) توزيع حصة كل مستوى (N1/N2/N3) بالتساوي على أسئلته الفعلية،
+  //    بنفس القاعدة سواء كانت المستويات تلقائية أو محددة يدوياً
+  const normN2 = Math.max(0, 100 - normN1 - normN3);
+  const levelShare: Record<"N1" | "N2" | "N3", number> = { N1: normN1, N2: normN2, N3: normN3 };
+  const levelCount: Record<"N1" | "N2" | "N3", number> = { N1: 0, N2: 0, N3: 0 };
+  levels.forEach((lvl) => levelCount[lvl]++);
+  levels.forEach((lvl) => {
+    rawRatios.push(Math.max(10, levelShare[lvl] / Math.max(1, levelCount[lvl])));
+  });
 
   if (customBaremes && customBaremes.length > 0) {
     return Array.from({ length: questionCount }, (_, idx) => {
@@ -4535,12 +4554,12 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
             ],
             sampleExerciseAr: [
               "ليكن ABC مثلثاً. أنشئ النقطتين M و N بحيث: AM⃗ = (3/2)AB⃗ و AN⃗ = 3AC⃗ - AB⃗.",
-              "بين باستعمال علاقة شال أن: MN⃗ = -(5/2)AB⃗ + 3AC⃗، ثم عبر عن المتجهة MP⃗ بدلالة AB⃗ و AC⃗ حيث P النقطة المعرفة بـ BP⃗ = (6/5)BC⃗.",
+              "بين باستعمال علاقة شال أن: MN⃗ = -(5/2)AB⃗ + 3AC⃗، ثم عبر عن المتجهة MP⃗ بدلالة AB⃗ و AC⃗ حيث P النقطة المعرفة بـ AP⃗ = (1/2)AB⃗ + (6/5)AC⃗.",
               "بين أن المتجهتين MN⃗ و MP⃗ مستقيميتان، ثم استنتج أن النقط M و N و P مستقيمية.",
             ],
             sampleExerciseFr: [
               "Soit ABC un triangle. Construire les points M et N tels que : AM⃗ = (3/2)AB⃗ et AN⃗ = 3AC⃗ - AB⃗.",
-              "Montrer à l'aide de la relation de Chasles que : MN⃗ = -(5/2)AB⃗ + 3AC⃗, puis exprimer le vecteur MP⃗ en fonction de AB⃗ et AC⃗ où P est le point défini par BP⃗ = (6/5)BC⃗.",
+              "Montrer à l'aide de la relation de Chasles que : MN⃗ = -(5/2)AB⃗ + 3AC⃗, puis exprimer le vecteur MP⃗ en fonction de AB⃗ et AC⃗ où P est le point défini par AP⃗ = (1/2)AB⃗ + (6/5)AC⃗.",
               "Montrer que les vecteurs MN⃗ et MP⃗ sont colinéaires, puis en déduire que les points M, N et P sont alignés.",
             ],
           },
@@ -6294,7 +6313,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
           {
             lessonAr: "الدوال اللوغاريتمية",
             lessonFr: "Fonctions logarithmiques",
-            weight: 40,
+            weight: 55,
             hours: "14h",
             category: "Calculus",
             subCategory: "تحليل",
@@ -6306,7 +6325,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
           {
             lessonAr: "الأعداد العقدية (الشطر 1)",
             lessonFr: "Nombres complexes (Partie 1)",
-            weight: 60,
+            weight: 45,
             hours: "10h",
             category: "Algebra",
             subCategory: "أعداد عقدية",
@@ -6374,7 +6393,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
           {
             lessonAr: "الهندسة الفضائية (الجداء السلمي والمتجهي)",
             lessonFr: "Géométrie dans l'espace (Produit scalaire et vectoriel)",
-            weight: 20,
+            weight: 45,
             hours: "10h",
             category: "Geometry",
             subCategory: "هندسة فضائية",
@@ -6386,7 +6405,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
           {
             lessonAr: "حساب الاحتمالات",
             lessonFr: "Calcul des probabilités",
-            weight: 80,
+            weight: 55,
             hours: "12h",
             category: "Probabilities",
             subCategory: "احتمالات وإحصاء",

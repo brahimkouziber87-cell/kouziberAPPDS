@@ -410,6 +410,15 @@ function setCachedValue<T>(cache: Map<string, T>, key: string, value: T): void {
 }
 
 /**
+ * Politique de confiance KaTeX : seuls \href et \url vers http(s)/mailto sont autorisés.
+ * Les énoncés peuvent provenir de sources externes (TeX importé, OCR, IA, sujets partagés),
+ * donc \href{javascript:...}, \htmlStyle, \htmlData, \includegraphics... restent bloqués.
+ */
+export const KATEX_SAFE_TRUST = (context: { command: string; protocol?: string }): boolean =>
+  (context.command === "\\href" || context.command === "\\url") &&
+  ["http", "https", "mailto"].includes(context.protocol || "");
+
+/**
  * Rendu sécurisé d'une formule LaTeX avec KaTeX (avec cache LRU rapide en mémoire).
  */
 export function renderSingleLatexFormula(
@@ -437,7 +446,7 @@ export function renderSingleLatexFormula(
       macros: KATEX_MOROCCAN_MACROS,
       output: "htmlAndMathml",
       strict: false,
-      trust: true,
+      trust: KATEX_SAFE_TRUST,
     });
   } catch {
     const safeTex = tex
