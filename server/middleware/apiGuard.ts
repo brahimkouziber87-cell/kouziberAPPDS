@@ -72,13 +72,9 @@ export function createApiRateLimiter(options: RateLimiterOptions) {
     timestamps.filter((t) => t > cutoff);
 
   const middleware = (req: Request, res: Response, next: NextFunction) => {
-    const clientIp =
-      (typeof req.headers["x-forwarded-for"] === "string"
-        ? req.headers["x-forwarded-for"].split(",")[0].trim()
-        : undefined) ||
-      req.ip ||
-      req.socket?.remoteAddress ||
-      "local";
+    // لا نعتمد ترويسة X-Forwarded-For مباشرة لأن العميل يستطيع تزويرها لتجاوز الحد؛
+    // req.ip يحترم إعداد "trust proxy" في Express عند التشغيل خلف وكيل موثوق.
+    const clientIp = req.ip || req.socket?.remoteAddress || "local";
 
     const now = Date.now();
     const cutoff = now - windowMs;

@@ -3711,6 +3711,69 @@ try {
   assert(false, `Section 44 variant correctness test crashed: ${e.message}`);
 }
 
+// =====================================================================
+// 45. Realistic DS trial: each lesson gets an exercise of its own topic
+// =====================================================================
+console.log("\n--- 45. Testing lesson/exercise topic match, cache isolation & A/B variation (national tracks) ---");
+try {
+  const nationalCodes = Object.keys(CURRICULUM_DB).filter((c) => CURRICULUM_DB[c].system !== "MISSION_FRANCAISE");
+  const allLessons = nationalCodes.flatMap((c) =>
+    (["S1", "S2"] as const).flatMap((s) => Object.values(CURRICULUM_DB[c].semesters[s]).flat().map((l) => ({ code: c, l })))
+  );
+  const qFr = (code: string, title: string, model = "A") => {
+    const hit = allLessons.find((x) => x.code === code && x.l.lessonFr === title)!;
+    return getVariantQuestions(hit.l, model, false, 0).questionsFr.join(" ");
+  };
+
+  // a) primitives: no integrals / ODE before they are taught; integral: no ODE; ECO never gets ODE
+  const prim = qFr("2BAC_PC", "Fonctions primitives");
+  const integ = qFr("2BAC_PC", "Calcul intégral");
+  const ecoAll = allLessons.filter((x) => x.code === "2BAC_ECO_TGC").map((x) => getVariantQuestions(x.l, "A", false, 0).questionsFr.join(" ")).join(" ");
+  assert(
+    /primitive/i.test(prim) && !/\\int|différentielle/i.test(prim) && /\\int/.test(integ) && !/différentielle/i.test(integ) && !/différentielle/i.test(ecoAll),
+    "Primitives exercise uses no integral/ODE, integral exercise has no ODE, and 2BAC ECO never receives a differential equation"
+  );
+
+  // b) topic match for lessons that previously received another lesson's exercise
+  const rot = qFr("1BAC_SE", "La rotation dans le plan");
+  const mat = qFr("1BAC_ECO", "Matrices et systèmes linéaires");
+  const space1 = qFr("1BAC_SE", "Vecteurs de l'espace et géométrie analytique");
+  const lineL = qFr("TCLSH", "Repère dans le plan et équation d'une droite");
+  assert(
+    /rotation/i.test(rot) && /matrice/i.test(mat) && !/∧|wedge|sphère/i.test(space1) && !/cercle|scalaire/i.test(lineL),
+    "Rotation, matrices, 1BAC analytic space (no vector product/sphere) and TCLSH line exercises match their lessons"
+  );
+
+  // c) cache isolation: same French title in 1BAC_SM (14h) and 2BAC_SM (20h)
+  const arith1 = qFr("1BAC_SM", "Arithmétique dans Z");
+  const arith2 = qFr("2BAC_SM", "Arithmétique dans Z");
+  assert(arith1 !== arith2 && /Gauss|\\mathbb\{Z\}\^2/.test(arith2), "Lessons sharing a French title (Arithmétique dans Z, 1BAC vs 2BAC SM) get their own level's exercise");
+
+  // d) no generic placeholder questions, no repeated exercise inside a semester, model B differs from A
+  let generic = 0, repeated = 0, sameAB = 0;
+  for (const code of nationalCodes) {
+    for (const sem of ["S1", "S2"] as const) {
+      const seen = new Map<string, string>();
+      for (const [ds, lessons] of Object.entries(CURRICULUM_DB[code].semesters[sem])) {
+        let a = "", b = "";
+        for (const l of lessons) {
+          const qa = getVariantQuestions(l, "A", false, 0).questionsFr;
+          const qb = getVariantQuestions(l, "B", true, 0).questionsFr;
+          if (qa.some((q) => /propriété généralisée|associée à la capacité/.test(q))) generic++;
+          const sig = qa.join("|");
+          if (seen.has(sig) && seen.get(sig) !== ds) repeated++;
+          seen.set(sig, ds);
+          a += sig; b += qb.join("|");
+        }
+        if (a === b) sameAB++;
+      }
+    }
+  }
+  assert(generic === 0 && repeated === 0 && sameAB === 0, `National DS trial: 0 generic questions, 0 repeated exercises per semester, 0 identical A/B papers (got ${generic}/${repeated}/${sameAB})`);
+} catch (e: any) {
+  assert(false, `Section 45 DS trial test crashed: ${e.message}`);
+}
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");

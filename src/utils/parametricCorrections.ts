@@ -11,6 +11,7 @@ import {
   type SpaceSphereVariant,
 } from "../data/curriculum";
 import type { QuestionSolution } from "./correctionGenerator";
+import { getDedicatedExercise } from "../data/dedicatedExercises";
 
 type Lang = { ar: string; fr: string };
 
@@ -601,6 +602,30 @@ export function buildPlaneDistanceCorrection(questionsAr: string[], questionsFr:
       [0.5, { ar: "إحداثيات $H$", fr: "Coordonnées de $H$" }],
     ]),
   ]);
+}
+
+// ---------------------------------------------------------------------------
+// 10. التمارين المخصصة (dedicatedExercises.ts): مطابقة كل سؤال مطبوع بعنصر إجابته
+// ---------------------------------------------------------------------------
+export function buildDedicatedCorrection(
+  lessonFr: string,
+  hours: string | undefined,
+  model: string,
+  questionsFr: string[]
+): QuestionSolution[] | null {
+  const ded = getDedicatedExercise(lessonFr, model, { hours });
+  if (!ded || questionsFr.length === 0) return null;
+  const used = new Set<number>();
+  const out: QuestionSolution[] = [];
+  for (let i = 0; i < questionsFr.length; i++) {
+    const j = ded.questions.findIndex((dq, idx) => !used.has(idx) && dq.q.fr === questionsFr[i]);
+    if (j < 0) return null;
+    used.add(j);
+    const dq = ded.questions[j];
+    const total = dq.c.reduce((a, [p]) => a + p, 0);
+    out.push(sol(i, questionsFr[i], dq.s, total, dq.c));
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------

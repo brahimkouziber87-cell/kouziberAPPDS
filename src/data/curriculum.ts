@@ -1,3 +1,4 @@
+import { getDedicatedExercise, registerDedicatedLessonTracks } from "./dedicatedExercises";
 export type EducationSystem = "MAROC_NATIONAL" | "MISSION_FRANCAISE";
 export type CycleType = "ALL" | "TC" | "1BAC" | "2BAC" | "2NDE" | "1ERE_SPE" | "TERM_SPE" | "TERM_EXP" | "TERM_COMPL";
 export type DocLanguage = "FR" | "AR" | "BILINGUAL";
@@ -1866,6 +1867,10 @@ export const MODEL_VARIANT_SUBSTITUTIONS: Record<"B" | "C" | "D", Array<[string,
     ["AN⃗ = 3AC⃗ - AB⃗", "AN⃗ = 3AC⃗ - 2AB⃗"],
     ["MN⃗ = -(5/2)AB⃗ + 3AC⃗", "MN⃗ = -4AB⃗ + 3AC⃗"],
     ["AP⃗ = (1/2)AB⃗ + (6/5)AC⃗", "AP⃗ = (3/2)AC⃗"],
+    // 1BAC_ECO: المعادلات والنظمات والبرمجة الخطية
+    ["2x^2 - 7x + 3", "2x^2 - 5x + 2"],
+    ["2x + y = 7 \\\\ x + 3y = 11", "3x + y = 9 \\\\ x + 2y = 8"],
+    ["Z = 40x + 30y", "Z = 30x + 40y"],
   ],
   C: [
     ["A = n² + 3n + 4", "A = n² + 7n + 12"],
@@ -1883,6 +1888,10 @@ export const MODEL_VARIANT_SUBSTITUTIONS: Record<"B" | "C" | "D", Array<[string,
     ["AN⃗ = 3AC⃗ - AB⃗", "AN⃗ = 2AC⃗ - AB⃗"],
     ["MN⃗ = -(5/2)AB⃗ + 3AC⃗", "MN⃗ = -4AB⃗ + 2AC⃗"],
     ["AP⃗ = (1/2)AB⃗ + (6/5)AC⃗", "AP⃗ = AB⃗ + AC⃗"],
+    // 1BAC_ECO: المعادلات والنظمات والبرمجة الخطية
+    ["2x^2 - 7x + 3", "2x^2 - 9x + 4"],
+    ["2x + y = 7 \\\\ x + 3y = 11", "x + y = 4 \\\\ 2x + 3y = 11"],
+    ["Z = 40x + 30y", "Z = 50x + 20y"],
   ],
   D: [
     ["A = n² + 3n + 4", "A = n² + 4n + 3"],
@@ -1900,6 +1909,10 @@ export const MODEL_VARIANT_SUBSTITUTIONS: Record<"B" | "C" | "D", Array<[string,
     ["AN⃗ = 3AC⃗ - AB⃗", "AN⃗ = 4AC⃗ - (1/2)AB⃗"],
     ["MN⃗ = -(5/2)AB⃗ + 3AC⃗", "MN⃗ = -AB⃗ + 4AC⃗"],
     ["AP⃗ = (1/2)AB⃗ + (6/5)AC⃗", "AP⃗ = 2AC⃗"],
+    // 1BAC_ECO: المعادلات والنظمات والبرمجة الخطية
+    ["2x^2 - 7x + 3", "2x^2 - 3x + 1"],
+    ["2x + y = 7 \\\\ x + 3y = 11", "x + 2y = 7 \\\\ 2x + y = 8"],
+    ["Z = 40x + 30y", "Z = 20x + 30y"],
   ],
 };
 
@@ -1925,7 +1938,7 @@ export function getVariantQuestions(
     lesson.hasCustomQuestions || lesson.isImportedSimulation
       ? `${(lesson.sampleExerciseAr || []).length}:${(lesson.sampleExerciseAr || [])[0] || ""}:${(lesson.sampleExerciseFr || [])[0] || ""}`
       : "std";
-  const cacheKey = `${lesson.lessonFr}|${model}|${shuffleQuestions ? 1 : 0}|${variantSeed}|${density}|${customSig}`;
+  const cacheKey = `${lesson.lessonFr}|${lesson.lessonAr}|${lesson.hours}|${model}|${shuffleQuestions ? 1 : 0}|${variantSeed}|${density}|${customSig}`;
   const cached = VARIANT_QUESTIONS_CACHE.get(cacheKey);
   if (cached) {
     return {
@@ -1943,7 +1956,16 @@ export function getVariantQuestions(
   let questionsFr: string[] = [];
 
   // إذا كان الأستاذ في الصيغة الأساسية (variantSeed === 0) أو كانت الأسئلة مولدة/معدلة مسبقاً، نستخدمها مع إثرائها عند الحاجة
-  if ((variantSeed === 0 || lesson.hasCustomQuestions) && lesson.sampleExerciseAr && lesson.sampleExerciseFr) {
+  // تمارين مخصصة للدروس التي لا يناسبها أي قالب عام (انظر dedicatedExercises.ts)
+  const dedicated =
+    !lesson.hasCustomQuestions && !lesson.isImportedSimulation
+      ? getDedicatedExercise(lesson.lessonFr, model, { hours: lesson.hours })
+      : null;
+
+  if (dedicated) {
+    questionsAr = dedicated.questions.map((dq) => dq.q.ar);
+    questionsFr = dedicated.questions.map((dq) => dq.q.fr);
+  } else if ((variantSeed === 0 || lesson.hasCustomQuestions) && lesson.sampleExerciseAr && lesson.sampleExerciseFr) {
     questionsAr = applyModelVariantSubstitutions(lesson.sampleExerciseAr, model);
     questionsFr = applyModelVariantSubstitutions(lesson.sampleExerciseFr, model);
     if (model === "B" && lesson.sampleExerciseModelB_Ar && lesson.sampleExerciseModelB_Fr) {
@@ -8427,6 +8449,8 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
 // تطوير إنتاج التقويمات التشخيصية وفق المنهاج المغربي
 // (المذكرة الوزارية المنظمة لأسبوع التقويم التشخيصي والدعم الاستدراكي)
 // =============================================================================
+
+registerDedicatedLessonTracks(CURRICULUM_DB);
 
 export interface MoroccanDiagnosticItem {
   id: string;

@@ -84,7 +84,8 @@ export function useSlideDigitalLock(): UseSlideDigitalLockReturn {
   }, []);
 
   const handleLockWithPassword = useCallback((newPwd: string) => {
-    const clean = newPwd.trim() || "2026";
+    const clean = newPwd.trim();
+    if (clean.length < 3) return;
     setTeacherPasswordHash(clean);
     try {
       localStorage.setItem(TEACHER_LOCK_PWD_STORAGE_KEY, clean);
@@ -141,7 +142,7 @@ export const SlideDigitalLockModal: React.FC<SlideDigitalLockModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setPasswordInput(isSlideLocked ? "" : currentSavedPassword);
+      setPasswordInput("");
       setErrorMsg("");
     }
   }, [isOpen, isSlideLocked, currentSavedPassword]);
@@ -245,7 +246,7 @@ export const SlideDigitalLockModal: React.FC<SlideDigitalLockModalProps> = ({
             />
             {!isSlideLocked && (
               <p className="text-[11px] text-slate-400 mt-1">
-                يمكنك الاحتفاظ بالرمز الافتراضي المحفوظ ({currentSavedPassword}) أو إدخال رمز سري جديد خاص بك.
+                أدخل رمزاً سرياً من 3 رموز على الأقل. لا يُعرض الرمز على الشاشة حتى لا يراه التلاميذ أثناء العرض.
               </p>
             )}
           </div>

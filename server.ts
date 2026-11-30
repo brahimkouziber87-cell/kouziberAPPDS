@@ -50,18 +50,22 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
+/** أسماء النماذج قابلة للتعديل من متغيرات البيئة دون تغيير الكود (تحقق منها في 2026-11 على صفحة نماذج Gemini الرسمية) */
+const GEMINI_FAST_MODEL = process.env.GEMINI_FAST_MODEL?.trim() || "gemini-3.8-flash";
+const GEMINI_REASONING_MODEL = process.env.GEMINI_REASONING_MODEL?.trim() || "gemini-4-argon";
+
 function resolveGeminiModel(modelChoice?: string): {
   sdkModel: string;
   displayLabel: string;
 } {
-  if (modelChoice === "gemini-4-argon") {
+  if (modelChoice === "gemini-4-argon" || modelChoice === GEMINI_REASONING_MODEL) {
     return {
-      sdkModel: "gemini-4-argon",
+      sdkModel: GEMINI_REASONING_MODEL,
       displayLabel: "Gemini 4 Argon (High-Reasoning Math Engine)",
     };
   }
   return {
-    sdkModel: "gemini-3.8-flash",
+    sdkModel: GEMINI_FAST_MODEL,
     displayLabel: "Gemini 3.8 Flash (Fast Pedagogical Engine)",
   };
 }
@@ -133,7 +137,7 @@ async function generateGeminiContentWithFallback(
     // Fallback to gemini-3.8-flash without thinkingConfig
     try {
       return await client.models.generateContent({
-        model: "gemini-3.8-flash",
+        model: GEMINI_FAST_MODEL,
         contents: contents as any,
         ...(config && Object.keys(config).length > 0 ? { config } : {}),
       });
@@ -2649,6 +2653,11 @@ ${ex.solutionsFr.map((s) => `  \\item ${s}`).join("\n")}
 
 async function startServer() {
   const app = express();
+  // خلف وكيل عكسي (Cloud Run / AI Studio) عيّن TRUST_PROXY=1 ليعتمد Express عنوان العميل الحقيقي
+  if (process.env.TRUST_PROXY) {
+    const hops = Number(process.env.TRUST_PROXY);
+    app.set("trust proxy", Number.isFinite(hops) ? hops : true);
+  }
   const httpServer = http.createServer(app);
   const PORT = Number(process.env.PORT) || 3000;
 
@@ -5333,7 +5342,7 @@ ${extractedText.slice(0, 7000)}
     });
   }
 
-  httpServer.listen(PORT, "0.0.0.0", () => {
+  httpServer.listen(PORT, process.env.HOST || "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
 }
