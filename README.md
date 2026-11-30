@@ -1,20 +1,42 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# منصة الهندسة البيداغوجية والتقويم — الرياضيات (الثانوي التأهيلي)
 
-# Run and deploy your AI Studio app
+تطبيق ويب لإعداد وثائق تدريس الرياضيات وفق المنهاج المغربي والبعثة الفرنسية:
 
-This contains everything you need to run your app locally.
+- **الفروض المحروسة** وفق المذكرة 142-08، مع نماذج متكافئة A / B / C / D، وسلم تنقيط بمضاعفات 0.25 نقطة، وتوزيع المستويات N1 / N2 / N3، وعناصر إجابة مفصلة.
+- **الفروض المنزلية والسلاسل**، و**الجذاذات** وفق التوجيهات التربوية 2007، و**الروائز التشخيصية**، و**التوزيع السنوي**.
+- **التصدير** إلى PDF و LaTeX و Typst و Word و LMS (Moodle / Google Classroom / IMS QTI).
+- أدوات مساعدة: GeoGebra، شبكات التقويم 142-08، OCR، جدول الحصص، المساعد الذكي (Gemini).
 
-View your app in AI Studio: https://ai.studio/apps/f0f1c38b-b5dc-4eef-acb3-0dafc02af058
+يغطي التطبيق 14 مسلكاً وطنياً (الجذوع المشتركة، الأولى والثانية باكالوريا) و5 مستويات للبعثة الفرنسية.
 
-## Run Locally
+## التشغيل محلياً
 
-**Prerequisites:**  Node.js
+المتطلبات: Node.js.
 
+```bash
+npm install
+npm run dev        # الخادم والواجهة على http://localhost:3000
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+انسخ `.env.example` إلى `.env.local` وضع فيه مفتاح `GEMINI_API_KEY` لتفعيل ميزات الذكاء الاصطناعي. بدون مفتاح، يعمل التطبيق بمحركه المحلي.
+
+على شبكة مشتركة (مؤسسة، قاعة أساتذة)، عيّن `HOST=127.0.0.1` حتى لا تستعمل أجهزة أخرى رصيد مفتاحك.
+
+## الأوامر
+
+| الأمر | الوظيفة |
+| --- | --- |
+| `npm run dev` | تشغيل الخادم والواجهة للتطوير |
+| `npm run build` | بناء نسخة الإنتاج في `dist/` |
+| `npm run lint` | فحص الأنواع (TypeScript) |
+| `npm test` | مجموعة الاختبارات (`test_suite.ts`) |
+| `npm run desktop:electron` | نسخة سطح المكتب |
+| `npm run tablet:cap-sync` | مزامنة نسخة اللوحات (Capacitor) |
+
+## بنية المشروع
+
+- `src/data/curriculum.ts`: المقررات والدروس والأوزان، ومولّد التمارين ونماذجها المتكافئة.
+- `src/utils/correctionGenerator.ts` و `src/utils/parametricCorrections.ts`: عناصر الإجابة وسلم التنقيط المطابقان للتمرين المطبوع.
+- `src/components/`: الواجهة والنوافذ (الفرض، المعاينة القابلة للطباعة، الأدوات).
+- `server.ts` و `server/`: خادم Express (واجهات الذكاء الاصطناعي، OCR، GeoGebra، Wolfram).
+- `firestore.rules`: قواعد حماية الفروض المحفوظة في Firebase.

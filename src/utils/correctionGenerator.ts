@@ -12,6 +12,7 @@ import {
   alignParametricSolutions,
   buildArithmeticCorrection,
   buildComplexCorrection,
+  buildDedicatedCorrection,
   buildExponentialCorrection,
   buildIntegralCorrection,
   buildLogarithmCorrection,
@@ -27,11 +28,16 @@ import {
  * يعيد null إذا لم يكن التمرين من التمارين النموذجية المعروفة.
  */
 function buildParametricSolutions(
+  lesson: LessonItem,
   model: string,
   questionsAr: string[],
   questionsFr: string[]
 ): QuestionSolution[] | null {
   const m = ["A", "B", "C", "D"].includes(model) ? model : "A";
+  if (!lesson.hasCustomQuestions && !lesson.isImportedSimulation) {
+    const dedicated = buildDedicatedCorrection(lesson.lessonFr, lesson.hours, m, questionsFr);
+    if (dedicated) return dedicated;
+  }
   const fr = questionsFr.join(" ");
   let canonical: QuestionSolution[] | null = null;
   if (/A = n² \+ \d+n \+ \d+/.test(fr) && /a = \d+ et b = \d+/.test(fr)) {
@@ -182,7 +188,7 @@ export function generateExerciseCorrection(
     };
   }
 
-  const parametricSolutions = buildParametricSolutions(String(model), questionsAr, questionsFr);
+  const parametricSolutions = buildParametricSolutions(safeLesson, String(model), questionsAr, questionsFr);
   if (parametricSolutions) {
     solutions.push(...parametricSolutions);
   } else if (
