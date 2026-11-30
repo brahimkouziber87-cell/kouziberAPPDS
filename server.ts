@@ -17,6 +17,17 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+/** يقبل فقط روابط http(s) صالحة (يمنع javascript: و data: داخل رموز QR والأشكال التفاعلية) */
+function isSafeHttpUrl(value: unknown): boolean {
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > 2048) return false;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 function hasValidGeminiKey(): boolean {
   const key = process.env.GEMINI_API_KEY;
   return Boolean(
@@ -3848,7 +3859,7 @@ ${exercisesJson}
         /complex|arg|rot|trans/i.test(cleanFileName) ||
         /عقدية|دوران|تحاكي/i.test(titleAr || lessonKey || "");
 
-      let targetUrl = customUrl;
+      let targetUrl = isSafeHttpUrl(customUrl) ? String(customUrl).trim() : "";
       if (!targetUrl) {
         const materialMatch = cleanFileName.match(/([a-zA-Z0-9]{8})/);
         if (materialMatch) {
@@ -3915,8 +3926,8 @@ ${exercisesJson}
   app.post("/api/geogebra/generate-qr", async (req, res) => {
     try {
       const { url } = req.body;
-      if (!url) {
-        return res.status(400).json({ error: "الرابط مطلوب لتوليد رمز QR" });
+      if (!isSafeHttpUrl(url)) {
+        return res.status(400).json({ error: "رابط صالح (http أو https) مطلوب لتوليد رمز QR" });
       }
 
       const qrCodeDataUrl = await QRCode.toDataURL(url, {

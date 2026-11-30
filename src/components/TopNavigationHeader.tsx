@@ -541,7 +541,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
         {/* Zone 2: القوائم المنسدلة المنظمة في الشريط العلوي */}
         <nav
           aria-label="القوائم المنسدلة الرئيسية لإنتاج الوثائق البيداغوجية"
-          className="flex flex-wrap items-center gap-1 shrink-0"
+          className="flex flex-wrap items-center gap-1 shrink-0 max-w-full"
         >
           {/* =================================================================
               1. اللائحة المنسدلة الأولى: الفروض المحروسة · السلاسل · الفروض المنزلية

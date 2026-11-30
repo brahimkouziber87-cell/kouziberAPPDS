@@ -6313,7 +6313,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
           {
             lessonAr: "الدوال اللوغاريتمية",
             lessonFr: "Fonctions logarithmiques",
-            weight: 40,
+            weight: 55,
             hours: "14h",
             category: "Calculus",
             subCategory: "تحليل",
@@ -6325,7 +6325,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
           {
             lessonAr: "الأعداد العقدية (الشطر 1)",
             lessonFr: "Nombres complexes (Partie 1)",
-            weight: 60,
+            weight: 45,
             hours: "10h",
             category: "Algebra",
             subCategory: "أعداد عقدية",
@@ -6393,7 +6393,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
           {
             lessonAr: "الهندسة الفضائية (الجداء السلمي والمتجهي)",
             lessonFr: "Géométrie dans l'espace (Produit scalaire et vectoriel)",
-            weight: 20,
+            weight: 45,
             hours: "10h",
             category: "Geometry",
             subCategory: "هندسة فضائية",
@@ -6405,7 +6405,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
           {
             lessonAr: "حساب الاحتمالات",
             lessonFr: "Calcul des probabilités",
-            weight: 80,
+            weight: 55,
             hours: "12h",
             category: "Probabilities",
             subCategory: "احتمالات وإحصاء",
