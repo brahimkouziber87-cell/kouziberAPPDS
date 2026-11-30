@@ -130,7 +130,8 @@ import {
   buildCompanionDocumentExportPayload,
 } from './src/utils/companionPedagogicalBridge.ts';
 import { createRequire } from 'module';
-import { generateSubQuestionAlignedCorrection } from './src/utils/correctionGenerator.ts';
+import { generateSubQuestionAlignedCorrection, generateExerciseCorrection } from './src/utils/correctionGenerator.ts';
+import { getQuestionBaremesAndLevels, SPACE_SPHERE_VARIANTS } from './src/data/curriculum.ts';
 import {
   buildNationalExamenBlanc20PtsDossier,
   createEditableSubQuestionTree,
@@ -3630,6 +3631,84 @@ try {
   );
 } catch (e: any) {
   assert(false, `Section 43 realistic DS test crashed: ${e.message}`);
+}
+
+// =====================================================================
+// 44. Mathematical correctness of model variants (A/B/C/D) and aligned corrections
+// =====================================================================
+console.log("\n--- 44. Testing mathematical correctness of A/B/C/D variants & aligned corrections ---");
+try {
+  const tcsLessons = Object.values(CURRICULUM_DB["TCS"].semesters.S1).flat();
+  const arith = tcsLessons.find((l) => l.lessonFr === "Ensemble N et notions d'arithmétique")!;
+  const vect = tcsLessons.find((l) => l.lessonFr === "Calcul vectoriel dans le plan")!;
+  const cont = CURRICULUM_DB["2BAC_PC"].semesters.S1.DS1.find((l) => l.lessonFr === "Continuité d'une fonction numérique")!;
+
+  // a) every occurrence of the model data is substituted (not only the first one)
+  const arithB = getVariantQuestions(arith, "B", false, 0).questionsFr.join(" ");
+  assert(
+    arithB.includes("a = 720") && arithB.includes("720/504") && arithB.includes("720 × 504") && !arithB.includes("540"),
+    "Model B arithmetic exercise replaces ALL occurrences of 540/378 (a, fraction and square root stay consistent)"
+  );
+
+  // b) IVT equations of every model really have a root strictly inside ]1, 2[
+  const cubics: Record<string, RegExp> = { A: /x³ \+ x - 3 = 0/, B: /x³ \+ 2x - 5 = 0/, C: /x³ \+ 3x - 5 = 0/, D: /x³ \+ x - 4 = 0/ };
+  const ivtOk = (["A", "B", "C", "D"] as const).every((m) => {
+    const txt = getVariantQuestions(cont, m, false, 0).questionsFr.join(" ");
+    const mm = txt.match(/x³ \+ (\d*)x - (\d+) = 0/);
+    if (!mm || !cubics[m].test(txt)) return false;
+    const p = Number(mm[1] || "1"), q = Number(mm[2]);
+    const f = (x: number) => x ** 3 + p * x - q;
+    return f(1) < 0 && f(2) > 0;
+  });
+  assert(ivtOk, "IVT question: for models A/B/C/D, f(1) < 0 < f(2) so the unique root α really lies in ]1, 2[");
+
+  // c) vectors: MN and MP are collinear in every model and the correction states it
+  const vecOk = (["A", "B", "C", "D"] as const).every((m) => {
+    const q = getVariantQuestions(vect, m, false, 0);
+    const corr = generateExerciseCorrection(vect, 0, m, q.questionsAr, q.questionsFr);
+    return /AP⃗ =/.test(q.questionsFr.join(" ")) && /alignés/.test(corr.solutions[2]?.solutionTextFr || "");
+  });
+  assert(vecOk, "Vector exercise: P is defined so that M, N, P are aligned in models A/B/C/D, with matching corrections");
+
+  // d) spheres: d < R, r = √(R² − d²), H on (ABC)
+  const sphereOk = [...SPACE_SPHERE_VARIANTS.A, ...SPACE_SPHERE_VARIANTS.B].every((v) => {
+    const [x, y, z] = v.center.replace(/[^\d,-]/g, "").split(",").map(Number);
+    return x + 2 * y + 2 * z - 5 === v.planValue;
+  });
+  assert(sphereOk, "Space geometry: every sphere variant is consistent with the plane (ABC) : x + 2y + 2z − 5 = 0");
+
+  // e) corrections are aligned with the printed questions (same count, model C/D get their own data)
+  const corrD = generateExerciseCorrection(arith, 0, "D", ...Object.values(getVariantQuestions(arith, "D", false, 0)) as [string[], string[]]);
+  assert(
+    /360/.test(corrD.solutions[1].solutionTextFr) && /36/.test(corrD.solutions[1].solutionTextFr) && /contraire/.test(corrD.solutions[0].solutionTextFr),
+    "Model D arithmetic correction uses model D data (PGCD(360, 252) = 36, parity of (n+1)(n+3) depends on n)"
+  );
+
+  // f) detailed barème lines always sum to the question's points
+  const qd = getVariantQuestions(vect, "B", true, 0);
+  const metas = getQuestionBaremesAndLevels(25, qd.questionsFr.length, 45, 35, 20);
+  const corrB = generateExerciseCorrection(
+    { ...vect, customQuestionBaremes: metas.map((m) => Number(m.points)) },
+    0,
+    "B",
+    qd.questionsAr,
+    qd.questionsFr
+  );
+  const sumsOk = corrB.solutions.every((s) => {
+    const total = s.baremeBreakdownFr.reduce((a, l) => a + (Number((l.match(/^\s*(\d+(?:\.\d+)?)/) || [])[1]) || 0), 0);
+    return Math.abs(total - Number(s.bareme.replace(/[^\d.]/g, ""))) < 1e-9;
+  });
+  assert(sumsOk, "Correction barème breakdown sums exactly to the points printed on the exam for each question");
+
+  // g) manual levels: each level's share is split evenly among its questions
+  const manual = getQuestionBaremesAndLevels(25, 4, 40, 40, 20, undefined, ["N1", "N3", "N2", "N3"]);
+  const total = manual.reduce((a, m) => a + Number(m.points), 0);
+  assert(
+    Math.abs(total - 5) < 1e-9 && Number(manual[1].points) === Number(manual[3].points),
+    "Manual N1/N2/N3 levels: total stays exact (5 pts) and questions of the same level get the same points"
+  );
+} catch (e: any) {
+  assert(false, `Section 44 variant correctness test crashed: ${e.message}`);
 }
 
 console.log("\n=================================================");

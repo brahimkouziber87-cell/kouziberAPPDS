@@ -56,6 +56,7 @@ import {
   ModuleType,
 } from "../data/curriculum";
 import { TeacherLogo, TeacherLogoVariant } from "./TeacherLogo";
+import { ToolsLauncherMenu, type ToolsLauncherItem } from "./ToolsLauncherMenu";
 import { MATH_SYMBOLS_LIBRARY, MathSymbolItem } from "./MathSymbolPaletteBar";
 
 export interface TopNavigationHeaderProps {
@@ -2104,158 +2105,111 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             </div>
           </div>
 
-          {/* الجناح الأيسر: كافة أيقونات الأدوات السريعة بحجم مضغوط لتظهر جميعها دون إخفاء */}
-          <div className="flex flex-wrap items-center gap-1 text-[10.5px]">
+          {/* الجناح الأيسر: قائمة الأدوات المتخصصة + أزرار الحالة الأساسية (المراجعة، Drive، القراءة، الإعدادات) */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+            <ToolsLauncherMenu
+              items={([
+                onOpenVoiceCommandStudio && {
+                  id: "voice",
+                  label: isVoiceListening ? "الأوامر الصوتية (استماع...)" : "الأوامر الصوتية",
+                  description: "التحكم في التبويبات وإدراج العناصر الرياضية بالصوت",
+                  icon: Mic,
+                  iconClassName: "text-rose-600",
+                  onClick: onOpenVoiceCommandStudio,
+                  isActive: !!isVoiceListening,
+                },
+                onOpenGeoGebraLibrary && {
+                  id: "geogebra",
+                  label: "مكتبة GeoGebra",
+                  description: "قوالب تفاعلية وإدراج الأشكال الهندسية في التمارين",
+                  icon: Compass,
+                  iconClassName: "text-cyan-600",
+                  onClick: onOpenGeoGebraLibrary,
+                },
+                onOpenWeeklyTimetable && {
+                  id: "timetable",
+                  label: "جدول الحصص",
+                  description: "إنشاء جدول الحصص الأسبوعي وتصديره PDF",
+                  icon: Clock,
+                  iconClassName: "text-indigo-600",
+                  onClick: onOpenWeeklyTimetable,
+                },
+                onOpenEvalGridTemplatesLibrary && {
+                  id: "grids",
+                  label: "شبكات التقويم 142-08",
+                  description: "قوالب شبكات التقويم المتوافقة مع المذكرة وتعديلها",
+                  icon: Table2,
+                  iconClassName: "text-emerald-600",
+                  onClick: onOpenEvalGridTemplatesLibrary,
+                },
+                onOpenDidacticChecklist && {
+                  id: "checklist",
+                  label: "بطاقة التأشير الديداكتيكي",
+                  description: "مراقبة مطابقة الوثيقة للمذكرة 142-08",
+                  icon: FileCheck2,
+                  iconClassName: "text-cyan-700",
+                  onClick: onOpenDidacticChecklist,
+                },
+                onOpenCustomExamComposer && {
+                  id: "composer",
+                  label: "امتحان هجين",
+                  description: "تأليف امتحان تركيبي بدمج تمارين عدة دروس",
+                  icon: Layers,
+                  iconClassName: "text-sky-600",
+                  onClick: onOpenCustomExamComposer,
+                },
+                onOpenDualExamComparison && {
+                  id: "compare",
+                  label: "مقارنة فرضين",
+                  description: "مقارنة التدرج البيداغوجي وتوزيع النقط جنباً إلى جنب",
+                  icon: Split,
+                  iconClassName: "text-indigo-600",
+                  onClick: onOpenDualExamComparison,
+                },
+                onOpenAsymptoteVisualizer && {
+                  id: "asymptotes",
+                  label: "مستكشف المنحنيات C_f",
+                  description: "المقاربات والفروع اللانهائية وتمثيل الدوال",
+                  icon: TrendingUp,
+                  iconClassName: "text-sky-700",
+                  onClick: onOpenAsymptoteVisualizer,
+                },
+                onOpenOcrScanner && {
+                  id: "ocr",
+                  label: "التصحيح بالمسح الضوئي (OCR)",
+                  description: "تصحيح أوراق التلاميذ الممسوحة مع تحسين جودة الصورة",
+                  icon: ScanLine,
+                  iconClassName: "text-emerald-700",
+                  onClick: onOpenOcrScanner,
+                },
+                onOpenLmsExport && {
+                  id: "lms",
+                  label: "تصدير LMS",
+                  description: "Moodle و Google Classroom و IMS QTI",
+                  icon: GraduationCap,
+                  iconClassName: "text-amber-600",
+                  onClick: onOpenLmsExport,
+                },
+                onOpenFavorites && {
+                  id: "favorites",
+                  label: "المفضلة",
+                  description: "الوصول السريع إلى النماذج والتمارين المحفوظة",
+                  icon: Star,
+                  iconClassName: "text-amber-500",
+                  onClick: onOpenFavorites,
+                  badge: favoritesCount,
+                },
+              ] as Array<ToolsLauncherItem | undefined | false>).filter(
+                (item): item is ToolsLauncherItem => Boolean(item)
+              )}
+            />
+
             <div className="flex flex-wrap items-center gap-1 p-0.5 bg-slate-50/90 rounded-lg border border-slate-200/80">
-              {onOpenVoiceCommandStudio && (
-                <button
-                  type="button"
-                  onClick={onOpenVoiceCommandStudio}
-                  className={`h-6 px-1.5 rounded-md font-black border transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
-                    isVoiceListening
-                      ? "bg-rose-600 text-white border-rose-400 animate-pulse"
-                      : "bg-rose-950 text-rose-200 border-rose-500/80 hover:bg-rose-900"
-                  }`}
-                  title="مركز الأوامر الصوتية للتحكم في التبويبات وإدراج العناصر الرياضية بالصوت"
-                >
-                  <Mic
-                    className={`w-3 h-3 shrink-0 ${
-                      isVoiceListening ? "text-white" : "text-rose-400"
-                    }`}
-                  />
-                  <span>{isVoiceListening ? "استماع..." : "صوت"}</span>
-                </button>
-              )}
-
-              {onOpenGeoGebraLibrary && (
-                <button
-                  type="button"
-                  onClick={onOpenGeoGebraLibrary}
-                  className="h-6 px-1.5 rounded-md font-black bg-cyan-950 text-cyan-200 border border-cyan-500/80 hover:bg-cyan-900 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="مكتبة قوالب GeoGebra التفاعلية وإدراج الأشكال الهندسية مباشرة في التمارين المخصصة"
-                >
-                  <Compass className="w-3 h-3 text-cyan-400 shrink-0" />
-                  <span>GeoGebra</span>
-                </button>
-              )}
-
-              {onOpenWeeklyTimetable && (
-                <button
-                  type="button"
-                  onClick={onOpenWeeklyTimetable}
-                  className="h-6 px-1.5 rounded-md font-black bg-indigo-950 text-indigo-200 border border-indigo-500/80 hover:bg-indigo-900 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="إنشاء جدول الحصص الأسبوعي للأستاذ وتصديره بصيغة PDF"
-                >
-                  <Clock className="w-3 h-3 text-indigo-400 shrink-0" />
-                  <span>الحصص</span>
-                </button>
-              )}
-
-              {onOpenEvalGridTemplatesLibrary && (
-                <button
-                  type="button"
-                  onClick={onOpenEvalGridTemplatesLibrary}
-                  className="h-6 px-1.5 rounded-md font-black bg-emerald-950 text-emerald-200 border border-emerald-500/80 hover:bg-emerald-900 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="مكتبة قوالب شبكات التقويم المتوافقة مع المذكرة 142-08 وتعديلها مباشرة"
-                >
-                  <Table2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                  <span>شبكة 142</span>
-                </button>
-              )}
-
-              {onOpenCustomExamComposer && (
-                <button
-                  type="button"
-                  onClick={onOpenCustomExamComposer}
-                  className="h-6 px-1.5 rounded-md font-black bg-cyan-950 text-cyan-200 border border-cyan-500/80 hover:bg-cyan-900 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="تأليف وتوليد امتحان تركيبي مخصص بدمج تمارين الدروس"
-                >
-                  <Layers className="w-3 h-3 text-cyan-400 shrink-0" />
-                  <span>هجين</span>
-                </button>
-              )}
-
-              {onOpenOcrScanner && (
-                <button
-                  type="button"
-                  onClick={onOpenOcrScanner}
-                  className="h-6 px-1.5 rounded-md font-black bg-emerald-900 text-emerald-100 border border-emerald-400/70 hover:bg-emerald-800 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="التصحيح التلقائي للصور الممسوحة ضوئياً (OCR) مع تعزيز جودة الصورة"
-                >
-                  <ScanLine className="w-3 h-3 text-emerald-300 shrink-0" />
-                  <span>OCR</span>
-                </button>
-              )}
-
-              {onOpenLmsExport && (
-                <button
-                  type="button"
-                  onClick={onOpenLmsExport}
-                  className="h-6 px-1.5 rounded-md font-black bg-amber-950 text-amber-200 border border-amber-500/80 hover:bg-amber-900 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="تصدير الفروض والتمارين بصيغ LMS التفاعلية (Moodle / Google Classroom / IMS QTI)"
-                >
-                  <GraduationCap className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span>LMS</span>
-                </button>
-              )}
-
-              {onOpenFavorites && (
-                <button
-                  type="button"
-                  onClick={onOpenFavorites}
-                  className="h-6 px-1.5 rounded-md font-black bg-amber-400 text-slate-950 border border-amber-300 hover:bg-amber-300 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="مكتبة النماذج والتمارين المفضلة للوصول السريع إليها"
-                >
-                  <Star className="w-3 h-3 fill-slate-950 text-slate-950 shrink-0" />
-                  <span>المفضلة</span>
-                  {favoritesCount > 0 && (
-                    <span className="bg-slate-950 text-amber-300 px-1 rounded-full font-mono text-[9px]">
-                      {favoritesCount}
-                    </span>
-                  )}
-                </button>
-              )}
-
-              {onOpenDualExamComparison && (
-                <button
-                  type="button"
-                  onClick={onOpenDualExamComparison}
-                  className="h-6 px-1.5 rounded-md font-black bg-gradient-to-r from-cyan-600 to-indigo-700 text-white border border-cyan-400 hover:brightness-110 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="المقارنة الذكية: فتح فرضين في نافذتين متجاورتين لمقارنة التدرج البيداغوجي وتوزيع النقط"
-                >
-                  <Split className="w-3 h-3 text-cyan-200 shrink-0" />
-                  <span>مقارنة</span>
-                </button>
-              )}
-
-              {onOpenAsymptoteVisualizer && (
-                <button
-                  type="button"
-                  onClick={onOpenAsymptoteVisualizer}
-                  className="h-6 px-1.5 rounded-md font-black bg-sky-950 text-sky-200 border border-sky-500/80 hover:bg-sky-900 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="مستكشف المقاربات والفروع اللانهائية والمنحنيات C_f"
-                >
-                  <TrendingUp className="w-3 h-3 text-sky-400 shrink-0" />
-                  <span>C_f</span>
-                </button>
-              )}
-
-              {onOpenDidacticChecklist && (
-                <button
-                  type="button"
-                  onClick={onOpenDidacticChecklist}
-                  className="h-6 px-1.5 rounded-md font-black bg-slate-900 text-cyan-300 border border-cyan-500/80 hover:bg-slate-800 transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="فتح بطاقة المراقبة والتأشير الديداكتيكي للوثيقة (Note 142-08)"
-                >
-                  <FileCheck2 className="w-3 h-3 text-cyan-400 shrink-0" />
-                  <span>142-08</span>
-                </button>
-              )}
 
               <button
                 type="button"
                 onClick={onToggleAuditPanel}
-                className={`h-6 px-1.5 rounded-md font-bold border transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
+                className={`h-7 px-1.5 rounded-md font-bold border transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
                   showAuditPanel
                     ? "bg-slate-900 text-cyan-300 border-slate-900"
                     : auditIssueCount === 0
@@ -2275,14 +2229,14 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                   type="button"
                   onClick={onToggleDrivePanel}
                   disabled={isLoggingInDrive}
-                  className="h-6 bg-white hover:bg-slate-100 text-slate-700 font-bold px-1.5 rounded-md border border-slate-200 transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-7 bg-white hover:bg-slate-100 text-slate-700 font-bold px-1.5 rounded-md border border-slate-200 transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                   title="Google Drive"
                 >
                   <Cloud className="w-3 h-3 text-sky-600 shrink-0" />
                   <span>{isLoggingInDrive ? "..." : "Drive"}</span>
                 </button>
               ) : (
-                <div className="h-6 flex items-center gap-1 bg-teal-50 border border-teal-200 px-1.5 rounded-md shrink-0">
+                <div className="h-7 flex items-center gap-1 bg-teal-50 border border-teal-200 px-1.5 rounded-md shrink-0">
                   <button
                     type="button"
                     onClick={onToggleDrivePanel}
@@ -2295,6 +2249,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                     type="button"
                     onClick={onDriveLogout}
                     title="تسجيل الخروج من Google Drive"
+                    aria-label="تسجيل الخروج من Google Drive"
                     className="text-slate-500 hover:text-rose-600 p-0.5 flex items-center justify-center cursor-pointer"
                   >
                     <LogOut className="w-2.5 h-2.5" />
@@ -2306,7 +2261,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                 <button
                   type="button"
                   onClick={onToggleReadingMode}
-                  className={`h-6 px-1.5 rounded-md font-black border transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-7 px-1.5 rounded-md font-black border transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                     isReadingMode
                       ? "bg-amber-400 text-slate-950 border-amber-300 ring-2 ring-amber-400/50"
                       : "bg-indigo-950 hover:bg-indigo-900 text-amber-200 border-indigo-700"
@@ -2321,7 +2276,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
               <button
                 type="button"
                 onClick={onToggleConfigDeck}
-                className={`h-6 px-1.5 rounded-md font-bold border transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`h-7 px-1.5 rounded-md font-bold border transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                   isConfigDeckCollapsed
                     ? "bg-slate-900 text-white border-slate-900"
                     : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
@@ -2336,7 +2291,8 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                 type="button"
                 onClick={onResetPreferences}
                 title="استعادة الإعدادات الافتراضية"
-                className="h-6 w-6 text-slate-500 hover:text-rose-600 flex items-center justify-center rounded-md border border-slate-200 hover:border-rose-200 hover:bg-rose-50 transition shrink-0 cursor-pointer"
+                aria-label="استعادة الإعدادات الافتراضية"
+                className="h-7 w-7 text-slate-500 hover:text-rose-600 flex items-center justify-center rounded-md border border-slate-200 hover:border-rose-200 hover:bg-rose-50 transition shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
               </button>

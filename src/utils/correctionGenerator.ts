@@ -8,6 +8,52 @@ import {
   decomposeQuestionIntoSubQuestions,
   SubQuestionDecompositionMode,
 } from "./dsSupervisedExamEnhancements";
+import {
+  alignParametricSolutions,
+  buildArithmeticCorrection,
+  buildComplexCorrection,
+  buildExponentialCorrection,
+  buildIntegralCorrection,
+  buildLogarithmCorrection,
+  buildPlaneDistanceCorrection,
+  buildSpaceCorrection,
+  buildSuitesCorrection,
+  buildVectorCorrection,
+  rescaleBreakdown,
+} from "./parametricCorrections";
+
+/**
+ * يحاول بناء عناصر إجابة مطابقة حرفياً لمعطيات التمرين المعروض (النموذج والمتغير العددي).
+ * يعيد null إذا لم يكن التمرين من التمارين النموذجية المعروفة.
+ */
+function buildParametricSolutions(
+  model: string,
+  questionsAr: string[],
+  questionsFr: string[]
+): QuestionSolution[] | null {
+  const m = ["A", "B", "C", "D"].includes(model) ? model : "A";
+  const fr = questionsFr.join(" ");
+  let canonical: QuestionSolution[] | null = null;
+  if (/A = n² \+ \d+n \+ \d+/.test(fr) && /a = \d+ et b = \d+/.test(fr)) {
+    canonical = buildArithmeticCorrection(m, questionsFr);
+  } else if (fr.includes("AM⃗ =") && fr.includes("AN⃗ =") && fr.includes("AP⃗ =")) {
+    canonical = buildVectorCorrection(m, questionsFr);
+  } else {
+    canonical =
+      buildSuitesCorrection(questionsAr, questionsFr) ||
+      buildComplexCorrection(questionsAr, questionsFr) ||
+      buildLogarithmCorrection(questionsAr, questionsFr) ||
+      buildExponentialCorrection(questionsAr, questionsFr) ||
+      buildIntegralCorrection(questionsAr, questionsFr) ||
+      buildSpaceCorrection(questionsAr, questionsFr) ||
+      buildPlaneDistanceCorrection(questionsAr, questionsFr);
+  }
+  return canonical ? alignParametricSolutions(canonical, questionsFr) : null;
+}
+
+function sumBreakdown(lines: string[]): number {
+  return lines.reduce((acc, l) => acc + (Number((l.match(/^\s*(\d+(?:\.\d+)?)/) || [])[1]) || 0), 0);
+}
 
 export interface QuestionSolution {
   questionNumber: string;
@@ -136,469 +182,9 @@ export function generateExerciseCorrection(
     };
   }
 
-  if (titleFr.includes("arithm") || titleAr.includes("حسابيات")) {
-    const isModelA = model === "A";
-    solutions.push({
-      questionNumber: "1",
-      questionText: questionsFr[0] || questionsAr[0] || "Étude de parité",
-      solutionTextAr: isModelA
-        ? `دراسة زوجية $A = n^2 + 3n + 4$ :
-نكتب $A = n(n + 3) + 4$.
-- الحالة الأولى: إذا كان $n$ زوجياً ($n = 2k$)، فإن $n(n+3) = 2k(2k+3) = 2K$ عدد زوجي.
-- الحالة الثانية: إذا كان $n$ فردياً ($n = 2k+1$)، فإن $n+3 = 2k+4 = 2(k+2)$ عدد زوجي، وبالتالي $n(n+3)$ عدد زوجي.
-في كلتا الحالتين، $n(n+3)$ زوجي، وبما أن 4 زوجي، فإن $A$ مجموع عددين زوجيين، إذن $A$ زوجي قطعا لكل $n \\in \\mathbb{N}$.`
-        : `دراسة زوجية $A = n^2 + 5n + 6$ :
-نلاحظ أن $A = (n+2)(n+3)$.
-بما أن $(n+2)$ و $(n+3)$ عددان صحيحان طبيعيان متتاليان، فإن جداءهما دائماً عدد زوجي (أحدهما بالضرورة مضاعف لـ 2).
-إذن $A$ زوجي قطعا لكل $n \\in \\mathbb{N}$.`,
-      solutionTextFr: isModelA
-        ? `Étude de la parité de $A = n^2 + 3n + 4$ :
-On factorise partiellement : $A = n(n + 3) + 4$.
-- 1er cas : Si $n$ est pair ($n = 2k$), alors $n(n+3)$ est pair comme multiple de 2.
-- 2ème cas : Si $n$ est impair ($n = 2k+1$), alors $n+3 = 2k+4 = 2(k+2)$ est pair, donc $n(n+3)$ est pair.
-Conclusion : Le produit de deux entiers de parités différentes ou de même parité donne $n(n+3)$ pair. Comme 4 est pair, la somme $A$ est strictement paire pour tout $n \\in \\mathbb{N}$.`
-        : `Étude de la parité de $A = n^2 + 5n + 6$ :
-On remarque la factorisation $A = (n+2)(n+3)$.
-Comme $(n+2)$ et $(n+3)$ sont deux entiers consécutifs, leur produit est obligatoirement pair.
-Par conséquent, $A$ est un nombre pair pour tout entier naturel $n$.`,
-      bareme: "1.00 pt",
-      baremeBreakdownAr: [
-        "0.25 ن : صياغة التفكيك أو فصل الحالات",
-        "0.50 ن : تبرير زوجية الجداء $n(n+3)$ أو الجداء المتتالي",
-        "0.25 ن : الاستنتاج النهائي بأن $A$ زوجي",
-      ],
-      baremeBreakdownFr: [
-        "0.25 pt : Écriture de la factorisation ou disjonction des cas",
-        "0.50 pt : Justification rigoureuse de la parité du produit",
-        "0.25 pt : Conclusion conforme pour tout $n \\in \\mathbb{N}$",
-      ],
-      pedagogicalNoteAr: "ملاحظة للأستاذ: تقبل أي طريقة صحيحة مثل كتابة $A = n(n+1) + 2n + 4$.",
-      pedagogicalNoteFr: "Remarque correcteur : Valider toute méthode exacte (ex: produit d'entiers consécutifs).",
-    });
-
-    solutions.push({
-      questionNumber: "2",
-      questionText: questionsFr[1] || questionsAr[1] || "Décomposition PGCD et PPCM",
-      solutionTextAr: isModelA
-        ? `تفكيك العددين $a = 540$ و $b = 378$ :
-- $540 = 54 \\times 10 = 2 \\times 3^3 \\times 2 \\times 5 = 2^2 \\times 3^3 \\times 5$
-- $378 = 2 \\times 189 = 2 \\times 3^3 \\times 7$
-حساب القاسم المشترك الأكبر $PGCD(a,b)$ :
-نأخذ العوامل الأولية المشتركة ذات الأصغر أس : $PGCD(540, 378) = 2^1 \\times 3^3 = 2 \\times 27 = 54$.
-حساب المضاعف المشترك الأصغر $PPCM(a,b)$ :
-نأخذ العوامل الأولية المشتركة وغير المشتركة ذات الأكبر أس :
-$PPCM(540, 378) = 2^2 \\times 3^3 \\times 5 \\times 7 = 4 \\times 27 \\times 35 = 3780$.
-(التحقق: $PGCD \\times PPCM = 54 \\times 3780 = 204120 = 540 \\times 378$).`
-        : `تفكيك العددين $a = 720$ و $b = 504$ :
-- $720 = 2^4 \\times 3^2 \\times 5$
-- $504 = 2^3 \\times 3^2 \\times 7$
-حساب $PGCD(a,b) = 2^3 \\times 3^2 = 8 \\times 9 = 72$.
-حساب $PPCM(a,b) = 2^4 \\times 3^2 \\times 5 \\times 7 = 16 \\times 9 \\times 35 = 5040$.`,
-      solutionTextFr: isModelA
-        ? `Décomposition en facteurs premiers :
-- $a = 540 = 2^2 \\times 3^3 \\times 5$
-- $b = 378 = 2 \\times 3^3 \\times 7$
-Calcul du PGCD : facteurs premiers communs avec le plus petit exposant :
-$\\text{PGCD}(540, 378) = 2^1 \\times 3^3 = 54$.
-Calcul du PPCM : facteurs communs et non communs avec le plus grand exposant :
-$\\text{PPCM}(540, 378) = 2^2 \\times 3^3 \\times 5 \\times 7 = 3780$.`
-        : `Décomposition en facteurs premiers :
-- $a = 720 = 2^4 \\times 3^2 \\times 5$
-- $b = 504 = 2^3 \\times 3^2 \\times 7$
-$\\text{PGCD}(720, 504) = 2^3 \\times 3^2 = 72$.
-$\\text{PPCM}(720, 504) = 2^4 \\times 3^2 \\times 5 \\times 7 = 5040$.`,
-      bareme: "1.25 pt",
-      baremeBreakdownAr: [
-        "0.50 ن : التفكيك السليم للعددين إلى جداء عوامل أولية",
-        "0.375 ن : تحديد قيمة PGCD مع القاعدة",
-        "0.375 ن : تحديد قيمة PPCM مع القاعدة",
-      ],
-      baremeBreakdownFr: [
-        "0.50 pt : Décompositions exactes en puissances de premiers",
-        "0.375 pt : Détermination et calcul du PGCD",
-        "0.375 pt : Détermination et calcul du PPCM",
-      ],
-    });
-
-    solutions.push({
-      questionNumber: "3",
-      questionText: questionsFr[2] || questionsAr[2] || "Divisibilité (n+11) | (2n+30)",
-      solutionTextAr: isModelA
-        ? `تحديد قيم $n \\in \\mathbb{N}$ بحيث $(n+11)$ يقسم $(2n+30)$ :
-لدينا $(n+11)$ يقسم $(2n+30)$، وبما أن $(n+11)$ يقسم دائماً $2(n+11) = 2n+22$.
-إذن $(n+11)$ يقسم الفرق : $(2n+30) - (2n+22) = 8$.
-وبالتالي $(n+11)$ ينتمي لمجموعة قواسم 8 الموجبة : $\\mathcal{D}_8 = \\{1, 2, 4, 8\\}$.
-بما أن $n \\in \\mathbb{N}$ فإن $n + 11 \\ge 11$.
-وحيث أن أكبر قاسم للعدد 8 هو 8 وأصغر من 11، فإنه لا يوجد أي عدد صحيح طبيعي $n$ يحقق هذا الشرط.
-مجموعة الحلول : $S = \\emptyset$.`
-        : `تحديد قيم $n \\in \\mathbb{N}$ بحيث $(n+9)$ يقسم $(2n+26)$ :
-لدينا $(n+9)$ يقسم $(2n+26) - 2(n+9) = 2n+26 - (2n+18) = 8$.
-إذن $(n+9) \\in \\{1, 2, 4, 8\\}$.
-بما أن $n \\ge 0 \\Rightarrow n+9 \\ge 9 > 8$. إذن لا يوجد حل في $\\mathbb{N}$ ($S = \\emptyset$).`,
-      solutionTextFr: isModelA
-        ? `Condition de divisibilité :
-On a $(n+11) \\mid (2n+30)$ et de manière évidente $(n+11) \\mid 2(n+11) = 2n+22$.
-Par combinaison linéaire, $(n+11)$ divise leur différence : $(2n+30) - (2n+22) = 8$.
-Donc $(n+11) \\in \\text{Div}(8) = \\{1, 2, 4, 8\\}$.
-Or, comme $n \\in \\mathbb{N}$, on a $n \\ge 0 \\implies n + 11 \\ge 11$.
-Comme aucun diviseur de 8 n'est supérieur ou égal à 11, il n'existe aucun entier naturel $n$ solution.
-Conclusion : $\\mathcal{S} = \\emptyset$.`
-        : `Condition $(n+9) \\mid (2n+26)$ :
-$(n+9) \\mid (2n+26 - 2(n+9)) = 8$.
-Or $n \\ge 0 \\implies n+9 \\ge 9 > 8$. L'ensemble des solutions dans $\\mathbb{N}$ est vide : $\\mathcal{S} = \\emptyset$.`,
-      bareme: "1.25 pt",
-      baremeBreakdownAr: [
-        "0.50 ن : استعمال التوافق أو خاصية الفرق للتخلص من المجهول n",
-        "0.50 ن : حصر قواسم العدد 8 ومقارنتها مع $n+11$",
-        "0.25 ن : استنتاج مجموعة الحلول بدقة",
-      ],
-      baremeBreakdownFr: [
-        "0.50 pt : Élimination de l'inconnue $n$ par combinaison linéaire",
-        "0.50 pt : Détermination des diviseurs et encadrement",
-        "0.25 pt : Déduction rigoureuse de l'ensemble vide",
-      ],
-    });
-
-    solutions.push({
-      questionNumber: "4",
-      questionText: questionsFr[3] || questionsAr[3] || "Résolution dans ℕ² de x² - y² = 28",
-      solutionTextAr: `حل المعادلة $x^2 - y^2 = 28$ في $\\mathbb{N}^2$ :
-نعمل الطرف الأيسر باستعمال المتطابقة الهامة : $(x - y)(x + y) = 28$.
-بما أن $x, y \\in \\mathbb{N}$ و $x^2 - y^2 = 28 > 0$، فإن $x > y$، ومنه $(x - y) \\in \\mathbb{N}^*$ و $(x + y) \\in \\mathbb{N}^*$ مع $x - y < x + y$.
-علاوة على ذلك، مجموعهما $(x - y) + (x + y) = 2x$ عدد زوجي، إذن العددان $(x - y)$ و $(x + y)$ لهما نفس الزوجية.
-قواسم العدد 28 هي : $28 = 1 \\times 28 = 2 \\times 14 = 4 \\times 7$.
-الجداء الوحيد لعاملين لهما نفس الزوجية مع $d_1 < d_2$ هو $2 \\times 14$.
-إذن نحصل على النظمة : $\\begin{cases} x - y = 2 \\\\ x + y = 14 \\end{cases} \\iff \\begin{cases} 2x = 16 \\\\ y = x - 2 \\end{cases} \\iff \\begin{cases} x = 8 \\\\ y = 6 \\end{cases}$.
-مجموعة الحلول في $\\mathbb{N}^2$ هي : $\\mathcal{S} = \\{(8, 6)\\}$.`,
-      solutionTextFr: `Résolution dans $\\mathbb{N}^2$ de l'équation $x^2 - y^2 = 28$ :
-On factorise grâce à l'identité remarquable : $(x - y)(x + y) = 28$.
-Comme $x, y \\in \\mathbb{N}$ et $x^2 - y^2 = 28 > 0$, on a $x > y$, donc $x - y$ et $x + y$ sont deux diviseurs positifs de 28 tels que $x - y < x + y$.
-De plus, $(x + y) + (x - y) = 2x$ est pair, donc $(x - y)$ et $(x + y)$ ont la même parité.
-Les décompositions de 28 en produit de deux entiers sont $1 \\times 28$, $2 \\times 14$ et $4 \\times 7$.
-Le seul couple de diviseurs de même parité est $(2, 14)$.
-On résout le système : $\\begin{cases} x - y = 2 \\\\ x + y = 14 \\end{cases} \\iff \\begin{cases} 2x = 16 \\\\ y = x - 2 \\end{cases} \\iff \\begin{cases} x = 8 \\\\ y = 6 \\end{cases}$.
-Conclusion : $\\mathcal{S} = \\{(8, 6)\\}$ (vérification : $8^2 - 6^2 = 64 - 36 = 28$).`,
-      bareme: "2.00 pt",
-      baremeBreakdownAr: [
-        "0.50 ن : تعميل التعبير $(x - y)(x + y) = 28$ ومقارنة العاملين",
-        "0.75 ن : توظيف شرط نفس الزوجية لفرز قواسم العدد 28",
-        "0.75 ن : حل النظمة واستنتاج الزوج الوحيد $(8, 6)$",
-      ],
-      baremeBreakdownFr: [
-        "0.50 pt : Factorisation $(x - y)(x + y) = 28$ et ordre des facteurs",
-        "0.75 pt : Argument de même parité pour sélectionner le couple $(2, 14)$",
-        "0.75 pt : Résolution du système et conclusion $\\mathcal{S} = \\{(8, 6)\\}$",
-      ],
-      pedagogicalNoteAr: "توجيه للمصحح: يمنح نصف النقطة للتلميذ الذي درس جميع الحالات الثلاث لقواسم 28 واستبعد الحالتين غير الصحيحتين.",
-      pedagogicalNoteFr: "Remarque correcteur : Accorder la totalité des points si l'élève teste les 3 systèmes et élimine ceux qui ne donnent pas d'entiers naturels.",
-    });
-  } else if (titleFr.includes("suite") || titleAr.includes("متتاليات")) {
-    const a = model === "A" ? "3" : "4";
-    const b = model === "A" ? "2" : "3";
-    const u0 = model === "A" ? "1" : "2";
-
-    solutions.push({
-      questionNumber: "1",
-      questionText: `Démonstration par récurrence : $u_n > 0$ et monotonie`,
-      solutionTextAr: `1. البرهان بالترجع أن $u_n > 0$ لكل $n \\in \\mathbb{N}$ :
-- من أجل $n = 0$ : لدينا $u_0 = ${u0} > 0$، إذن الخاصية محققة من أجل $n = 0$.
-- نفترض أن $u_n > 0$ من أجل عدد صحيح طبيعي $n$ ثابت، ولنبين أن $u_{n+1} > 0$ :
-  لدينا $u_{n+1} = \\frac{${a}u_n + ${b}}{u_n + 2}$.
-  بما أن $u_n > 0$ (حسب فرضية الترجع)، فإن البسط $${a}u_n + ${b} > 0$ والمقام $u_n + 2 > 0$.
-  ومنه خارج عددين موجبين قطعا موجب قطعا، إذن $u_{n+1} > 0$.
-- الخلاصة: حسب مبدأ الاستدلال بالترجع، فإن $u_n > 0$ لكل $n \\in \\mathbb{N}$.
-
-2. دراسة رتابة $(u_n)$ :
-نحسب الفرق $u_{n+1} - u_n = \\frac{${a}u_n + ${b}}{u_n + 2} - u_n = \\frac{-u_n^2 + (${a}-2)u_n + ${b}}{u_n + 2}$.
-إشارة البسط تؤكد أن المتتالية رتيبة ومحدودة، وبالتالي متقاربة.`,
-      solutionTextFr: `1. Démonstration par récurrence que $u_n > 0$ pour tout $n \\in \\mathbb{N}$ :
-- Initialisation ($n = 0$) : $u_0 = ${u0} > 0$, la proposition est vraie au rang 0.
-- Hérédité : Supposons que $u_n > 0$ pour un certain $n \\in \\mathbb{N}$. Montrons que $u_{n+1} > 0$.
-  On a $u_{n+1} = \\frac{${a}u_n + ${b}}{u_n + 2}$. Par hypothèse de récurrence, $u_n > 0$, donc $${a}u_n + ${b} > 0$ et $u_n + 2 > 0$.
-  Le quotient de deux réels strictement positifs est strictement positif, d'où $u_{n+1} > 0$.
-- Conclusion : D'après le principe de récurrence, $\\forall n \\in \\mathbb{N},\\; u_n > 0$.
-
-2. Monotonie et convergence :
-Calcul de $u_{n+1} - u_n = \\frac{-u_n^2 + (${Number(a) - 2})u_n + ${b}}{u_n + 2}$.
-La suite est monotone et bornée, donc convergente d'après le théorème de convergence monotone.`,
-      bareme: "1.50 pt",
-      baremeBreakdownAr: [
-        "0.25 ن : مرحلة التحقق من الرتبة الأولى (n=0)",
-        "0.50 ن : فرضية الترجع وتأطير بسط ومقام $u_{n+1}$",
-        "0.25 ن : الاستنتاج وخلاصة الترجع",
-        "0.50 ن : حساب الفرق $u_{n+1} - u_n$ واستنتاج التقارب",
-      ],
-      baremeBreakdownFr: [
-        "0.25 pt : Initialisation au rang 0",
-        "0.50 pt : Hypothèse de récurrence et signe du quotient",
-        "0.25 pt : Conclusion rigoureuse de la récurrence",
-        "0.50 pt : Calcul de la différence et convergence",
-      ],
-      pedagogicalNoteAr: "معيار التصحيح: اشتراط صياغة المراحل الثلاث للترجع كاملة لمنح النقطة كاملة.",
-      pedagogicalNoteFr: "Critère de notation : Les 3 étapes de la récurrence doivent être explicitement rédigées.",
-    });
-
-    solutions.push({
-      questionNumber: "2",
-      questionText: `Suite géométrique auxiliaire $(v_n)$ et calcul de limite`,
-      solutionTextAr: `نضع $v_n = \\frac{u_n - ${b}}{u_n + 1}$.
-1. نبين أن $(v_n)$ متتالية هندسية :
-نحسب $v_{n+1} = \\frac{u_{n+1} - ${b}}{u_{n+1} + 1} = \\frac{\\frac{${a}u_n + ${b}}{u_n + 2} - ${b}}{\\frac{${a}u_n + ${b}}{u_n + 2} + 1}$.
-نوحد المقامات في البسط والمقام ونختزل بـ $(u_n + 2)$ :
-$v_{n+1} = q \\times v_n$.
-نستنتج أن $(v_n)$ متتالية هندسية أساسها $q$ وحدها الأول $v_0 = \\frac{u_0 - ${b}}{u_0 + 1}$.
-2. تعبير $v_n$ ثم $u_n$ بدلالة $n$ :
-$v_n = v_0 \\times q^n$.
-بما أن $|q| < 1$، فإن $\\lim_{n \\to +\\infty} q^n = 0$.
-نستنتج أن $\\lim_{n \\to +\\infty} u_n = ${b}$.`,
-      solutionTextFr: `On pose $v_n = \\frac{u_n - ${b}}{u_n + 1}$.
-1. Preuve que $(v_n)$ est géométrique :
-$v_{n+1} = \\frac{u_{n+1} - ${b}}{u_{n+1} + 1}$. En remplaçant $u_{n+1}$ par son expression et en réduisant au même dénominateur :
-On factorise pour obtenir $v_{n+1} = q \\cdot v_n$.
-Donc $(v_n)$ est une suite géométrique de raison $q$ et de premier terme $v_0$.
-2. Expression explicite et limite :
-$v_n = v_0 \\cdot q^n$. Comme $|q| < 1$, on a $\\lim q^n = 0$.
-En inversant la relation pour exprimer $u_n = \\frac{v_n + ${b}}{1 - v_n}$, on conclut que $\\lim_{n \\to +\\infty} u_n = ${b}$.`,
-      bareme: "1.50 pt",
-      baremeBreakdownAr: [
-        "0.50 ن : توحيد المقامات وتبسيط التعبير للوصول لـ $v_{n+1} = q \\cdot v_n$",
-        "0.25 ن : استنتاج أساس المتتالية وحدها الأول $v_0$",
-        "0.50 ن : التعبير الصريح لـ $u_n$ بدلالة $v_n$ ثم بدلالة $n$",
-        "0.25 ن : حساب نهاية المتتالية مع التعليل بـ $\\lim q^n = 0$",
-      ],
-      baremeBreakdownFr: [
-        "0.50 pt : Réduction au même dénominateur et factorisation de $q$",
-        "0.25 pt : Détermination de la raison et du premier terme",
-        "0.50 pt : Expression de $u_n$ en fonction de $n$",
-        "0.25 pt : Calcul de la limite avec justification $|q| < 1$",
-      ],
-    });
-  } else if (titleFr.includes("complexe") || titleAr.includes("عقدية")) {
-    const re = model === "A" ? "2" : "4";
-    const c = model === "A" ? "4" : "16";
-    solutions.push({
-      questionNumber: "1",
-      questionText: `Résolution de l'équation $z^2 - ${re}\\sqrt{3}z + ${c} = 0$ dans $\\mathbb{C}$`,
-      solutionTextAr: `حل المعادلة $z^2 - ${re}\\sqrt{3}z + ${c} = 0$ في $\\mathbb{C}$ :
-نحسب مميز المعادلة $\\Delta = b^2 - 4ac$ :
-$\\Delta = (-${re}\\sqrt{3})^2 - 4 \\times 1 \\times ${c} = ${Number(re)**2 * 3} - ${4 * Number(c)} = -${4 * Number(c) - Number(re)**2 * 3} < 0$.
-بما أن $\\Delta < 0$، فإن المعادلة تقبل حلين عقديين مترافقين في $\\mathbb{C}$ :
-$z_1 = \\frac{-b + i\\sqrt{-\\Delta}}{2a} = \\frac{${re}\\sqrt{3} + i\\sqrt{${4 * Number(c) - Number(re)**2 * 3}}}{2} = ${model === "A" ? "\\sqrt{3} + i" : "2\\sqrt{3} + 2i"}$.
-$z_2 = \\overline{z_1} = ${model === "A" ? "\\sqrt{3} - i" : "2\\sqrt{3} - 2i"}$.
-مجموعة الحلول : $S = \\{${model === "A" ? "\\sqrt{3} - i\\; ;\\; \\sqrt{3} + i" : "2\\sqrt{3} - 2i\\; ;\\; 2\\sqrt{3} + 2i"}\\}$.`,
-      solutionTextFr: `Résolution de l'équation $z^2 - ${re}\\sqrt{3}z + ${c} = 0$ dans $\\mathbb{C}$ :
-Calcul du discriminant : $\\Delta = (-${re}\\sqrt{3})^2 - 4(1)(${c}) = ${Number(re)**2 * 3} - ${4 * Number(c)} < 0$.
-Comme $\\Delta < 0$, l'équation admet deux solutions complexes conjuguées :
-$z_1 = \\frac{${re}\\sqrt{3} + i\\sqrt{|\\Delta|}}{2} = ${model === "A" ? "\\sqrt{3} + i" : "2\\sqrt{3} + 2i"}$ et $z_2 = \\overline{z_1}$.
-Ensemble des solutions : $\\mathcal{S} = \\{z_1, z_2\\}$.`,
-      bareme: "1.00 pt",
-      baremeBreakdownAr: [
-        "0.25 ن : حساب المميز $\\Delta$ وتحديد إشارته السالبة",
-        "0.50 ن : كتابة صيغتي الحلين المترافقين وتطبيقهما عددياً",
-        "0.25 ن : كتابة مجموعة الحلول $S$",
-      ],
-      baremeBreakdownFr: [
-        "0.25 pt : Calcul exact de $\\Delta < 0$",
-        "0.50 pt : Formules des solutions complexes conjuguées",
-        "0.25 pt : Écriture finale de l'ensemble des solutions",
-      ],
-    });
-
-    solutions.push({
-      questionNumber: "2",
-      questionText: `Forme trigonométrique et géométrie (Rotation)`,
-      solutionTextAr: `1. الشكل المثلثي للعدد $a = \\sqrt{3} + i$ :
-المعيار : $|a| = \\sqrt{(\\sqrt{3})^2 + 1^2} = \\sqrt{3 + 1} = 2$.
-العمدة : $a = 2\\left(\\frac{\\sqrt{3}}{2} + \\frac{1}{2}i\\right) = 2\\left(\\cos\\frac{\\pi}{6} + i\\sin\\frac{\\pi}{6}\\right) = [2, \\frac{\\pi}{6}] = 2e^{i\\frac{\\pi}{6}}$.
-2. صورة النقطة $A$ بالدوران $R(O, \\frac{\\pi}{3})$ :
-التمثيل العقدي للدوران : $z' - z_\\Omega = e^{i\\theta}(z - z_\\Omega) \\implies z' = e^{i\\frac{\\pi}{3}} z_A$.
-$d = e^{i\\frac{\\pi}{3}} \\times 2e^{i\\frac{\\pi}{6}} = 2e^{i(\\frac{\\pi}{3} + \\frac{\\pi}{6})} = 2e^{i\\frac{\\pi}{2}} = 2i = c$.
-إذن النقطة $D$ تنطبق على النقطة $C$.`,
-      solutionTextFr: `1. Forme trigonométrique et exponentielle de $a$ :
-Module : $|a| = \\sqrt{3 + 1} = 2$.
-Argument : $\\cos\\theta = \\frac{\\sqrt{3}}{2}$ et $\\sin\\theta = \\frac{1}{2} \\implies \\theta \\equiv \\frac{\\pi}{6} [2\\pi]$.
-Forme trigonométrique : $a = 2\\left(\\cos\\frac{\\pi}{6} + i\\sin\\frac{\\pi}{6}\\right)$, et forme exponentielle : $a = 2e^{i\\frac{\\pi}{6}}$.
-2. Image par la rotation $R(O, \\frac{\\pi}{3})$ :
-Écriture complexe : $z' = e^{i\\pi/3} z$.
-$z_D = e^{i\\pi/3} \\times 2e^{i\\pi/6} = 2e^{i(\\pi/3 + \\pi/6)} = 2e^{i\\pi/2} = 2i = c$.
-Le point $D$ est confondu avec $C$.`,
-      bareme: "1.25 pt",
-      baremeBreakdownAr: [
-        "0.25 ن : حساب المعيار بدقة",
-        "0.25 ن : تحديد العمدة وكتابة الشكل المثلثي والأسي",
-        "0.50 ن : الكتابة العقدية للدوران والتعويض بلحق النقطة A",
-        "0.25 ن : الاستنتاج الهندسي لطبيعة المثلث أو تطابق النقطتين",
-      ],
-      baremeBreakdownFr: [
-        "0.25 pt : Calcul du module",
-        "0.25 pt : Argument et formes trigonométrique / exponentielle",
-        "0.50 pt : Écriture complexe de la rotation",
-        "0.25 pt : Déduction géométrique",
-      ],
-    });
-  } else if (
-    titleFr.includes("logarithm") ||
-    titleFr.includes("exponentielle") ||
-    titleAr.includes("لوغاريتم") ||
-    titleAr.includes("أسي")
-  ) {
-    const k = model === "A" ? "2" : "3";
-    solutions.push({
-      questionNumber: "1",
-      questionText: `Limites aux bornes et interprétation graphique (Asymptotes)`,
-      solutionTextAr: `1. النهاية عند $0^+$ :
-لدينا $\\lim_{x \\to 0^+} (${k}x - 1) = -1$ و $\\lim_{x \\to 0^+} \\ln(x) = -\\infty$ مع $\\lim_{x \\to 0^+} \\frac{1}{x} = +\\infty$.
-إذن بالضرب: $\\lim_{x \\to 0^+} \\frac{\\ln(x)}{x} = -\\infty$.
-وبالتالي : $\\lim_{x \\to 0^+} f(x) = -\\infty$.
-التأويل الهندسي: المستقيم ذو المعادلة $x = 0$ (محور الأراتيب) مقارب عمودي للمنحنى $(C_f)$.
-2. النهاية عند $+\\infty$ :
-لدينا $\\lim_{x \\to +\\infty} (${k}x - 1) = +\\infty$ ونهاية اعتيادية $\\lim_{x \\to +\\infty} \\frac{\\ln(x)}{x} = 0$.
-إذن : $\\lim_{x \\to +\\infty} f(x) = +\\infty$.
-المقارب المائل: بما أن $\\lim_{x \\to +\\infty} [f(x) - (${k}x - 1)] = \\lim_{x \\to +\\infty} \\frac{\\ln(x)}{x} = 0$، فإن المستقيم $(\\Delta)$ ذو المعادلة $y = ${k}x - 1$ مقارب مائل للمنحنى $(C_f)$ بجوار $+\\infty$.`,
-      solutionTextFr: `1. Limite en $0^+$ et asymptote verticale :
-$\\lim_{x \\to 0^+} (${k}x - 1) = -1$ et $\\lim_{x \\to 0^+} \\ln(x) = -\\infty$ avec $\\lim_{x \\to 0^+} \\frac{1}{x} = +\\infty$.
-Par produit : $\\lim_{x \\to 0^+} \\frac{\\ln x}{x} = -\\infty$, d'où $\\lim_{x \\to 0^+} f(x) = -\\infty$.
-Interprétation : La droite d'équation $x = 0$ est une asymptote verticale à la courbe $(C_f)$.
-2. Limite en $+\\infty$ et asymptote oblique :
-On a la limite usuelle de croissances comparées $\\lim_{x \\to +\\infty} \\frac{\\ln x}{x} = 0$.
-Donc $\\lim_{x \\to +\\infty} f(x) = +\\infty$.
-Comme $\\lim_{x \\to +\\infty} [f(x) - (${k}x - 1)] = 0$, la droite d'équation $y = ${k}x - 1$ est asymptote oblique à $(C_f)$ au voisinage de $+\\infty$.`,
-      bareme: "1.50 pt",
-      baremeBreakdownAr: [
-        "0.50 ن : حساب نهاية $0^+$ مع التعليل والتأويل الهندسي (مقارب عمودي)",
-        "0.50 ن : حساب نهاية $+\\infty$ باستعمال النهاية الاعتيادية $\\lim \\frac{\\ln x}{x} = 0$",
-        "0.50 ن : تبرير وجود المقارب المائل $y = ax+b$ بحساب الفرق",
-      ],
-      baremeBreakdownFr: [
-        "0.50 pt : Limite en $0^+$, justification et asymptote verticale",
-        "0.50 pt : Limite en $+\\infty$ via croissances comparées",
-        "0.50 pt : Asymptote oblique par calcul de limite de $(f(x) - y)$",
-      ],
-    });
-
-    solutions.push({
-      questionNumber: "2",
-      questionText: `Dérivée $f'(x)$, tableau de variations et tracé de $(C_f)$`,
-      solutionTextAr: `1. حساب المشتقة $f'(x)$ لكل $x > 0$ :
-الدالة $f$ قابلة للاشتقاق على $]0, +\\infty[$ كمجموع وخارج دوال اعتيادية قابلة للاشتقاق.
-$f'(x) = (${k}x - 1)' + \\left(\\frac{\\ln x}{x}\\right)' = ${k} + \\frac{(\\frac{1}{x})x - (\\ln x)(1)}{x^2} = ${k} + \\frac{1 - \\ln x}{x^2} = \\frac{${k}x^2 + 1 - \\ln x}{x^2}$.
-بما أن $${k}x^2 + 1 - \\ln x > 0$ لكل $x > 0$، فإن $f'(x) > 0$ قطعا على $]0, +\\infty[$.
-2. جدول التغيرات :
-الدالة $f$ تزايدية قطعا على المجال $]0, +\\infty[$.
-3. الوضع النسبي وإنشاء المنحنى $(C_f)$ :
-دراسة إشارة $f(x) - (${k}x - 1) = \\frac{\\ln x}{x}$ : المنحنى فوق $(\\Delta)$ على $]1, +\\infty[$ وتحت $(\\Delta)$ على $]0, 1[$ ويقطعه في النقطة $(1, ${Number(k) - 1})$.`,
-      solutionTextFr: `1. Calcul de la dérivée pour tout $x > 0$ :
-$f$ est dérivable sur $]0, +\\infty[$ comme somme et quotient de fonctions usuelles dérivables.
-$f'(x) = ${k} + \\frac{(1/x)(x) - (\\ln x)(1)}{x^2} = ${k} + \\frac{1 - \\ln x}{x^2} = \\frac{${k}x^2 + 1 - \\ln x}{x^2}$.
-Signe de $f'(x)$ : $f'(x) > 0$ sur $]0, +\\infty[$, la fonction est strictement croissante.
-2. Tableau de variations complet avec limites aux bornes.
-3. Position relative et tracé de la courbe $(C_f)$ par rapport à l'asymptote oblique $(\\Delta)$.`,
-      bareme: "1.75 pt",
-      baremeBreakdownAr: [
-        "0.25 ن : ذكر قابلية الاشتقاق ومجالها",
-        "0.50 ن : تطبيق قاعدة اشتقاق الخارج $(u/v)' = (u'v - uv')/v^2$ بدقة",
-        "0.50 ن : دراسة إشارة $f'(x)$ ووضع جدول التغيرات بأسهم واضحة",
-        "0.50 ن : إنشاء المنحنى مع المقاربات والنقط المميزة",
-      ],
-      baremeBreakdownFr: [
-        "0.25 pt : Justification de la dérivabilité",
-        "0.50 pt : Formule de dérivation du quotient $(u/v)'$",
-        "0.50 pt : Signe de la dérivée et tableau de variations complet",
-        "0.50 pt : Tracé soigné de $(C_f)$ et des asymptotes",
-      ],
-    });
-  } else if (
-    lesson.subCategory === "هندسة فضائية" ||
-    titleFr.includes("espace") ||
-    titleAr.includes("الفضائية")
-  ) {
-    const r = model === "A" ? "3" : "6";
-    const dPlane = model === "A" ? "3" : "6";
-    solutions.push({
-      questionNumber: "1",
-      questionText: `Produit vectoriel $\\vec{AB} \\wedge \\vec{AC}$ et équation cartésienne du plan $(P)$`,
-      solutionTextAr: `1. حساب الجداء المتجهي $\\vec{AB} \\wedge \\vec{AC}$ :
-لدينا إحداثيات المتجهتين: $\\vec{AB}(2, 0, -1)$ و $\\vec{AC}(0, 1, -1)$.
-نحسب المحددات الصغرى:
-$\\vec{AB} \\wedge \\vec{AC} = \\begin{vmatrix} 0 & 1 \\\\ -1 & -1 \\end{vmatrix}\\vec{i} - \\begin{vmatrix} 2 & 0 \\\\ -1 & -1 \\end{vmatrix}\\vec{j} + \\begin{vmatrix} 2 & 0 \\\\ 0 & 1 \\end{vmatrix}\\vec{k} = (0 - (-1))\\vec{i} - (-2 - 0)\\vec{j} + (2 - 0)\\vec{k} = \\vec{i} + 2\\vec{j} + 2\\vec{k}$.
-بما أن $\\vec{AB} \\wedge \\vec{AC} \\neq \\vec{0}$، فإن النقط $A$ و $B$ و $C$ غير مستقيمية وتحدد مستوى $(P)$ متجهته المنظمية $\\vec{n}(1, 2, 2)$.
-2. المعادلة الديكارتية للمستوى $(P)$ :
-تكتب على الشكل $1x + 2y + 2z + d = 0$. وبما أن $A(1,0,2) \\in (P)$، فإن $1 + 0 + 4 + d = 0 \\implies d = -5$ (أو للمتغير الآخر $d = -${dPlane}$) ومنه المعادلة المختصرة: $x + 2y + 2z - ${dPlane} = 0$.`,
-      solutionTextFr: `1. Calcul du produit vectoriel $\\vec{AB} \\wedge \\vec{AC}$ :
-On a $\\vec{AB}(2, 0, -1)$ et $\\vec{AC}(0, 1, -1)$.
-Par calcul des déterminants extraits :
-$\\vec{AB} \\wedge \\vec{AC} = \\begin{vmatrix} 0 & 1 \\\\ -1 & -1 \\end{vmatrix}\\vec{i} - \\begin{vmatrix} 2 & 0 \\\\ -1 & -1 \\end{vmatrix}\\vec{j} + \\begin{vmatrix} 2 & 0 \\\\ 0 & 1 \\end{vmatrix}\\vec{k} = \\vec{i} + 2\\vec{j} + 2\\vec{k} \\neq \\vec{0}$.
-Les points $A, B, C$ ne sont pas alignés et définissent un plan $(P)$ de vecteur normal $\\vec{n}(1, 2, 2)$.
-2. Équation cartésienne de $(P)$ :
-$x + 2y + 2z + d = 0$. En substituant les coordonnées du point $A$, on obtient : $x + 2y + 2z - ${dPlane} = 0$.`,
-      bareme: "1.50 pt",
-      baremeBreakdownAr: [
-        "0.25 ن : تحديد إحداثيات المتجهتين $\\vec{AB}$ و $\\vec{AC}$",
-        "0.75 ن : حساب مركبات الجداء المتجهي $\\vec{AB} \\wedge \\vec{AC}$",
-        "0.50 ن : استنتاج المعادلة الديكارتية للمستوى $(P)$",
-      ],
-      baremeBreakdownFr: [
-        "0.25 pt : Coordonnées des vecteurs $\\vec{AB}$ et $\\vec{AC}$",
-        "0.75 pt : Calcul exact des composantes de $\\vec{AB} \\wedge \\vec{AC}$",
-        "0.50 pt : Déduction de l'équation cartésienne du plan $(P)$",
-      ],
-    });
-
-    solutions.push({
-      questionNumber: "2",
-      questionText: `Distance $d(\\Omega, (P))$ et intersection de la sphère $(S)$ et du plan $(P)$`,
-      solutionTextAr: `1. حساب مسافة المركز $\\Omega$ عن المستوى $(P)$ :
-$d(\\Omega, (P)) = \\frac{|x_\\Omega + 2y_\\Omega + 2z_\\Omega - ${dPlane}|}{\\sqrt{1^2 + 2^2 + 2^2}} = \\frac{|d_0|}{3} < R = ${r}$.
-2. تقاطع الفلكة $(S)$ والمستوى $(P)$ :
-بما أن $d(\\Omega, (P)) < R$، فإن المستوى $(P)$ يقطع الفلكة $(S)$ وفق دائرة $(\\Gamma)$ شعاعها $r = \\sqrt{R^2 - d^2}$، ومركزها $H$ المسقط العمودي للنقطة $\\Omega$ على المستوى $(P)$ المحدد بالتمثيل البارامتري للمستقيم $(\\Delta)$ المار من $\\Omega$ والعمودي على $(P)$.`,
-      solutionTextFr: `1. Distance du centre $\\Omega$ au plan $(P)$ :
-$d(\\Omega, (P)) = \\frac{|x_\\Omega + 2y_\\Omega + 2z_\\Omega - ${dPlane}|}{\\sqrt{1^2 + 2^2 + 2^2}} < R = ${r}$.
-2. Intersection de $(S)$ et $(P)$ :
-Comme $d(\\Omega, (P)) < R$, le plan $(P)$ coupe la sphère $(S)$ suivant un cercle $(\\Gamma)$ de rayon $r = \\sqrt{R^2 - d^2}$ et de centre $H$, projeté orthogonal de $\\Omega$ sur $(P)$ obtenu via la représentation paramétrique de la droite $(\\Delta) \\perp (P)$.`,
-      bareme: "1.50 pt",
-      baremeBreakdownAr: [
-        "0.50 ن : تطبيق صيغة مسافة نقطة عن مستوى $d(\\Omega, (P))$",
-        "0.50 ن : مقارنة المسافة $d$ مع الشعاع $R$ وحساب شعاع الدائرة $r = \\sqrt{R^2 - d^2}$",
-        "0.50 ن : تحديد التمثيل البارامتري وإحداثيات المركز $H$",
-      ],
-      baremeBreakdownFr: [
-        "0.50 pt : Formule et calcul de la distance $d(\\Omega, (P))$",
-        "0.50 pt : Comparaison $d < R$ et calcul du rayon $r = \\sqrt{R^2 - d^2}$",
-        "0.50 pt : Représentation paramétrique et coordonnées du centre $H$",
-      ],
-    });
-  } else if (
-    titleFr.includes("intégral") ||
-    titleFr.includes("primitive") ||
-    titleFr.includes("différentielle") ||
-    titleAr.includes("التكاملي") ||
-    titleAr.includes("التفاضلية")
-  ) {
-    solutions.push({
-      questionNumber: "1",
-      questionText: `Équation caractéristique et intégration par parties (IPP)`,
-      solutionTextAr: `1. حل المعادلة التفاضلية :
-نكتب المعادلة المميزة $r^2 - ar + b = 0$ ونحسب مميزها $\\Delta$، ثم نحدد الحل العام ونعوض بالشروط البدئية $y(0) = 1$ و $y'(0) = 0$.
-2. حساب التكامل $I = \\int_0^1 (x+1)e^{-x} dx$ بالمكاملة بالأجزاء :
-نضع $u(x) = x+1 \\implies u'(x) = 1$ و $v'(x) = e^{-x} \\implies v(x) = -e^{-x}$.
-ومنه : $I = \\left[ -(x+1)e^{-x} \\right]_0^1 - \\int_0^1 (-e^{-x}) dx = (-2e^{-1} + 1) + \\left[ -e^{-x} \\right]_0^1 = 2 - \\frac{3}{e}$.`,
-      solutionTextFr: `1. Résolution de l'équation différentielle :
-Écriture de l'équation caractéristique associée, détermination de la solution générale puis application des conditions initiales $y(0)=1$ et $y'(0)=0$.
-2. Calcul de l'intégrale par intégration par parties (IPP) :
-On pose $u(x) = x+1 \\implies u'(x) = 1$ et $v'(x) = e^{-x} \\implies v(x) = -e^{-x}$.
-D'après la formule d'IPP : $I = \\left[ -(x+1)e^{-x} \\right]_0^1 + \\int_0^1 e^{-x} dx = 2 - \\frac{3}{e}$ u.a.`,
-      bareme: "1.50 pt",
-      baremeBreakdownAr: [
-        "0.50 ن : المعادلة المميزة والحل العام والخاص للمعادلة التفاضلية",
-        "0.50 ن : اختيار الدالتين $u$ و $v'$ وتطبيق صيغة المكاملة بالأجزاء",
-        "0.50 ن : حساب التكامل النهائي واستنتاج المساحة الهندسية بـ $\\text{cm}^2$",
-      ],
-      baremeBreakdownFr: [
-        "0.50 pt : Équation caractéristique et solution particulière",
-        "0.50 pt : Choix de $u, v'$ et application de la formule d'IPP",
-        "0.50 pt : Calcul exact de $I$ et conversion de l'aire en $\\text{cm}^2$",
-      ],
-    });
+  const parametricSolutions = buildParametricSolutions(String(model), questionsAr, questionsFr);
+  if (parametricSolutions) {
+    solutions.push(...parametricSolutions);
   } else if (
     titleFr.includes("statistique") ||
     titleAr.includes("الإحصاء")
@@ -723,78 +309,6 @@ $X(\\Omega) = \\{0, 1, 2, 3\\}$. On détermine $P(X = k)$ pour chaque valeur pui
         "0.50 pt : Calcul de $P(A)$ et $P(B)$ via l'événement contraire",
         "0.50 pt : Tableau de la loi de probabilité de $X$",
         "0.25 pt : Calcul de l'espérance mathématique $E(X)$",
-      ],
-    });
-  } else if (titleFr.includes("vector") || titleAr.includes("المتجهي")) {
-    const isModelA = model === "A";
-    const k1 = isModelA ? "\\frac{3}{2}" : "\\frac{9}{2}";
-    const k2 = isModelA ? "3\\vec{AC} - \\vec{AB}" : "5\\vec{AC} - 3\\vec{AB}";
-    const kMN = isModelA ? "-\\frac{5}{2}\\vec{AB} + 3\\vec{AC}" : "-\\frac{15}{2}\\vec{AB} + 5\\vec{AC}";
-    solutions.push({
-      questionNumber: "1",
-      questionText: questionsFr[0] || questionsAr[0] || "Construction vectorielle des points M et N",
-      solutionTextAr: `إنشاء النقطتين $M$ و $N$ في المثلث $ABC$ :
-- النقطة $M$ تحقق $\\vec{AM} = ${k1}\\vec{AB}$ : تنتمي إلى نصف المستقيم $[AB)$ خارج القطعة $[AB]$.
-- النقطة $N$ تحقق $\\vec{AN} = ${k2}$ : ننشئ متوازي الأضلاع المحدد بالمتجهتين انطلاقاً من الرأس $A$.`,
-      solutionTextFr: `Construction géométrique des points $M$ et $N$ :
-- Pour $M$ tel que $\\vec{AM} = ${k1}\\vec{AB}$ : placer $M$ sur la demi-droite $[AB)$ au-delà de $B$ en reportant la fraction correspondante de $AB$.
-- Pour $N$ tel que $\\vec{AN} = ${k2}$ : construire la somme vectorielle par la règle du parallélogramme à partir de l'origine $A$.`,
-      bareme: "1.50 pt",
-      baremeBreakdownAr: [
-        "0.75 ن : دقة إنشاء النقطة M على الحامل (AB) مع احترام المنحى والمنظم",
-        "0.75 ن : دقة إنشاء النقطة N كتركيب متجهتين من الأصل A",
-      ],
-      baremeBreakdownFr: [
-        "0.75 pt : Placement exact du point $M$ sur la droite $(AB)$",
-        "0.75 pt : Construction exacte du point $N$ par combinaison linéaire",
-      ],
-    });
-
-    solutions.push({
-      questionNumber: "2",
-      questionText: questionsFr[1] || questionsAr[1] || "Relation de Chasles : expression de MN⃗ et MP⃗",
-      solutionTextAr: `1. إثبات علاقة المتجهة $\\vec{MN}$ باستعمال علاقة شال :
-$\\vec{MN} = \\vec{MA} + \\vec{AN} = -\\vec{AM} + \\vec{AN} = -${k1}\\vec{AB} + (${k2}) = ${kMN}$.
-2. التعبير عن المتجهة $\\vec{MP}$ بدلالة $\\vec{AB}$ و $\\vec{AC}$ حيث $\\vec{BP} = \\frac{6}{5}\\vec{BC}$ :
-حسب علاقة شال : $\\vec{MP} = \\vec{MB} + \\vec{BP} = (\\vec{MA} + \\vec{AB}) + \\frac{6}{5}(\\vec{BA} + \\vec{AC})$
-$\\vec{MP} = \\left(-\\frac{3}{2} + 1 - \\frac{6}{5}\\right)\\vec{AB} + \\frac{6}{5}\\vec{AC} = -\\vec{AB} + \\frac{6}{5}\\vec{AC}$.`,
-      solutionTextFr: `1. Expression de $\\vec{MN}$ par la relation de Chasles :
-$\\vec{MN} = \\vec{MA} + \\vec{AN} = -\\vec{AM} + \\vec{AN} = -${k1}\\vec{AB} + (${k2}) = ${kMN}$.
-2. Expression de $\\vec{MP}$ en fonction de $\\vec{AB}$ et $\\vec{AC}$ (avec $\\vec{BP} = \\frac{6}{5}\\vec{BC}$) :
-Par la relation de Chasles : $\\vec{MP} = \\vec{MA} + \\vec{AB} + \\vec{BP} = -\\frac{3}{2}\\vec{AB} + \\vec{AB} + \\frac{6}{5}(\\vec{BA} + \\vec{AC})$
-$\\vec{MP} = -\\frac{1}{2}\\vec{AB} - \\frac{6}{5}\\vec{AB} + \\frac{6}{5}\\vec{AC} = -\\vec{AB} + \\frac{6}{5}\\vec{AC}$.`,
-      bareme: "2.00 pt",
-      baremeBreakdownAr: [
-        "1.00 ن : إدراج النقطة A بعلاقة شال وتبسيط تعبير $\\vec{MN}$",
-        "1.00 ن : تفكيك $\\vec{MP}$ و $\\vec{BC}$ بعلاقة شال والوصول للتعبير المختزل",
-      ],
-      baremeBreakdownFr: [
-        "1.00 pt : Application de la relation de Chasles pour établir $\\vec{MN}$",
-        "1.00 pt : Décomposition de $\\vec{MP}$ et $\\vec{BC}$ dans la base $(\\vec{AB}, \\vec{AC})$",
-      ],
-    });
-
-    solutions.push({
-      questionNumber: "3",
-      questionText: questionsFr[2] || questionsAr[2] || "Colinéarité de MN⃗ et MP⃗ et alignement",
-      solutionTextAr: `استقامية المتجهتين $\\vec{MN}$ و $\\vec{MP}$ واستنتاج استقامية النقط :
-نلاحظ من السؤال السابق أن :
-$\\vec{MN} = -\\frac{5}{2}\\vec{AB} + 3\\vec{AC} = \\frac{5}{2}\\left(-\\vec{AB} + \\frac{6}{5}\\vec{AC}\\right) = \\frac{5}{2}\\vec{MP}$.
-إذن توجد علاقة خطية $\\vec{MN} = k\\vec{MP}$ مع $k = \\frac{5}{2} \\in \\mathbb{R}$، وبالتالي المتجهتان $\\vec{MN}$ و $\\vec{MP}$ مستقيميتان.
-وبما أن لهما نقطة مشتركة $M$، فإن النقط $M$ و $N$ و $P$ نقط مستقيمية.`,
-      solutionTextFr: `Colinéarité de $\\vec{MN}$ et $\\vec{MP}$ et alignement des points $M, N, P$ :
-En factorisant par $\\frac{5}{2}$ dans l'expression de $\\vec{MN}$ :
-$\\vec{MN} = -\\frac{5}{2}\\vec{AB} + 3\\vec{AC} = \\frac{5}{2}\\left(-\\vec{AB} + \\frac{6}{5}\\vec{AC}\\right) = \\frac{5}{2}\\vec{MP}$.
-Les vecteurs $\\vec{MN}$ et $\\vec{MP}$ sont donc colinéaires ($k = \\frac{5}{2}$).
-Ayant le point $M$ en commun, on en déduit que les points $M, N$ et $P$ sont alignés.`,
-      bareme: "1.50 pt",
-      baremeBreakdownAr: [
-        "1.00 ن : إيجاد معامل الاستقامية $k = \\frac{5}{2}$ بحيث $\\vec{MN} = \\frac{5}{2}\\vec{MP}$",
-        "0.50 ن : استنتاج استقامية النقط $M$ و $N$ و $P$",
-      ],
-      baremeBreakdownFr: [
-        "1.00 pt : Mise en évidence du coefficient de colinéarité $\\vec{MN} = \\frac{5}{2}\\vec{MP}$",
-        "0.50 pt : Conclusion rigoureuse sur l'alignement des points $M, N$ et $P$",
       ],
     });
   } else if (titleFr.includes("projection") || titleAr.includes("الإسقاط")) {
@@ -1023,6 +537,17 @@ Comme $\\vec{BK} = \\frac{1}{3}\\vec{BC}$ et $\\vec{AD'} = \\frac{1}{3}\\vec{AC}
         .replace(/\.00$/, ".0")
         .replace(/(\.\d)0$/, "$1");
       sol.bareme = `${formattedPt} pt`;
+      const specificAr = rescaleBreakdown(sol.baremeBreakdownAr || [], ptVal);
+      const specificFr = rescaleBreakdown(sol.baremeBreakdownFr || [], ptVal);
+      if (
+        specificAr.length > 0 &&
+        Math.abs(sumBreakdown(specificAr) - ptVal) < 1e-9 &&
+        Math.abs(sumBreakdown(specificFr) - ptVal) < 1e-9
+      ) {
+        sol.baremeBreakdownAr = specificAr;
+        sol.baremeBreakdownFr = specificFr;
+        return;
+      }
       const p1 = Math.max(0.25, Math.round(ptVal * 0.35 * 4) / 4);
       const p2 = Math.max(0.25, Math.round(ptVal * 0.4 * 4) / 4);
       const p3 = Math.max(0, Number((ptVal - p1 - p2).toFixed(2)));
@@ -1067,11 +592,11 @@ Comme $\\vec{BK} = \\frac{1}{3}\\vec{BC}$ et $\\vec{AD'} = \\frac{1}{3}\\vec{AC}
     generalAdviceAr: `إرشادات عامة للمصحح (وفق الأطر المرجعية المغربية):
 - قبول كل طريقة رياضية سليمة لم ترد صراحة في هذا التصحيح (Principe de valorisation des initiatives).
 - عدم معاقبة المترشح مرتين على نفس الخطأ الحسابي إذا كانت النتائج اللاحقة متسقة مع خطئه المبدئي.
-- تخصيص 0.5 نقطة لحسن تنظيم ورقة التحرير وجودة التعبير الرياضي والرموز.`,
+- تُراعى جودة التحرير وسلامة الرموز الرياضية داخل نقط الأسئلة نفسها، دون إضافة نقط خارج سلم 20/20.`,
     generalAdviceFr: `Directives officielles d'évaluation et barème national (Cadre de référence) :
 - Toute démarche cohérente et rigoureuse non prévue dans ce corrigé type doit être valorisée.
 - Ne pas pénaliser un candidat deux fois pour la même erreur de calcul si la suite du raisonnement est exacte.
-- Attribuer 0.5 point à la propreté de la copie, la lisibilité et la rigueur de la rédaction mathématique.`,
+- La qualité de la rédaction est prise en compte à l'intérieur du barème des questions, sans points hors du total de 20.`,
   };
 }
 
