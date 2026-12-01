@@ -18,6 +18,8 @@ import {
   Plus,
   Minus,
   CreditCard,
+  Printer,
+  Eye,
 } from "lucide-react";
 import { LessonItem, TrackData } from "../data/curriculum";
 import {
@@ -82,6 +84,7 @@ export const CompleteUnitDossierModal: React.FC<CompleteUnitDossierModalProps> =
   const [flippedCardIndices, setFlippedCardIndices] = useState<Record<number, boolean>>({});
   const [storageReport, setStorageReport] = useState<StorageHealthReport | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [isSummaryPrintPreview, setIsSummaryPrintPreview] = useState(false);
 
   const activeLesson = lessons[selectedLessonIdx] || lessons[0];
 
@@ -183,14 +186,28 @@ export const CompleteUnitDossierModal: React.FC<CompleteUnitDossierModalProps> =
     URL.revokeObjectURL(url);
   };
 
+  const handlePrintLessonSummaryA4 = () => {
+    setActiveTab("SUMMARY_STUDIO");
+    setIsSummaryPrintPreview(true);
+    document.body.classList.add("printing-lesson-summary");
+    const cleanup = () => {
+      document.body.classList.remove("printing-lesson-summary");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup, { once: true });
+    setTimeout(() => {
+      window.print();
+    }, 150);
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 overflow-y-auto"
+      className="lesson-summary-modal-root fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 overflow-y-auto"
       dir="rtl"
     >
-      <div className="bg-slate-900 border border-indigo-500/40 rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+      <div className="lesson-summary-modal-card bg-slate-900 border border-indigo-500/40 rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         {/* Header */}
-        <div className="px-5 py-3.5 bg-gradient-to-l from-indigo-950 via-slate-900 to-slate-900 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div className="no-print px-5 py-3.5 bg-gradient-to-l from-indigo-950 via-slate-900 to-slate-900 border-b border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
               <Layers className="w-5 h-5" />
@@ -239,7 +256,7 @@ export const CompleteUnitDossierModal: React.FC<CompleteUnitDossierModalProps> =
         </div>
 
         {/* Navigation Tabs */}
-        <div className="px-5 py-2 bg-slate-950/70 border-b border-slate-800 flex flex-wrap items-center gap-1.5">
+        <div className="no-print px-5 py-2 bg-slate-950/70 border-b border-slate-800 flex flex-wrap items-center gap-1.5">
           {[
             {
               id: "SUMMARY_STUDIO",
@@ -319,14 +336,14 @@ export const CompleteUnitDossierModal: React.FC<CompleteUnitDossierModalProps> =
         )}
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-4">
+        <div className="lesson-summary-modal-body p-5 overflow-y-auto flex-1 space-y-4">
           {activeTab === "SUMMARY_STUDIO" && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-800/60 p-3 rounded-xl border border-slate-700">
+              <div className="no-print flex flex-wrap items-center justify-between gap-2 bg-slate-800/60 p-3 rounded-xl border border-slate-700">
                 <div className="text-xs font-bold text-indigo-200">
                   اختر قالب ملخص الدرس المستقل:
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
                       {
@@ -356,81 +373,241 @@ export const CompleteUnitDossierModal: React.FC<CompleteUnitDossierModalProps> =
                       {tpl.label}
                     </button>
                   ))}
-                </div>
-              </div>
-
-              {/* Mind Map SVG */}
-              <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
-                <div className="text-xs font-bold text-indigo-300 mb-2">
-                  الخريطة الذهنية المفاهيمية للدرس (SVG Vector Mind Map):
-                </div>
-                <div
-                  className="w-full max-w-3xl mx-auto rounded-lg overflow-hidden"
-                  dangerouslySetInnerHTML={{
-                    __html: sanitizeTrustedSvgMarkup(standaloneSummary.mindMapSvgMarkup),
-                  }}
-                />
-              </div>
-
-              {/* Method How-To Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {standaloneSummary.methodHowToCards.map((card) => (
-                  <div
-                    key={card.id}
-                    className="bg-slate-800/50 border border-slate-700 rounded-xl p-3.5 space-y-2"
+                  <button
+                    type="button"
+                    onClick={() => setIsSummaryPrintPreview((v) => !v)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold border flex items-center gap-1 cursor-pointer ${
+                      isSummaryPrintPreview
+                        ? "bg-white text-slate-900 border-white"
+                        : "bg-indigo-600/30 border-indigo-400/50 text-indigo-200 hover:bg-indigo-600/50"
+                    }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-amber-300">
-                        {card.examQuestionPromptAr}
-                      </span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">
-                        {card.difficultyBadge}
-                      </span>
-                    </div>
-                    <ul className="text-[11px] text-slate-300 space-y-1 list-disc list-inside">
-                      {card.methodStepsAr.map((s, idx) => (
-                        <li key={idx}>{s}</li>
-                      ))}
-                    </ul>
-                    <div className="p-2 rounded bg-slate-950/70 border border-slate-800 text-center text-xs">
-                      <MathText text={`$${card.keyFormulaLatex}$`} />
-                    </div>
-                  </div>
-                ))}
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{isSummaryPrintPreview ? "عرض الاستوديو" : "معاينة ورقة A4"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrintLessonSummaryA4}
+                    className="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 cursor-pointer shadow"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>طباعة الملخص (A4)</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Pitfalls & BIOF Lexicon */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="bg-rose-950/20 border border-rose-500/30 rounded-xl p-3.5">
-                  <div className="text-xs font-extrabold text-rose-300 mb-2">
-                    احذر هذه الأخطاء الـ 5 الشائعة في الامتحان:
+              {isSummaryPrintPreview ? (
+                <div
+                  className="lesson-summary-print-sheet bg-white text-slate-900 rounded-xl shadow-xl border border-slate-300 max-w-[210mm] mx-auto p-6 sm:p-8 space-y-4 print:shadow-none print:border-none print:p-0"
+                  dir="rtl"
+                >
+                  {/* A4 Printable Header */}
+                  <div className="border-b-2 border-slate-900 pb-3 flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-bold text-indigo-800">
+                        ملخص الدرس التربوي المرجعي — {track.labelAr}
+                      </div>
+                      <h3 className="text-lg font-black text-slate-950">
+                        {standaloneSummary.lessonTitleAr}
+                      </h3>
+                      <div className="text-xs text-slate-600 font-semibold" dir="ltr">
+                        {standaloneSummary.lessonTitleFr}
+                      </div>
+                    </div>
+                    <div className="text-[10.5px] font-bold bg-slate-100 border border-slate-300 px-2.5 py-1 rounded text-slate-800">
+                      {summaryTemplate === "CHEAT_SHEET_1PAGE"
+                        ? "بطاقة المراجعة المكثفة"
+                        : summaryTemplate === "METHOD_SHEETS_HOWTO"
+                        ? "بطاقات الطرائق المنهجية"
+                        : "الخريطة الذهنية + معجم BIOF"}
+                    </div>
                   </div>
-                  <ul className="space-y-1 text-[11px] text-rose-100/90 list-decimal list-inside">
-                    {standaloneSummary.topFivePitfallsAr.map((p, idx) => (
-                      <li key={idx}>{p}</li>
-                    ))}
-                  </ul>
-                </div>
 
-                <div className="bg-teal-950/20 border border-teal-500/30 rounded-xl p-3.5">
-                  <div className="text-xs font-extrabold text-teal-300 mb-2">
-                    معجم التناوب اللغوي الرسمي (Lexique Mathématique BIOF AR ↔ FR):
+                  {/* Core Definitions & Theorems */}
+                  {standaloneSummary.coreDefinitions.length > 0 && (
+                    <div className="space-y-2 avoid-break">
+                      <h4 className="text-xs font-black text-indigo-950 border-r-4 border-indigo-700 pr-2">
+                        1. التعاريف والمبرهنات الأساسية
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {standaloneSummary.coreDefinitions.slice(0, 6).map((def, idx) => (
+                          <div
+                            key={idx}
+                            className="p-2.5 rounded-lg border border-slate-300 bg-slate-50 space-y-1 text-[11px]"
+                          >
+                            <div className="font-extrabold text-slate-950">{def.titleAr}</div>
+                            <div className="text-slate-700 leading-relaxed">
+                              <MathText text={def.statementAr} />
+                            </div>
+                            <div className="bg-white border border-slate-200 rounded px-2 py-1 text-center">
+                              <MathText text={def.formulaLatex} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mind Map SVG */}
+                  <div className="border border-slate-300 rounded-lg p-3 bg-white avoid-break">
+                    <div className="text-xs font-black text-indigo-950 mb-1.5">
+                      2. الخريطة الذهنية المفاهيمية للدرس
+                    </div>
+                    <div
+                      className="w-full max-w-3xl mx-auto"
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeTrustedSvgMarkup(standaloneSummary.mindMapSvgMarkup),
+                      }}
+                    />
                   </div>
-                  <div className="space-y-1.5 text-[11px]">
-                    {standaloneSummary.biofLexicon.map((item, idx) => (
+
+                  {/* Method How-To Cards */}
+                  <div className="space-y-2 avoid-break">
+                    <h4 className="text-xs font-black text-indigo-950 border-r-4 border-amber-600 pr-2">
+                      3. بطاقات الطرائق المنهجية (كيف أجيب في الامتحان؟)
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      {standaloneSummary.methodHowToCards.map((card) => (
+                        <div
+                          key={card.id}
+                          className="border border-slate-300 rounded-lg p-2.5 space-y-1.5 text-[11px]"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-extrabold text-slate-950">
+                              {card.examQuestionPromptAr}
+                            </span>
+                            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300">
+                              {card.difficultyBadge}
+                            </span>
+                          </div>
+                          <ul className="space-y-0.5 text-slate-700 list-disc list-inside">
+                            {card.methodStepsAr.map((s, idx) => (
+                              <li key={idx}>{s}</li>
+                            ))}
+                          </ul>
+                          <div className="p-1.5 rounded bg-slate-50 border border-slate-200 text-center">
+                            <MathText text={card.keyFormulaLatex} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Pitfalls & BIOF Lexicon */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 avoid-break">
+                    <div className="border border-rose-300 bg-rose-50/40 rounded-lg p-2.5 text-[11px]">
+                      <div className="font-black text-rose-900 mb-1">
+                        4. احذر هذه الأخطاء الـ 5 الشائعة:
+                      </div>
+                      <ul className="space-y-0.5 text-slate-800 list-decimal list-inside">
+                        {standaloneSummary.topFivePitfallsAr.map((p, idx) => (
+                          <li key={idx}>{p}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="border border-teal-300 bg-teal-50/40 rounded-lg p-2.5 text-[11px]">
+                      <div className="font-black text-teal-900 mb-1">
+                        5. معجم التناوب اللغوي BIOF (AR ↔ FR):
+                      </div>
+                      <div className="space-y-1">
+                        {standaloneSummary.biofLexicon.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-2 bg-white px-2 py-0.5 rounded border border-slate-200"
+                          >
+                            <span className="font-bold text-slate-900">{item.termAr}</span>
+                            <span className="text-teal-900 font-mono text-[10px]" dir="ltr">
+                              {item.termFr}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Inspector Tip Footer */}
+                  <div className="border-t border-slate-300 pt-2 text-[11px] text-slate-700 avoid-break">
+                    <strong className="text-slate-950">توجيه بيداغوجي للمراجعة:</strong>{" "}
+                    {standaloneSummary.inspectorRevisionTipAr}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Mind Map SVG */}
+                  <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+                    <div className="text-xs font-bold text-indigo-300 mb-2">
+                      الخريطة الذهنية المفاهيمية للدرس (SVG Vector Mind Map):
+                    </div>
+                    <div
+                      className="w-full max-w-3xl mx-auto rounded-lg overflow-hidden"
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeTrustedSvgMarkup(standaloneSummary.mindMapSvgMarkup),
+                      }}
+                    />
+                  </div>
+
+                  {/* Method How-To Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {standaloneSummary.methodHowToCards.map((card) => (
                       <div
-                        key={idx}
-                        className="flex items-center justify-between gap-2 bg-slate-900/70 px-2.5 py-1 rounded border border-slate-800"
+                        key={card.id}
+                        className="bg-slate-800/50 border border-slate-700 rounded-xl p-3.5 space-y-2"
                       >
-                        <span className="font-bold text-slate-200">{item.termAr}</span>
-                        <span className="text-teal-300 font-mono text-[10px]" dir="ltr">
-                          {item.termFr}
-                        </span>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-amber-300">
+                            {card.examQuestionPromptAr}
+                          </span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">
+                            {card.difficultyBadge}
+                          </span>
+                        </div>
+                        <ul className="text-[11px] text-slate-300 space-y-1 list-disc list-inside">
+                          {card.methodStepsAr.map((s, idx) => (
+                            <li key={idx}>{s}</li>
+                          ))}
+                        </ul>
+                        <div className="p-2 rounded bg-slate-950/70 border border-slate-800 text-center text-xs">
+                          <MathText text={card.keyFormulaLatex} />
+                        </div>
                       </div>
                     ))}
                   </div>
-                </div>
-              </div>
+
+                  {/* Pitfalls & BIOF Lexicon */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="bg-rose-950/20 border border-rose-500/30 rounded-xl p-3.5">
+                      <div className="text-xs font-extrabold text-rose-300 mb-2">
+                        احذر هذه الأخطاء الـ 5 الشائعة في الامتحان:
+                      </div>
+                      <ul className="space-y-1 text-[11px] text-rose-100/90 list-decimal list-inside">
+                        {standaloneSummary.topFivePitfallsAr.map((p, idx) => (
+                          <li key={idx}>{p}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="bg-teal-950/20 border border-teal-500/30 rounded-xl p-3.5">
+                      <div className="text-xs font-extrabold text-teal-300 mb-2">
+                        معجم التناوب اللغوي الرسمي (Lexique Mathématique BIOF AR ↔ FR):
+                      </div>
+                      <div className="space-y-1.5 text-[11px]">
+                        {standaloneSummary.biofLexicon.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-2 bg-slate-900/70 px-2.5 py-1 rounded border border-slate-800"
+                          >
+                            <span className="font-bold text-slate-200">{item.termAr}</span>
+                            <span className="text-teal-300 font-mono text-[10px]" dir="ltr">
+                              {item.termFr}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -583,7 +760,7 @@ export const CompleteUnitDossierModal: React.FC<CompleteUnitDossierModalProps> =
                       <div className="text-xs font-bold text-white">{ext.applicationTitleAr}</div>
                       <p className="text-[11px] text-slate-300">{ext.didacticLinkAr}</p>
                       <div className="p-2 rounded bg-slate-950/70 text-center text-xs">
-                        <MathText text={`$${ext.mathematicalModelLatex}$`} />
+                        <MathText text={ext.mathematicalModelLatex} />
                       </div>
                     </div>
                   )
@@ -951,7 +1128,7 @@ export const CompleteUnitDossierModal: React.FC<CompleteUnitDossierModalProps> =
                               <div key={sIdx}>✓ {st}</div>
                             ))}
                             <div className="pt-1 text-center">
-                              <MathText text={`$${card.versoFormulaLatex}$`} />
+                              <MathText text={card.versoFormulaLatex} />
                             </div>
                           </div>
                         )}

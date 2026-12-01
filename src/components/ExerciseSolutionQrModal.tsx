@@ -22,6 +22,7 @@ import {
   renderExerciseQrSvg,
 } from "../utils/exerciseSolutionQrEngine";
 import { LessonItem } from "../data/curriculum";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 
 interface ExerciseSolutionQrModalProps {
   isOpen: boolean;
@@ -542,7 +543,7 @@ export const ExerciseSolutionQrModal: React.FC<ExerciseSolutionQrModalProps> = (
                 <div className="flex items-center gap-3.5">
                   <div
                     className="bg-white p-2 rounded-lg border-2 border-slate-300 shadow-sm shrink-0 flex items-center justify-center"
-                    dangerouslySetInnerHTML={{ __html: currentSvg }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(currentSvg) }}
                   />
                   <div>
                     <div className="text-xs font-black text-white flex items-center gap-1.5">

@@ -39,6 +39,7 @@ import {
   SpecMatrix2DInspectorCard,
   AdaptiveApplyPayload,
 } from "./SpecMatrix2DInspectorCard";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 
 export type AdvancedPedagogyTabId =
   | "SPEC_2D"
@@ -874,7 +875,7 @@ export const AdvancedMathPedagogyModal: React.FC<AdvancedMathPedagogyModalProps>
                   </div>
                   <div
                     className="w-full overflow-hidden rounded-lg border border-slate-200"
-                    dangerouslySetInnerHTML={{ __html: plotOutput.svgMarkup }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(plotOutput.svgMarkup) }}
                   />
                 </div>
 

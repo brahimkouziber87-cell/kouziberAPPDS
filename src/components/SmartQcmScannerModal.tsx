@@ -22,6 +22,7 @@ import {
   Calculator,
 } from "lucide-react";
 import { renderQrSvgString } from "../utils/qrCodeHelper";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 import { DEFAULT_MOROCCAN_CLASS_ROSTER } from "../utils/evaluationGridExporter";
 import {
   autoGradeScannedOmrSheet,
@@ -2379,10 +2380,12 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
                 <div
                   className="w-16 h-16 bg-white p-1 rounded-xl shrink-0"
                   dangerouslySetInnerHTML={{
-                    __html: renderQrSvgString(
-                      documentDigitalSignature.qrVerificationUri,
-                      56,
-                      "#0f172a"
+                    __html: sanitizeTrustedSvgMarkup(
+                      renderQrSvgString(
+                        documentDigitalSignature.qrVerificationUri,
+                        56,
+                        "#0f172a"
+                      )
                     ),
                   }}
                 />
@@ -2423,10 +2426,12 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
                   <div
                     className="w-16 h-16 shrink-0"
                     dangerouslySetInnerHTML={{
-                      __html: renderQrSvgString(
-                        documentDigitalSignature.qrVerificationUri,
-                        64,
-                        "#0f172a"
+                      __html: sanitizeTrustedSvgMarkup(
+                        renderQrSvgString(
+                          documentDigitalSignature.qrVerificationUri,
+                          64,
+                          "#0f172a"
+                        )
                       ),
                     }}
                   />

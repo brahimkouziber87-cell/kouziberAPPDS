@@ -10,6 +10,7 @@ import {
 import {
   analyzeFunctionAsymptotesAndCurve,
 } from "../utils/asymptoteCurveEngine";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 
 export interface AsymptoteCurveVisualizerModalProps {
   isOpen: boolean;
@@ -125,7 +126,7 @@ export const AsymptoteCurveVisualizerModal: React.FC<AsymptoteCurveVisualizerMod
               </div>
               <div
                 className="p-2 w-full flex items-center justify-center"
-                dangerouslySetInnerHTML={{ __html: analysis.svgMarkup }}
+                dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(analysis.svgMarkup) }}
               />
             </div>
 

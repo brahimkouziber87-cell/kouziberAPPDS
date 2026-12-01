@@ -15,6 +15,7 @@ import {
   LessonItem,
   MoroccanDSStructureMode,
   QuestionMeta,
+  computeExactExerciseEffectiveWeights,
   getQuestionBaremesAndLevels,
   getVariantQuestions,
 } from "../data/curriculum";
@@ -51,6 +52,7 @@ export interface ExamBaremeManagerModalProps {
   dsQuestionDensity?: DSQuestionDensity;
   dsStructureMode?: MoroccanDSStructureMode;
   isMission?: boolean;
+  qcmQuestionCount?: number;
   subQuestionDecompositionMode?: SubQuestionDecompositionMode;
   onChangeSubQuestionDecompositionMode?: (mode: SubQuestionDecompositionMode) => void;
 }
@@ -77,6 +79,7 @@ export const ExamBaremeManagerModal: React.FC<ExamBaremeManagerModalProps> = ({
   dsQuestionDensity = "STANDARD",
   dsStructureMode = "STANDARD_142_08",
   isMission = false,
+  qcmQuestionCount = 4,
   subQuestionDecompositionMode = "STRUCTURED_ABC_ALL",
   onChangeSubQuestionDecompositionMode,
 }) => {
@@ -89,15 +92,20 @@ export const ExamBaremeManagerModal: React.FC<ExamBaremeManagerModalProps> = ({
     (dsStructureMode === "QCM_ET_EXERCICES" || dsStructureMode === "COMPLETE_EXAM_MAROC");
   const hasSynthesisProblem =
     !isMission &&
-    (dsStructureMode === "EXERCICES_ET_PROBLEME" || dsStructureMode === "COMPLETE_EXAM_MAROC");
+    (dsStructureMode === "EXERCICES_ET_PROBLEME" ||
+      dsStructureMode === "COMPLETE_EXAM_MAROC" ||
+      dsStructureMode === "EXAMEN_BLANC_2BAC");
 
-  const fixedQcmPoints = hasQCM ? 4.0 : 0;
+  const fixedQcmPoints = hasQCM ? Number((Math.min(6, Math.max(2, qcmQuestionCount)) * 1.0).toFixed(2)) : 0;
   const fixedProblemPoints = hasSynthesisProblem ? 8.5 : 0;
   const targetExercisesBudget = Math.max(4, 20 - fixedQcmPoints - fixedProblemPoints);
-  const scaleFactor = targetExercisesBudget / 20;
 
   // استخراج تفاصيل الأسئلة الفعلية والتنقيط لكل تمرين بالتطابق التام مع ورقة المعاينة
   const exercisesData = useMemo(() => {
+    const exactEffectiveWeights = computeExactExerciseEffectiveWeights(
+      lessons,
+      targetExercisesBudget
+    );
     return lessons.map((lesson, exIdx) => {
       const lessonKey = `${currentTrackCode}_${lesson.lessonFr}`;
       const variant = getVariantQuestions(lesson, "A", false, 0, dsQuestionDensity);
@@ -106,7 +114,7 @@ export const ExamBaremeManagerModal: React.FC<ExamBaremeManagerModalProps> = ({
       const qCount = Math.max(1, questionsAr.length);
       const customBaremes = customQuestionBaremesMap[lessonKey];
       const customLevels = customQuestionLevelsMap[lessonKey] || lesson.customQuestionLevels;
-      const effectiveWeight = Number((lesson.weight * scaleFactor).toFixed(2));
+      const effectiveWeight = exactEffectiveWeights[exIdx] ?? lesson.weight;
 
       const metas: QuestionMeta[] = getQuestionBaremesAndLevels(
         effectiveWeight,
@@ -141,7 +149,7 @@ export const ExamBaremeManagerModal: React.FC<ExamBaremeManagerModalProps> = ({
     n2,
     n3,
     dsQuestionDensity,
-    scaleFactor,
+    targetExercisesBudget,
   ]);
 
   // المجموع الكلي لنقط الفرض شاملاً التمارين الموضوعاتية + QCM + المسألة التوليفية

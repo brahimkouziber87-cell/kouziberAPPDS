@@ -74,10 +74,10 @@
     radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.065) 0%, transparent 45%),
     radial-gradient(circle at 88% 82%, rgba(13, 148, 136, 0.06) 0%, transparent 45%),
     radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.025) 0%, transparent 65%),
-    repeating-linear-gradient(93deg, rgba(148, 163, 184, 0.22) 0px, rgba(148, 163, 184, 0.22) 1px, transparent 1px, transparent 28px),
-    repeating-linear-gradient(3deg, rgba(148, 163, 184, 0.22) 0px, rgba(148, 163, 184, 0.22) 1px, transparent 1px, transparent 28px),
-    repeating-linear-gradient(93deg, rgba(56, 189, 248, 0.08) 0px, rgba(56, 189, 248, 0.08) 1px, transparent 1px, transparent 112px),
-    repeating-linear-gradient(3deg, rgba(56, 189, 248, 0.08) 0px, rgba(56, 189, 248, 0.08) 1px, transparent 1px, transparent 112px);
+    repeating-linear-gradient(93deg, rgba(148, 163, 184, 0.32) 0px, rgba(148, 163, 184, 0.32) 1px, transparent 1px, transparent 28px),
+    repeating-linear-gradient(3deg, rgba(148, 163, 184, 0.32) 0px, rgba(148, 163, 184, 0.32) 1px, transparent 1px, transparent 28px),
+    repeating-linear-gradient(93deg, rgba(56, 189, 248, 0.14) 0px, rgba(56, 189, 248, 0.14) 1px, transparent 1px, transparent 112px),
+    repeating-linear-gradient(3deg, rgba(56, 189, 248, 0.14) 0px, rgba(56, 189, 248, 0.14) 1px, transparent 1px, transparent 112px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   background-position: 0 0, 0 0, 0 0, -1px -1px, -1px -1px, -2px -2px, -2px -2px;
   box-shadow:
@@ -679,6 +679,116 @@
     border: none !important;
     border-radius: 0 !important;
     background: #ffffff !important;
+  }
+
+  /* منع بتر العناوين الطويلة أو قص الجداول العرضية عند الطباعة */
+  .print-sheet .truncate {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  .print-sheet .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  body.print-mono-laser .print-sheet .bg-slate-900,
+  body.print-mono-laser .print-sheet .bg-emerald-950,
+  body.print-mono-laser .print-sheet .bg-indigo-950 {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1.5px solid #0f172a !important;
+  }
+
+  body.print-mono-laser .print-sheet .bg-slate-900 *,
+  body.print-mono-laser .print-sheet .bg-emerald-950 *,
+  body.print-mono-laser .print-sheet .bg-indigo-950 * {
+    color: #0f172a !important;
+    background-color: transparent !important;
+  }
+
+  /* عزل ملخص الدرس التربوي A4 عند طباعته من استوديو الوثائق */
+  body.printing-lesson-summary .print-sheet,
+  body.printing-lesson-summary header,
+  body.printing-lesson-summary aside {
+    display: none !important;
+  }
+
+  body.printing-lesson-summary .lesson-summary-modal-root {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  body.printing-lesson-summary .lesson-summary-modal-card,
+  body.printing-lesson-summary .lesson-summary-modal-body {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* عزل بطاقة المعالجة الفردية الفارقية A4 عند طباعتها من الاستوديو */
+  body.printing-remediation-sheet .print-sheet,
+  body.printing-remediation-sheet header,
+  body.printing-remediation-sheet aside {
+    display: none !important;
+  }
+
+  body.printing-remediation-sheet .remediation-modal-root {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  body.printing-remediation-sheet .remediation-modal-card,
+  body.printing-remediation-sheet .remediation-modal-body {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* عزل تقرير مجلس القسم الرسمي A4 عند طباعته من الاستوديو */
+  body.printing-council-report .print-sheet,
+  body.printing-council-report header,
+  body.printing-council-report aside {
+    display: none !important;
+  }
+
+  body.printing-council-report .council-modal-root {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  body.printing-council-report .council-modal-card,
+  body.printing-council-report .council-modal-body {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
   }
 }
 

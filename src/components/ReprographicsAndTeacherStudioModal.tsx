@@ -42,6 +42,7 @@ import {
   buildBiofGlossaryForTrack,
 } from "../utils/reprographicsAndDidacticsEngine";
 import { MathText } from "./MathRenderer";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 
 export type ReprographicsStudioTabId =
   | "ECO_TONER_SIMULATOR"
@@ -653,7 +654,7 @@ export const ReprographicsAndTeacherStudioModal: React.FC<
                   <div
                     className="w-full overflow-x-auto"
                     dangerouslySetInnerHTML={{
-                      __html: doubleBarreBundle.svgVariationTableMarkup,
+                      __html: sanitizeTrustedSvgMarkup(doubleBarreBundle.svgVariationTableMarkup),
                     }}
                   />
 

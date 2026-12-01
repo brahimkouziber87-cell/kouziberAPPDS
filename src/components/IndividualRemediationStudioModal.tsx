@@ -7,6 +7,7 @@ import {
   X,
 } from "lucide-react";
 import { renderQrSvgString } from "../utils/qrCodeHelper";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 import { DEFAULT_MOROCCAN_CLASS_ROSTER } from "../utils/evaluationGridExporter";
 import { MathText } from "./MathRenderer";
 
@@ -119,14 +120,20 @@ export const IndividualRemediationStudioModal: React.FC<IndividualRemediationStu
   const selectedDeficits = DIDACTIC_DEFICITS_BANK.filter((d) => selectedDeficitIds.includes(d.id));
 
   const handlePrint = () => {
+    document.body.classList.add("printing-remediation-sheet");
+    const cleanup = () => {
+      document.body.classList.remove("printing-remediation-sheet");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup, { once: true });
     window.print();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md animate-fade-in overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-slate-100">
+    <div className="remediation-modal-root fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md animate-fade-in overflow-y-auto print:p-0 print:bg-white">
+      <div className="remediation-modal-card bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-slate-100 print:max-h-none print:shadow-none print:border-none print:bg-white print:text-black">
         {/* شريط العنوان */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-950/60">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-950/60 print:hidden">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/40 text-indigo-400">
               <HeartHandshake className="w-5 h-5" />
@@ -155,9 +162,9 @@ export const IndividualRemediationStudioModal: React.FC<IndividualRemediationStu
         </div>
 
         {/* محتوى الاستوديو: لوحة الإعداد + ورقة المعاينة المطبوعة */}
-        <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="remediation-modal-body flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 print:block print:p-0 print:overflow-visible">
           {/* لوحة الضبط والاختيار */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5 space-y-4 print:hidden">
             {/* اختيار التلميذ والنقطة */}
             <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
               <h3 className="text-xs font-black text-white flex items-center gap-2">
@@ -288,7 +295,9 @@ export const IndividualRemediationStudioModal: React.FC<IndividualRemediationStu
                 <div
                   className="w-16 h-16 shrink-0"
                   dangerouslySetInnerHTML={{
-                    __html: renderQrSvgString("https://kouziber-math.ma/remediation/" + selectedStudentName, 64, "#1e1b4b"),
+                    __html: sanitizeTrustedSvgMarkup(
+                      renderQrSvgString("https://kouziber-math.ma/remediation/" + encodeURIComponent(selectedStudentName), 64, "#1e1b4b")
+                    ),
                   }}
                 />
               )}

@@ -116,16 +116,25 @@ export interface CompletePedagogicalUnitDossier {
   };
 }
 
+function escapeXmlText(value: string): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 /**
  * توليد خريطة ذهنية شعاعية SVG نظيفة ومؤمنة لروابط مفاهيم الدرس
  */
 export function buildLessonConceptMindMapSvg(lesson: LessonItem): string {
-  const centerTitle = (lesson.lessonAr || "الدرس الرياضي").slice(0, 28);
-  const centerSub = (lesson.lessonFr || "Chapitre").slice(0, 32);
-  const cap0 = (lesson.capacitiesAr[0] || "المفهوم الأساسي والتعريف").slice(0, 34);
-  const cap1 = (lesson.capacitiesAr[1] || "الخاصيات والمبرهنات").slice(0, 34);
-  const cap2 = (lesson.capacitiesAr[2] || "الطرائق الحسابية والبرهان").slice(0, 34);
-  const cap3 = (lesson.capacitiesAr[3] || "التأويل الهندسي والنمذجة").slice(0, 34);
+  const centerTitle = escapeXmlText((lesson.lessonAr || "الدرس الرياضي").slice(0, 28));
+  const centerSub = escapeXmlText((lesson.lessonFr || "Chapitre").slice(0, 32));
+  const cap0 = escapeXmlText((lesson.capacitiesAr[0] || "المفهوم الأساسي والتعريف").slice(0, 34));
+  const cap1 = escapeXmlText((lesson.capacitiesAr[1] || "الخاصيات والمبرهنات").slice(0, 34));
+  const cap2 = escapeXmlText((lesson.capacitiesAr[2] || "الطرائق الحسابية والبرهان").slice(0, 34));
+  const cap3 = escapeXmlText((lesson.capacitiesAr[3] || "التأويل الهندسي والنمذجة").slice(0, 34));
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="100%" height="100%">
   <defs>

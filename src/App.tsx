@@ -254,6 +254,7 @@ import {
   generateHomeworkAssignmentVerificationCode,
   renderQrSvgString,
 } from "./utils/qrCodeHelper";
+import { sanitizeTrustedSvgMarkup } from "./utils/pedagogicalIndexedDbEngine";
 import type { AiPedagogicalTask } from "./components/PedagogicalAiAssistantModal";
 import { PythonAlgorithmPreset } from "./data/pythonAlgorithms";
 import { generateOverleafZipBundle } from "./utils/overleafZipExporter";
@@ -7145,6 +7146,7 @@ function AppWorkspace() {
       text: "جاري توليد وتصدير شبكة التقويم المخصصة (Grille d'évaluation) بصيغة PDF عالية الدقة...",
     });
 
+    let fallbackPrinting = false;
     try {
       await new Promise((r) => setTimeout(r, 320));
       const pdfName = `Grille_Evaluation_${getDocumentFileTag()}_${year}.pdf`;
@@ -7157,10 +7159,19 @@ function AppWorkspace() {
         text: `تم تصدير وتحميل شبكة التقويم المخصصة بصيغة PDF بنجاح (${pdfName})!`,
       });
     } catch {
+      fallbackPrinting = true;
+      const cleanupEvalGridPrint = () => {
+        setOnlyPrintEvalGrid(false);
+        setIsExportingEvalGridPDF(false);
+        window.removeEventListener("afterprint", cleanupEvalGridPrint);
+      };
+      window.addEventListener("afterprint", cleanupEvalGridPrint, { once: true });
       window.print();
     } finally {
-      setOnlyPrintEvalGrid(false);
-      setIsExportingEvalGridPDF(false);
+      if (!fallbackPrinting) {
+        setOnlyPrintEvalGrid(false);
+        setIsExportingEvalGridPDF(false);
+      }
     }
   };
 
@@ -7199,6 +7210,7 @@ function AppWorkspace() {
           dsQuestionDensity={dsQuestionDensity}
           dsStructureMode={dsStructureMode}
           isMission={isMission}
+          qcmQuestionCount={qcmQuestionCount}
           subQuestionDecompositionMode={subQuestionDecompositionMode}
           onChangeSubQuestionDecompositionMode={setSubQuestionDecompositionMode}
         />
@@ -8191,9 +8203,9 @@ function AppWorkspace() {
           const trackStd = getOfficialNote14208TrackStandards(currentTrack.code);
           return (
             <section className="bg-white rounded-2xl border border-slate-200/95 shadow-2xs overflow-hidden text-xs no-print">
-              {/* الصف 1: السياق البيداغوجي الرسمي (المسلك · المعامل · الغلاف الأسبوعي · السلم) + الأدوات المرجعية السريعة */}
-              <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600 min-w-0">
+              {/* الصف 1: السياق البيداغوجي الرسمي + الأدوات المرجعية السريعة متوسطة الصفحة */}
+              <div className="px-4 py-2.5 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2">
+                <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 py-1 rounded-xl bg-slate-50/95 border border-slate-200/85 text-slate-600 min-w-0 shadow-2xs">
                   <span className="font-black text-slate-950">
                     {activeModule === "DS_142_08"
                       ? includeDetailedSolutions
@@ -8217,7 +8229,7 @@ function AppWorkspace() {
                   </span>
                   <span aria-hidden="true" className="text-slate-300">·</span>
                   <span className="font-mono tabular-nums text-slate-600">
-                    المعامل <strong className="text-slate-900">{trackStd.officialCoefficient}</strong>
+                    المعامل <strong className="text-slate-950">{trackStd.officialCoefficient}</strong>
                   </span>
                   <span aria-hidden="true" className="text-slate-300">·</span>
                   <span className="font-mono tabular-nums text-slate-600">
@@ -8226,7 +8238,7 @@ function AppWorkspace() {
                   {(activeModule === "DS_142_08" || activeModule === "DM_SERIE") && (
                     <>
                       <span aria-hidden="true" className="text-slate-300">·</span>
-                      <span className="font-mono font-extrabold text-teal-800 tabular-nums">
+                      <span className="font-mono font-extrabold text-teal-800 bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded-md tabular-nums text-[11px]">
                         {liveExamStats.totalExercises} تمارين · {liveExamStats.totalQuestions} سؤالاً
                         {activeModule === "DM_SERIE" && dmSubType === "SERIE_TD"
                           ? ""
@@ -8237,10 +8249,10 @@ function AppWorkspace() {
                 </div>
 
                 {/* أزرار الأدوات البيداغوجية الموحدة ومبدل اللغة والنموذج السريع */}
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center justify-center gap-1.5 shrink-0">
                   {/* مبدل اللغة السريع (AR / FR / ثنائي) */}
                   <div
-                    className="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/90"
+                    className="inline-flex items-center bg-slate-100/90 p-0.5 rounded-xl border border-slate-200/85 h-7.5 shadow-2xs"
                     role="group"
                     aria-label="لغة الوثيقة"
                   >
@@ -8255,10 +8267,10 @@ function AppWorkspace() {
                         key={langOpt.id}
                         type="button"
                         onClick={() => setDocLang(langOpt.id)}
-                        className={`h-7 px-2 rounded-lg text-[10.5px] font-black transition cursor-pointer ${
+                        className={`h-6.5 px-2 rounded-lg text-[10.5px] font-black transition cursor-pointer ${
                           docLang === langOpt.id
                             ? "bg-slate-900 text-white shadow-2xs"
-                            : "text-slate-600 hover:text-slate-900"
+                            : "text-slate-600 hover:text-slate-950 hover:bg-white/80"
                         }`}
                         title={`لغة الوثيقة: ${langOpt.label}`}
                       >
@@ -8270,7 +8282,7 @@ function AppWorkspace() {
                   {/* مبدل النموذج السريع (A / B / A+B) في الفروض */}
                   {(activeModule === "DS_142_08" || activeModule === "DM_SERIE") && (
                     <div
-                      className="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/90"
+                      className="inline-flex items-center bg-slate-100/90 p-0.5 rounded-xl border border-slate-200/85 h-7.5 shadow-2xs"
                       role="group"
                       aria-label="نموذج الفرض"
                     >
@@ -8285,10 +8297,10 @@ function AppWorkspace() {
                           key={mOpt.id}
                           type="button"
                           onClick={() => setExamModel(mOpt.id)}
-                          className={`h-7 px-2 rounded-lg text-[10.5px] font-mono font-black transition cursor-pointer ${
+                          className={`h-6.5 px-2 rounded-lg text-[10.5px] font-mono font-black transition cursor-pointer ${
                             examModel === mOpt.id
                               ? "bg-teal-700 text-white shadow-2xs"
-                              : "text-slate-600 hover:text-slate-900"
+                              : "text-slate-600 hover:text-slate-950 hover:bg-white/80"
                           }`}
                           title={`النموذج ${mOpt.label}`}
                         >
@@ -8301,12 +8313,12 @@ function AppWorkspace() {
                   <button
                     type="button"
                     onClick={() => setShowMoroccanPortfolio14208Modal(true)}
-                    className="h-8 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11.5px] font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
+                    className="h-7.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black flex items-center gap-1.5 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0"
                     title="فتح مرصد المذكرة 142-08 والتوجيهات 2007 وحقيبة الأستاذ الرسمية (7 وثائق)"
                   >
                     <Scale className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                     <span>حقيبة وتدقيق 142-08</span>
-                    <span className="font-mono tabular-nums text-emerald-300 font-black">
+                    <span className="font-mono tabular-nums text-emerald-300 bg-white/10 px-1.5 py-0.2 rounded-md font-black">
                       {deepAudit14208Result.overallScorePercent}%
                     </span>
                   </button>
@@ -8317,7 +8329,7 @@ function AppWorkspace() {
                       setDiagnosticAndSpecStudioTab("DYNAMIC_SPEC_MATRIX");
                       setShowDiagnosticAndSpecStudioModal(true);
                     }}
-                    className="h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/90 text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-7.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 hover:border-slate-300 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 text-teal-700 shrink-0" />
                     <span>جدول المواصفات</span>
@@ -8329,7 +8341,7 @@ function AppWorkspace() {
                       setDiagnosticAndSpecStudioTab("DIAGNOSTIC_STUDIO");
                       setShowDiagnosticAndSpecStudioModal(true);
                     }}
-                    className="h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/90 text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-7.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 hover:border-slate-300 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
                   >
                     <QrCode className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
                     <span>الروائز QR</span>
@@ -8341,7 +8353,7 @@ function AppWorkspace() {
                       setShowQuickVoiceDictation(true);
                       setIsVoiceCommandStudioOpen(true);
                     }}
-                    className="h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/90 text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-7.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 hover:border-slate-300 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
                     title="فتح مركز الأوامر الصوتية والإملاء الصوتي (Web Speech API) للتنقل بين الدروس وإدراج الملاحظات السريعة"
                   >
                     <Mic className="w-3.5 h-3.5 text-rose-600 shrink-0" />
@@ -8354,7 +8366,7 @@ function AppWorkspace() {
                       setCentralFirebaseHubInitialTab("FIREBASE_DASHBOARD");
                       setShowCentralFirebaseHubModal(true);
                     }}
-                    className="h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/90 text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-7.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 hover:border-slate-300 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
                   >
                     <Cloud className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                     <span>خزانة الفروض</span>
@@ -8363,7 +8375,7 @@ function AppWorkspace() {
                   <button
                     type="button"
                     onClick={() => setShowSystemAuditSandboxModal(true)}
-                    className="h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/90 text-[11.5px] font-bold flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-7.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 hover:border-slate-300 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
                     title="تشغيل الفحص الفني والبيداغوجي الشامل للنظام (8/8)"
                   >
                     <Stethoscope className="w-3.5 h-3.5 text-slate-600 shrink-0" />
@@ -8372,138 +8384,168 @@ function AppWorkspace() {
                 </div>
               </div>
 
-              {/* الصف 2: مبدل الوثائق التربوية الثمانية + ضوابط معاينة الورقة A4 */}
-              <div className="px-4 py-2 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1 overflow-x-auto py-0.5">
+              {/* الصف 2: مبدل الوثائق التربوية الثمانية + ضوابط معاينة الورقة A4 في سطر واحد منسق */}
+              <div className="px-3.5 py-2 bg-gradient-to-l from-slate-50/95 via-white to-slate-50/95 border-t border-slate-200/80 flex flex-nowrap items-center justify-between gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div
+                  role="tablist"
+                  aria-label="مبدل الوثائق البيداغوجية"
+                  className="flex-1 min-w-0 flex flex-nowrap items-center gap-0.5 bg-slate-100/90 p-0.5 rounded-xl border border-slate-200/80 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeModule === "DS_142_08" && !includeDetailedSolutions}
                     onClick={() => {
                       setActiveModule("DS_142_08");
                       handleNavigateMultiModelRoute("EXAM");
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 xl:px-2.5 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       activeModule === "DS_142_08" && !includeDetailedSolutions
-                        ? "!bg-slate-900 !text-white shadow-2xs"
-                        : "!bg-transparent !text-slate-700 hover:!bg-slate-200/70"
+                        ? "!bg-slate-900 !text-white font-black shadow-xs"
+                        : "!bg-transparent !text-slate-600 font-bold hover:!text-slate-950 hover:!bg-white/90"
                     }`}
                   >
-                    1. الفرض المحروس
+                    <span className={`font-mono text-[10px] ${activeModule === "DS_142_08" && !includeDetailedSolutions ? "text-cyan-300" : "text-slate-400"}`}>1.</span>
+                    <span>الفرض المحروس</span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeModule === "DS_142_08" && includeDetailedSolutions}
                     onClick={() => {
                       setActiveModule("DS_142_08");
                       handleNavigateMultiModelRoute("CORRECTION");
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 xl:px-2.5 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       activeModule === "DS_142_08" && includeDetailedSolutions
-                        ? "!bg-slate-900 !text-white shadow-2xs"
-                        : "!bg-transparent !text-slate-700 hover:!bg-slate-200/70"
+                        ? "!bg-slate-900 !text-white font-black shadow-xs"
+                        : "!bg-transparent !text-slate-600 font-bold hover:!text-slate-950 hover:!bg-white/90"
                     }`}
                   >
-                    2. عناصر الإجابة
+                    <span className={`font-mono text-[10px] ${activeModule === "DS_142_08" && includeDetailedSolutions ? "text-cyan-300" : "text-slate-400"}`}>2.</span>
+                    <span>عناصر الإجابة</span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeModule === "FICHE_OP2007" && ficheContentDetailLevel === "FULL_WITH_PROOFS"}
                     onClick={() => {
                       setActiveModule("FICHE_OP2007");
                       setFicheContentDetailLevel("FULL_WITH_PROOFS");
                       setIncludeDetailedSolutions(false);
                       routerNavigate("/exam");
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 xl:px-2.5 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       activeModule === "FICHE_OP2007" &&
                       ficheContentDetailLevel === "FULL_WITH_PROOFS"
-                        ? "!bg-slate-900 !text-white shadow-2xs"
-                        : "!bg-transparent !text-slate-700 hover:!bg-slate-200/70"
+                        ? "!bg-slate-900 !text-white font-black shadow-xs"
+                        : "!bg-transparent !text-slate-600 font-bold hover:!text-slate-950 hover:!bg-white/90"
                     }`}
                   >
-                    3. الجذاذة OP 2007
+                    <span className={`font-mono text-[10px] ${activeModule === "FICHE_OP2007" && ficheContentDetailLevel === "FULL_WITH_PROOFS" ? "text-cyan-300" : "text-slate-400"}`}>3.</span>
+                    <span>الجذاذة OP 2007</span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeModule === "FICHE_OP2007" && ficheContentDetailLevel === "SYNTHETIC_OFFICIAL"}
                     onClick={() => {
                       setActiveModule("FICHE_OP2007");
                       setFicheContentDetailLevel("SYNTHETIC_OFFICIAL");
                       setIncludeDetailedSolutions(false);
                       routerNavigate("/exam");
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 xl:px-2.5 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       activeModule === "FICHE_OP2007" &&
                       ficheContentDetailLevel === "SYNTHETIC_OFFICIAL"
-                        ? "!bg-slate-900 !text-white shadow-2xs"
-                        : "!bg-transparent !text-slate-700 hover:!bg-slate-200/70"
+                        ? "!bg-slate-900 !text-white font-black shadow-xs"
+                        : "!bg-transparent !text-slate-600 font-bold hover:!text-slate-950 hover:!bg-white/90"
                     }`}
                   >
-                    4. ملخص الدرس
+                    <span className={`font-mono text-[10px] ${activeModule === "FICHE_OP2007" && ficheContentDetailLevel === "SYNTHETIC_OFFICIAL" ? "text-cyan-300" : "text-slate-400"}`}>4.</span>
+                    <span>ملخص الدرس</span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeModule === "DM_SERIE" && dmSubType === "SERIE_TD"}
                     onClick={() => {
                       setActiveModule("DM_SERIE");
                       setDmSubType("SERIE_TD");
                       setIncludeDetailedSolutions(false);
                       routerNavigate("/exam");
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 xl:px-2.5 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       activeModule === "DM_SERIE" && dmSubType === "SERIE_TD"
-                        ? "!bg-slate-900 !text-white shadow-2xs"
-                        : "!bg-transparent !text-slate-700 hover:!bg-slate-200/70"
+                        ? "!bg-slate-900 !text-white font-black shadow-xs"
+                        : "!bg-transparent !text-slate-600 font-bold hover:!text-slate-950 hover:!bg-white/90"
                     }`}
                   >
-                    5. سلسلة التمارين
+                    <span className={`font-mono text-[10px] ${activeModule === "DM_SERIE" && dmSubType === "SERIE_TD" ? "text-cyan-300" : "text-slate-400"}`}>5.</span>
+                    <span>سلسلة التمارين</span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeModule === "DM_SERIE" && dmSubType === "DEVOIR_MAISON"}
                     onClick={() => {
                       setActiveModule("DM_SERIE");
                       setDmSubType("DEVOIR_MAISON");
                       setIncludeDetailedSolutions(false);
                       routerNavigate("/exam");
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 xl:px-2.5 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       activeModule === "DM_SERIE" && dmSubType === "DEVOIR_MAISON"
-                        ? "!bg-slate-900 !text-white shadow-2xs"
-                        : "!bg-transparent !text-slate-700 hover:!bg-slate-200/70"
+                        ? "!bg-slate-900 !text-white font-black shadow-xs"
+                        : "!bg-transparent !text-slate-600 font-bold hover:!text-slate-950 hover:!bg-white/90"
                     }`}
                   >
-                    6. الفرض المنزلي DM
+                    <span className={`font-mono text-[10px] ${activeModule === "DM_SERIE" && dmSubType === "DEVOIR_MAISON" ? "text-cyan-300" : "text-slate-400"}`}>6.</span>
+                    <span>الفرض المنزلي DM</span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeModule === "DIAGNOSTIC"}
                     onClick={() => {
                       setActiveModule("DIAGNOSTIC");
                       setIncludeDetailedSolutions(false);
                       routerNavigate("/exam");
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 xl:px-2.5 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       activeModule === "DIAGNOSTIC"
-                        ? "!bg-slate-900 !text-white shadow-2xs"
-                        : "!bg-transparent !text-slate-700 hover:!bg-slate-200/70"
+                        ? "!bg-slate-900 !text-white font-black shadow-xs"
+                        : "!bg-transparent !text-slate-600 font-bold hover:!text-slate-950 hover:!bg-white/90"
                     }`}
                   >
-                    7. التشخيصي QR
+                    <span className={`font-mono text-[10px] ${activeModule === "DIAGNOSTIC" ? "text-cyan-300" : "text-slate-400"}`}>7.</span>
+                    <span>التشخيصي QR</span>
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeModule === "REPARTITION_CERTIF"}
                     onClick={() => {
                       setActiveModule("REPARTITION_CERTIF");
                       setIncludeDetailedSolutions(false);
                       routerNavigate("/exam");
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2 xl:px-2.5 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                       activeModule === "REPARTITION_CERTIF"
-                        ? "!bg-slate-900 !text-white shadow-2xs"
-                        : "!bg-transparent !text-slate-700 hover:!bg-slate-200/70"
+                        ? "!bg-slate-900 !text-white font-black shadow-xs"
+                        : "!bg-transparent !text-slate-600 font-bold hover:!text-slate-950 hover:!bg-white/90"
                     }`}
                   >
-                    8. التوزيع السنوي
+                    <span className={`font-mono text-[10px] ${activeModule === "REPARTITION_CERTIF" ? "text-cyan-300" : "text-slate-400"}`}>8.</span>
+                    <span>التوزيع السنوي</span>
                   </button>
                 </div>
 
+                <div aria-hidden="true" className="hidden md:block h-5 w-px bg-slate-200/90 shrink-0" />
+
                 {/* ضوابط المعاينة السريعة وتخطيط الطباعة الحي (Print Layout) */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <div className="flex items-center gap-0.5 bg-white p-0.5 rounded-lg border border-slate-200">
+                <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+                  <div className="inline-flex items-center gap-0.5 bg-white p-0.5 rounded-xl border border-slate-200/90 shadow-2xs h-7">
                     <button
                       type="button"
                       onClick={() => {
@@ -8511,9 +8553,9 @@ function AppWorkspace() {
                         setShowA4LivePageBreaks(next);
                         setSimulatePrintMediaQuery(next);
                       }}
-                      className={`h-6 px-2 rounded-md text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`h-6 px-2 rounded-lg text-[11px] font-bold transition flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                         showA4LivePageBreaks || simulatePrintMediaQuery
-                          ? "bg-teal-900 text-teal-100 shadow-2xs"
+                          ? "bg-teal-900 text-teal-50 shadow-2xs"
                           : "text-slate-700 hover:bg-slate-100"
                       }`}
                       title="تفعيل تخطيط الطباعة الحي (Print Layout) لعرض فواصل الصفحات والهوامش بالوقت الفعلي حسب مقاس PDF المختار"
@@ -8538,7 +8580,7 @@ function AppWorkspace() {
                           paperFormat: preset === "LETTER" ? "LETTER" : "A4",
                         }));
                       }}
-                      className="h-6 px-1.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 text-slate-800 border-0 cursor-pointer focus:outline-none"
+                      className="h-6 px-1.5 rounded-lg text-[10px] font-mono font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-800 border-0 cursor-pointer focus:outline-none transition"
                       title="اختيار مقاس PDF (A4 / US Letter / Custom) لتحديث فواصل الصفحات والهوامش فوراً"
                     >
                       <option value="A4">A4</option>
@@ -8550,10 +8592,10 @@ function AppWorkspace() {
                   <button
                     type="button"
                     onClick={() => setIncludeAnswerWorkspace((v) => !v)}
-                    className={`h-7 px-2.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer border whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2.5 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer border whitespace-nowrap shrink-0 shadow-2xs ${
                       includeAnswerWorkspace
                         ? "bg-teal-700 text-white border-teal-800"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                        : "bg-white text-slate-700 border-slate-200/90 hover:border-slate-300 hover:bg-slate-50"
                     }`}
                     title="ترك فراغ الإجابة الكاملة المعاير للتلميذ تحت كل سؤال"
                   >
@@ -8564,10 +8606,10 @@ function AppWorkspace() {
                   <button
                     type="button"
                     onClick={() => setShowAuditPanel((v) => !v)}
-                    className={`h-7 px-2.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer border whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2.5 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer border whitespace-nowrap shrink-0 shadow-2xs ${
                       showAuditPanel
                         ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                        : "bg-white text-slate-700 border-slate-200/90 hover:border-slate-300 hover:bg-slate-50"
                     }`}
                   >
                     <CheckCircle2
@@ -8581,10 +8623,10 @@ function AppWorkspace() {
                   <button
                     type="button"
                     onClick={() => setIsConfigDeckCollapsed((v) => !v)}
-                    className={`hidden lg:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[11px] font-bold transition cursor-pointer border whitespace-nowrap shrink-0 ${
+                    className={`hidden lg:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-xl text-[11px] font-bold transition cursor-pointer border whitespace-nowrap shrink-0 shadow-2xs ${
                       isConfigDeckCollapsed
                         ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
+                        : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200/90 hover:border-slate-300"
                     }`}
                   >
                     <Sliders className="w-3 h-3 shrink-0" />
@@ -8596,7 +8638,7 @@ function AppWorkspace() {
                   <button
                     type="button"
                     onClick={() => handleOpenMobileConfigSheet(1)}
-                    className="lg:hidden h-7 px-2.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white border border-slate-800 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                    className="lg:hidden h-7 px-2.5 rounded-xl text-[11px] font-bold bg-slate-900 text-white border border-slate-800 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
                   >
                     <Sliders className="w-3 h-3 text-amber-300 shrink-0" />
                     <span>الإعدادات</span>
@@ -11156,7 +11198,7 @@ function AppWorkspace() {
                             <div className="flex items-center gap-2.5">
                               <div
                                 className="w-14 h-14 rounded-lg border border-emerald-700 p-0.5 bg-white shrink-0 flex items-center justify-center"
-                                dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(qrSvgMarkup) }}
                               />
                               <div className="space-y-0.5">
                                 <div className="text-[11px] font-black text-emerald-950 flex items-center gap-1">

@@ -17,6 +17,7 @@ import {
   updateExerciseAndSyncSpecMatrix,
 } from "../utils/diagnosticAndDynamicSpecMatrixEngine";
 import { InteractiveQuizData } from "../utils/quizGenerator";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 
 interface DiagnosticAndDynamicSpecMatrixModalProps {
   isOpen: boolean;
@@ -744,7 +745,7 @@ export const DiagnosticAndDynamicSpecMatrixModal: React.FC<
                       <div
                         className="bg-white p-2 rounded-lg border border-slate-300 shadow-xs"
                         dangerouslySetInnerHTML={{
-                          __html: diagnosticBlueprint.interactiveQrSvg,
+                          __html: sanitizeTrustedSvgMarkup(diagnosticBlueprint.interactiveQrSvg),
                         }}
                       />
                       <p className="text-[11px] text-slate-700 font-bold text-center mt-2">

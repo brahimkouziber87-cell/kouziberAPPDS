@@ -86,6 +86,7 @@ import {
   generateHomeworkAssignmentVerificationCode,
   renderQrSvgString,
 } from "../utils/qrCodeHelper";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 import {
   A4LayoutOverflowReport,
   analyzeA4LayoutMetrics,
@@ -167,6 +168,7 @@ import {
   MOROCCAN_DM_PRESETS,
 } from "../utils/seriesGenerator";
 import { generateFullMoroccanPedagogicalFiche } from "../utils/ficheGenerator";
+import { getOfficialNote14208TrackStandards } from "../utils/moroccanPedagogicalPortfolio14208Engine";
 import type {
   DifferentiatedPathConfig,
   LongitudinalCohortTrackerConfig,
@@ -965,7 +967,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
           <div
             className="w-5 h-5 shrink-0 flex items-center justify-center"
             dangerouslySetInnerHTML={{
-              __html: renderExerciseQrSvg(targetUrl, 20),
+              __html: sanitizeTrustedSvgMarkup(renderExerciseQrSvg(targetUrl, 20)),
             }}
           />
           <span className="text-[9px] font-bold text-slate-700 hidden sm:inline">
@@ -990,7 +992,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
               <div
                 className="bg-white p-1 rounded-lg border border-slate-400 shadow-2xs shrink-0 flex items-center justify-center"
                 dangerouslySetInnerHTML={{
-                  __html: renderExerciseQrSvg(targetUrl, pxSize),
+                  __html: sanitizeTrustedSvgMarkup(renderExerciseQrSvg(targetUrl, pxSize)),
                 }}
               />
               <div>
@@ -1328,6 +1330,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
     customLessons && customLessons.length > 0
       ? customLessons
       : track.semesters[sem][dsKey] || [];
+  const dmExactWeights = React.useMemo(
+    () => computeExactExerciseEffectiveWeights(baseDsLessons, 20),
+    [baseDsLessons]
+  );
   const allLessons = React.useMemo<LessonItem[]>(
     () => [
       ...Object.values(track.semesters.S1).flat(),
@@ -7648,7 +7654,11 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-xs">
                   {baseDsLessons.map((item, idx) => {
-                    const pts = ((item.weight * 20) / 100).toFixed(1);
+                    const effW = dmExactWeights[idx] ?? item.weight;
+                    const pts = ((effW * 20) / 100)
+                      .toFixed(2)
+                      .replace(/\.00$/, ".0")
+                      .replace(/(\.\d)0$/, "$1");
                     return (
                       <div
                         key={idx}
@@ -7658,7 +7668,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           {idx + 1}. {isFr ? item.lessonFr : item.lessonAr}
                         </div>
                         <span className="font-mono font-extrabold text-indigo-900 tabular-nums shrink-0">
-                          {item.weight}% {isDM ? `· ${pts} pts` : ""}
+                          {Math.round(effW)}% {isDM ? `· ${pts} pts` : ""}
                         </span>
                       </div>
                     );
@@ -8061,7 +8071,11 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                       ) : (
                         /* نمط الفرض المنزلي (Devoir Maison) : تنظيم بيداغوجي شامل يربط الدروس بمسائل توليفية */
                         baseDsLessons.map((lesson, idx) => {
-                          const exPoints = ((lesson.weight * 20) / 100).toFixed(1);
+                          const effW = dmExactWeights[idx] ?? lesson.weight;
+                          const exPoints = ((effW * 20) / 100)
+                            .toFixed(2)
+                            .replace(/\.00$/, ".0")
+                            .replace(/(\.\d)0$/, "$1");
                           const blocks = getSerieAndDMExercises(
                             lesson,
                             dmSubType,
@@ -8071,7 +8085,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                             shuffleQuestions
                           );
                           const dmPartAMetas = getQuestionBaremesAndLevels(
-                            lesson.weight,
+                            effW,
                             Math.max(1, blocks[0]?.questionsFr.length || 1),
                             n1,
                             n2,
@@ -8223,7 +8237,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                       <ol className="list-decimal list-inside space-y-2 text-xs text-slate-800 leading-relaxed">
                                         {activeQs.map((q, qIdx) => {
                                           const rawPartPts = isDM
-                                            ? Number(block.partPoints || ((lesson.weight * 20) / 100) * (bIdx === 0 ? 0.25 : bIdx === 1 ? 0.45 : 0.3))
+                                            ? Number(block.partPoints || ((effW * 20) / 100) * (bIdx === 0 ? 0.25 : bIdx === 1 ? 0.45 : 0.3))
                                             : (bIdx === 0 ? 2.5 : bIdx === 1 ? 3.0 : bIdx === 2 ? 3.5 : 4.5);
                                           const roundedPartPts = Math.max(0.25, Math.round(rawPartPts * 4) / 4);
                                           const partWeightPct = roundedPartPts * 5;
@@ -8390,7 +8404,11 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                             </thead>
                             <tbody>
                               {baseDsLessons.map((l, lIdx) => {
-                                const pts = ((l.weight * 20) / 100).toFixed(1);
+                                const effW = dmExactWeights[lIdx] ?? l.weight;
+                                const pts = ((effW * 20) / 100)
+                                  .toFixed(2)
+                                  .replace(/\.00$/, ".0")
+                                  .replace(/(\.\d)0$/, "$1");
                                 const cap = isFr
                                   ? l.capacitiesFr[0] || l.lessonFr
                                   : l.capacitiesAr[0] || l.lessonAr;
@@ -8666,7 +8684,11 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           );
                         })
                       : baseDsLessons.map((lesson, idx) => {
-                          const exPoints = ((lesson.weight * 20) / 100).toFixed(1);
+                          const effW = dmExactWeights[idx] ?? lesson.weight;
+                          const exPoints = ((effW * 20) / 100)
+                            .toFixed(2)
+                            .replace(/\.00$/, ".0")
+                            .replace(/(\.\d)0$/, "$1");
                           const dmBlocks = getSerieAndDMExercises(
                             lesson,
                             dmSubType,
@@ -9772,7 +9794,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                 <div className="flex items-center gap-3">
                   <div
                     className="p-1.5 bg-white border border-slate-300 rounded-lg shrink-0"
-                    dangerouslySetInnerHTML={{ __html: diagQrSvg }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(diagQrSvg) }}
                   />
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -10182,12 +10204,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
       {/* 5. وحدة التوزيع الدوري السنوي وتدبير المحطات الإشهادية والتقويمية وفق المقرر الوزاري */}
       {!onlyPrintEvalGrid && activeModule === "REPARTITION_CERTIF" && (() => {
-        const isSm = track.code.includes("SM");
-        const isPc = track.code.includes("PC") || track.code.includes("SVT");
-        const isEco = track.code.includes("SE") || track.code.includes("ECO");
-        const isTc = track.cycle === "TC" || track.code.startsWith("TC");
         const is1Bac = track.cycle === "1BAC" || track.code.startsWith("1BAC");
         const is2Bac = track.cycle === "2BAC" || track.code.startsWith("2BAC");
+        const officialStd = getOfficialNote14208TrackStandards(track.code);
+        const officialHourNum = officialStd.weeklyHours.match(/(\d+)/)?.[1] || "4";
 
         const weeklyHours = isMission
           ? track.code === "TERM_EXP_FR"
@@ -10197,29 +10217,9 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
             : track.code === "TERM_COMPL_FR"
             ? "3 heures / semaine"
             : "4 heures / semaine"
-          : is2Bac && isSm
-          ? isFr
-            ? "9 heures / semaine (7h + 2h TD)"
-            : "9 ساعات / أسبوع (7س درس + 2س ت.ت)"
-          : is1Bac && isSm
-          ? isFr
-            ? "7 heures / semaine"
-            : "7 ساعات / أسبوع"
-          : isPc
-          ? isFr
-            ? "5 heures / semaine"
-            : "5 ساعات / أسبوع"
-          : isEco
-          ? isFr
-            ? "4 heures / semaine"
-            : "4 ساعات / أسبوع"
-          : isTc
-          ? isFr
-            ? "5 heures / semaine"
-            : "5 ساعات / أسبوع"
           : isFr
-          ? "4 heures / semaine"
-          : "4 ساعات / أسبوع";
+          ? `${officialHourNum} heures / semaine`
+          : officialStd.weeklyHours;
 
         const officialCoeff = isMission
           ? track.code.startsWith("TERM_SPE") || track.code.startsWith("TERM_EXP")
@@ -10229,29 +10229,17 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
             : track.code.startsWith("1ERE_")
             ? "Contrôle Continu Bac & Épreuve Anticipée"
             : "Positionnement National 2nde & Orientation"
-          : is2Bac && isSm
+          : is2Bac
           ? isFr
-            ? "Coefficient 9 (Examen National)"
-            : "المعامل 9 (امتحان وطني موحد)"
-          : is2Bac && isPc
-          ? isFr
-            ? "Coefficient 7 (Examen National)"
-            : "المعامل 7 (امتحان وطني موحد)"
-          : is2Bac && isEco
-          ? isFr
-            ? "Coefficient 4 (Examen National)"
-            : "المعامل 4 (امتحان وطني موحد)"
-          : is1Bac && isSm
-          ? isFr
-            ? "Coefficient 7 (Contrôle Continu)"
-            : "المعامل 7 (مراقبة مستمرة + إعداد)"
+            ? `Coefficient ${officialStd.officialCoefficient} (${officialStd.officialCoefficient === 1 ? "Contrôle Continu" : "Examen National"})`
+            : `المعامل ${officialStd.officialCoefficient} (${officialStd.officialCoefficient === 1 ? "مراقبة مستمرة فقط" : "امتحان وطني موحد"})`
           : is1Bac
           ? isFr
-            ? "Coefficient 4"
-            : "المعامل 4"
+            ? `Coefficient ${officialStd.officialCoefficient} (${officialStd.officialCoefficient === 1 ? "Examen Régional" : "Contrôle Continu"})`
+            : `المعامل ${officialStd.officialCoefficient} (${officialStd.officialCoefficient === 1 ? "امتحان جهوي موحد" : "مراقبة مستمرة"})`
           : isFr
-          ? "Coefficient 4 (Tronc Commun)"
-          : "المعامل 4 (الجذع المشترك)";
+          ? `Coefficient ${officialStd.officialCoefficient} (Tronc Commun)`
+          : `المعامل ${officialStd.officialCoefficient} (الجذع المشترك)`;
 
         const s1Lessons = Object.values(track.semesters.S1).flat();
         const s2Lessons = Object.values(track.semesters.S2).flat();
@@ -10738,7 +10726,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
       {latexPackageTheme === "FANCYHDR" && (
         <div className="border-t border-slate-900 pt-2 mt-6 flex items-center justify-between text-[10.5px] font-mono font-bold text-slate-700">
           <span>{school}</span>
-          <span>— Page 1 / 1 (\thepage) —</span>
+          <span>{isFr ? "— Document A4 Officiel —" : "— وثيقة رسمية A4 —"}</span>
           <span>Barème Officiel : 20 / 20</span>
         </div>
       )}

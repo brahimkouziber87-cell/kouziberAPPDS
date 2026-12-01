@@ -368,9 +368,9 @@ export function normalizeMathSyntax(latex: string): string {
     const funcCallOrAtom =
       "(?:\\\\(?:ln|log|exp|cos|sin|tan|cot|arcsin|arccos|arctan|arg|det|max|min|sup|inf|sqrt)\\s*(?:\\{[^{}]+\\}|\\([^()]+\\))|[a-zA-Z](?:_(?:\\{[^{}]+\\}|[0-9a-zA-Z]+))?(?:'+|''|\\^\\{-1\\})?\\([^()]+\\))";
     const simpleNum =
-      "(?:\\\\pi|\\{[^{}]+\\}|(?<![\\\\a-zA-Z])[a-zA-Z0-9_]+(?:\\^(?:\\{[^{}]+\\}|[a-zA-Z0-9]+))?)";
+      "(?:\\\\pi|(?<!\\\\mathbb|\\\\mathcal|\\\\mathrm|\\\\text)\\{[^{}]+\\}|(?<![\\\\a-zA-Z}])[a-zA-Z0-9_]+(?:\\^(?:\\{[^{}]+\\}|[a-zA-Z0-9]+))?)";
     const simpleDen =
-      "(?:\\\\sqrt\\{[^{}]+\\}|\\\\pi|\\{[^{}]+\\}|[a-zA-Z0-9_]+(?:\\^(?:\\{[^{}]+\\}|[a-zA-Z0-9]+))?)";
+      "(?:\\\\sqrt\\{[^{}]+\\}|\\\\pi|(?<!\\\\mathbb|\\\\mathcal|\\\\mathrm|\\\\text)\\{[^{}]+\\}|[a-zA-Z0-9_]+(?:\\^(?:\\{[^{}]+\\}|[a-zA-Z0-9]+))?)(?!\\\\mathbb\\{)";
 
     s = s
       .replace(new RegExp(`(?<![a-zA-Z0-9_\\\\])\\((${parenInner})\\)\\s*\\/\\s*\\((${parenInner})\\)`, "g"), "\\frac{$1}{$2}")

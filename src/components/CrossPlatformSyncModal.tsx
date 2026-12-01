@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { renderQrSvgString } from "../utils/qrCodeHelper";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 import { ExamConfigBlueprintJSON } from "../utils/examConfigStorage";
 
 export interface CrossPlatformSyncModalProps {
@@ -213,7 +214,9 @@ export const CrossPlatformSyncModal: React.FC<CrossPlatformSyncModalProps> = ({
                 <div
                   className="w-48 h-48"
                   dangerouslySetInnerHTML={{
-                    __html: renderQrSvgString(compactPayloadString, 192, "#082f49"),
+                    __html: sanitizeTrustedSvgMarkup(
+                      renderQrSvgString(compactPayloadString, 192, "#082f49")
+                    ),
                   }}
                 />
                 <span className="text-[10px] font-mono font-bold text-slate-700">

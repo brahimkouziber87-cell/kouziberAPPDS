@@ -3770,6 +3770,23 @@ try {
     }
   }
   assert(generic === 0 && repeated === 0 && sameAB === 0, `National DS trial: 0 generic questions, 0 repeated exercises per semester, 0 identical A/B papers (got ${generic}/${repeated}/${sameAB})`);
+
+  // e) KaTeX rendering of quotient ring (\mathbb{Z}/n\mathbb{Z}) & Typst conversion of subscripts/bars/mid/pmod
+  const { normalizeMathSyntax, renderSingleLatexFormula } = await import("./src/components/MathRenderer.tsx");
+  const { convertLatexMathSegmentToTypst } = await import("./src/utils/docGenerator.ts");
+  const zModNorm = normalizeMathSyntax("(\\mathbb{Z}/7\\mathbb{Z}, +, \\times)");
+  const zModHtml = renderSingleLatexFormula("(\\mathbb{Z}/7\\mathbb{Z}, +, \\times)", false);
+  const typConverted = convertLatexMathSegmentToTypst("\\bar{x} = \\frac{1}{N} \\sum_{i=1}^{n} n_i x_i^2 \\mid n\\theta \\equiv 0 \\pmod{2\\pi}");
+  assert(
+    !zModNorm.includes("\\frac") &&
+      !zModHtml.includes("katex-error") &&
+      typConverted.includes("overline(x)") &&
+      typConverted.includes("sum_(i=1)^(n)") &&
+      typConverted.includes("(mod 2pi)") &&
+      !typConverted.includes("(()()") &&
+      !/\\[a-zA-Z]+/.test(typConverted),
+    "KaTeX renders (\\mathbb{Z}/7\\mathbb{Z}, +, \\times) without \\frac corruption and Typst converts \\bar, _{...}, \\mid, and \\pmod cleanly"
+  );
 } catch (e: any) {
   assert(false, `Section 45 DS trial test crashed: ${e.message}`);
 }

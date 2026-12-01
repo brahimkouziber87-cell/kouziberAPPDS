@@ -175,7 +175,7 @@ export function sanitizeLatexDocumentBody(latexSource: string): string {
       return `@@VERBATIM_BLOCK_${idx}@@`;
     }
   );
-  const sanitized = withProtectedVerbatim
+  const sanitizedUnicode = withProtectedVerbatim
     .replace(/([A-Za-z]{2})\u20d7/g, "$\\overrightarrow{$1}$")
     .replace(/([a-zA-Z])\u20d7/g, "$\\vec{$1}$")
     .replace(/√\(([^)]+)\)/g, "$\\sqrt{$1}$")
@@ -221,10 +221,237 @@ export function sanitizeLatexDocumentBody(latexSource: string): string {
     .replace(/⁴/g, "$^4$")
     // دمج علامات الدولار المتتالية الناتجة عن استبدال رمزين متجاورين
     .replace(/\$\$/g, "");
-  return sanitized.replace(
+
+  // حماية التعليقات الصريحة وتأمين الرمز % داخل متن الوثيقة حتى لا يعلق ما تبقى من السطر في LaTeX
+  const docStartMarker = "\\begin{document}";
+  const docStartIdx = sanitizedUnicode.indexOf(docStartMarker);
+  const preamblePart = docStartIdx >= 0 ? sanitizedUnicode.slice(0, docStartIdx) : "";
+  const bodyPart = docStartIdx >= 0 ? sanitizedUnicode.slice(docStartIdx) : sanitizedUnicode;
+
+  const safeBody = bodyPart
+    .split("\n")
+    .map((line) => {
+      if (/^\s*%/.test(line)) return line;
+      const markerMatch = line.match(/(\s*%\s*\[(?:SYNC_SECTION|SMART_PAGE_BREAK)[^\n]*)$/);
+      const mainPortion = markerMatch ? line.slice(0, line.length - markerMatch[1].length) : line;
+      const trailingComment = markerMatch ? markerMatch[1] : "";
+      return mainPortion.replace(/(?<!\\)%/g, "\\%") + trailingComment;
+    })
+    .join("\n");
+
+  return (preamblePart + safeBody).replace(
     /@@VERBATIM_BLOCK_(\d+)@@/g,
     (_, idxStr) => verbatimBlocks[Number(idxStr)] || ""
   );
+}
+
+function replaceLatexMacroBalanced(
+  input: string,
+  macroRegex: RegExp,
+  argCount: 1 | 2,
+  replacer: (args: string[]) => string
+): string {
+  let result = input;
+  let guard = 0;
+  while (guard++ < 40) {
+    macroRegex.lastIndex = 0;
+    const m = macroRegex.exec(result);
+    if (!m) break;
+    let cursor = m.index + m[0].length;
+    const args: string[] = [];
+    let failed = false;
+
+    for (let a = 0; a < argCount; a++) {
+      while (cursor < result.length && /\s/.test(result[cursor])) cursor++;
+      if (result[cursor] === "{") {
+        let depth = 0;
+        const start = cursor + 1;
+        while (cursor < result.length) {
+          if (result[cursor] === "{" && result[cursor - 1] !== "\\") depth++;
+          else if (result[cursor] === "}" && result[cursor - 1] !== "\\") {
+            depth--;
+            if (depth === 0) {
+              args.push(result.slice(start, cursor));
+              cursor++;
+              break;
+            }
+          }
+          cursor++;
+        }
+        if (depth !== 0) {
+          failed = true;
+          break;
+        }
+      } else if (cursor < result.length) {
+        args.push(result[cursor]);
+        cursor++;
+      } else {
+        failed = true;
+        break;
+      }
+    }
+
+    if (failed || args.length !== argCount) break;
+    result = result.slice(0, m.index) + replacer(args) + result.slice(cursor);
+  }
+  return result;
+}
+
+export function convertLatexMathSegmentToTypst(latexMath: string): string {
+  if (!latexMath) return "";
+  let s = latexMath.trim();
+
+  // تحويل المصفوفات والأنظمة (cases, pmatrix, bmatrix, aligned)
+  s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body: string) => {
+    const rows = body
+      .split(/\\\\/)
+      .map((r) => r.trim().replace(/\s*&\s*/g, " "))
+      .filter(Boolean);
+    return `cases(${rows.join(", ")})`;
+  });
+  s = s.replace(/\\begin\{[pbv]?matrix\}([\s\S]*?)\\end\{[pbv]?matrix\}/g, (_, body: string) => {
+    const rows = body
+      .split(/\\\\/)
+      .map((r) =>
+        r
+          .split("&")
+          .map((c) => c.trim())
+          .join(", ")
+      )
+      .filter(Boolean);
+    return `mat(${rows.join("; ")})`;
+  });
+  s = s.replace(/\\begin\{(?:aligned|array)(?:\{[^}]*\})?\}([\s\S]*?)\\end\{(?:aligned|array)\}/g, (_, body: string) =>
+    body.replace(/\\\\/g, " \\ ").replace(/\s*&\s*/g, " ")
+  );
+
+  // تحويل الأوامر ذات الأقواس المتداخلة
+  s = replaceLatexMacroBalanced(s, /\\(?:d|t)?frac\b/g, 2, ([num, den]) => `frac(${num}, ${den})`);
+  s = replaceLatexMacroBalanced(s, /\\binom\b/g, 2, ([n, k]) => `binom(${n}, ${k})`);
+  s = s.replace(/\\sqrt\[([^\]]+)\]\{([^{}]+)\}/g, "root($1, $2)");
+  s = replaceLatexMacroBalanced(s, /\\sqrt\b/g, 1, ([arg]) => `sqrt(${arg})`);
+  s = replaceLatexMacroBalanced(s, /\\(?:overrightarrow|vec|vect)\b/g, 1, ([arg]) => ` arrow(${arg})`);
+  s = replaceLatexMacroBalanced(s, /\\(?:overline|bar|conj)\b/g, 1, ([arg]) => `overline(${arg})`);
+  s = replaceLatexMacroBalanced(s, /\\pmod\b/g, 1, ([arg]) => `(mod ${arg})`);
+  s = replaceLatexMacroBalanced(s, /\\(?:text|textbf|textit)\b/g, 1, ([arg]) => `"${arg.replace(/"/g, "'")}"`);
+  s = replaceLatexMacroBalanced(s, /\\mathrm\b/g, 1, ([arg]) => `"${arg.replace(/"/g, "'")}"`);
+  s = replaceLatexMacroBalanced(s, /\\mathcal\b/g, 1, ([arg]) => `cal(${arg})`);
+  s = replaceLatexMacroBalanced(s, /\\mathbb\b/g, 1, ([arg]) => {
+    const t = arg.trim();
+    if (t === "R") return "RR";
+    if (t === "N") return "NN";
+    if (t === "Z") return "ZZ";
+    if (t === "Q") return "QQ";
+    if (t === "C") return "CC";
+    return t;
+  });
+
+  // تنظيف الحواضن السفلية والعلوية _{...} -> _(...) و ^{...} -> ^(...) دون تكرار الاستبدال على _ و ^ العاديتين
+  s = replaceLatexMacroBalanced(s, /_(?=\s*\{)/g, 1, ([arg]) => `@@TYPST_SUB@@(${arg})`);
+  s = replaceLatexMacroBalanced(s, /\^(?=\s*\{)/g, 1, ([arg]) => `@@TYPST_SUP@@(${arg})`);
+  s = s.replace(/@@TYPST_SUB@@/g, "_").replace(/@@TYPST_SUP@@/g, "^");
+
+  s = s
+    .replace(/\\left\\\|/g, "||")
+    .replace(/\\right\\\|/g, "||")
+    .replace(/\\left\\\{/g, "\\{")
+    .replace(/\\right\\\}/g, "\\}")
+    .replace(/\\(?:left|right)\b/g, "")
+    .replace(/\\\|/g, "||")
+    .replace(/\\infty\b/g, "oo")
+    .replace(/\\leq?\b/g, "<=")
+    .replace(/\\geq?\b/g, ">=")
+    .replace(/\\neq\b/g, "!=")
+    .replace(/\\approx\b/g, "approx")
+    .replace(/\\equiv\b/g, "equiv")
+    .replace(/\\sim\b/g, "tilde.op")
+    .replace(/\\mid\b/g, "|")
+    .replace(/\\perp\b/g, "perp")
+    .replace(/\\parallel\b/g, "parallel")
+    .replace(/\\circ\b/g, "compose")
+    .replace(/\\oplus\b/g, "plus.circle")
+    .replace(/\\otimes\b/g, "times.circle")
+    .replace(/\\(?:dots|ldots|cdots)\b/g, "...")
+    .replace(/\\(?:implies|Rightarrow)\b/g, "==>")
+    .replace(/\\(?:iff|Leftrightarrow)\b/g, "<==>")
+    .replace(/\\mapsto\b/g, "|->")
+    .replace(/\\to\b/g, "->")
+    .replace(/\\forall\b/g, "forall")
+    .replace(/\\exists\b/g, "exists")
+    .replace(/\\notin\b/g, "in.not")
+    .replace(/\\in\b/g, "in")
+    .replace(/\\subseteq\b/g, "subset.eq")
+    .replace(/\\subset\b/g, "subset")
+    .replace(/\\cup\b/g, "union")
+    .replace(/\\cap\b/g, "inter")
+    .replace(/\\setminus\b/g, "without")
+    .replace(/\\times\b/g, "times")
+    .replace(/\\cdot\b/g, "dot")
+    .replace(/\\div\b/g, "div")
+    .replace(/\\pm\b/g, "plus.minus")
+    .replace(/\\(?:land|wedge)\b/g, "and")
+    .replace(/\\(?:lor|vee)\b/g, "or")
+    .replace(/\\emptyset\b/g, "emptyset")
+    .replace(/\\checkmark\b/g, "checkmark")
+    .replace(/\\prod(?![a-zA-Z])/g, "product ")
+    .replace(/\\int(?![a-zA-Z])/g, "integral ")
+    .replace(/\\(lim|sum|sin|cos|tan|ln|log|exp|det|dim|arg|card|Card|PGCD|PPCM)(?![a-zA-Z])/g, "$1")
+    .replace(/\\varphi(?![a-zA-Z])/g, "phi.alt")
+    .replace(/\\varepsilon(?![a-zA-Z])/g, "epsilon.alt")
+    .replace(/\\(alpha|beta|gamma|delta|Delta|theta|lambda|sigma|omega|Omega|pi|phi|Gamma)(?![a-zA-Z])/g, "$1 ")
+    .replace(/\\(?:quad|qquad|,|;|!)/g, " ")
+    .replace(/ℝ/g, "RR")
+    .replace(/ℕ/g, "NN")
+    .replace(/ℤ/g, "ZZ")
+    .replace(/ℚ/g, "QQ")
+    .replace(/ℂ/g, "CC")
+    .replace(/≤/g, "<=")
+    .replace(/≥/g, ">=")
+    .replace(/≠/g, "!=")
+    .replace(/∞/g, "oo")
+    .replace(/⇒/g, "==>")
+    .replace(/⇔/g, "<==>")
+    .replace(/∈/g, "in")
+    .replace(/×/g, "times")
+    .replace(/·/g, "dot")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  return s;
+}
+
+export function sanitizeTypstDocumentBody(typstSource: string): string {
+  if (!typstSource) return "";
+  const protectedBlocks: string[] = [];
+  let work = typstSource.replace(/```[\s\S]*?```/g, (m) => {
+    const idx = protectedBlocks.length;
+    protectedBlocks.push(m);
+    return `@@TYPST_PROT_${idx}@@`;
+  });
+  work = work.replace(/https?:\/\/[^\s\])"]+/g, (m) => {
+    const idx = protectedBlocks.length;
+    protectedBlocks.push(m);
+    return `@@TYPST_PROT_${idx}@@`;
+  });
+
+  // تحويل صيغ العرض $$...$$ إلى صيغ Typst
+  work = work.replace(/\$\$([\s\S]*?)\$\$/g, (_, inner: string) => {
+    return `$ ${convertLatexMathSegmentToTypst(inner)} $`;
+  });
+
+  // تحويل الصيغ المضمنة $...$ إلى صيغ Typst
+  work = work.replace(/\$([^$\n]+?)\$/g, (_, inner: string) => {
+    return `$${convertLatexMathSegmentToTypst(inner)}$`;
+  });
+
+  // تنظيف أي بقايا أوامر LaTeX خارج $...$
+  work = replaceLatexMacroBalanced(work, /\\textbf\b/g, 1, ([arg]) => `*${arg}*`);
+  work = replaceLatexMacroBalanced(work, /\\textit\b/g, 1, ([arg]) => `_${arg}_`);
+  work = work.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body: string) => {
+    return `$${convertLatexMathSegmentToTypst(`\\begin{cases}${body}\\end{cases}`)}$`;
+  });
+
+  return work.replace(/@@TYPST_PROT_(\d+)@@/g, (_, idxStr) => protectedBlocks[Number(idxStr)] || "");
 }
 
 export function generateOfflineSourceCode(params: GeneratorParams): string {
@@ -244,7 +471,7 @@ export function generateOfflineSourceCode(params: GeneratorParams): string {
     shuffleQuestions,
     shuffleExercises,
     docLang,
-    bilingualLayout,
+    bilingualLayout = "QUESTION_BY_QUESTION",
     exportFormat,
     activeModule,
     n1,
@@ -253,7 +480,7 @@ export function generateOfflineSourceCode(params: GeneratorParams): string {
     fillBlanks,
     includeTICE,
     selectedLessonIdx,
-    diagDuration,
+    diagDuration = "1h30",
     customLessons,
     dmSubType = "DEVOIR_MAISON",
     dmNumber = "N° 1",
@@ -824,15 +1051,22 @@ ${qs.map((q) => `+ ${q}`).join("\n")}${
         : baseDsLessons
             .map((l, idx) => {
               const blocks = getSerieAndDMExercises(l, dmSubType, m);
-              const pts = ((l.weight * 20) / 100).toFixed(1);
+              const scaledPts = getScaledLessonPoints(l.weight, l, idx, baseDsLessons);
+              const scaledWeightPct = getScaledLessonWeightPercent(
+                l.weight,
+                l,
+                idx,
+                baseDsLessons
+              );
+              const pts = formatQuarterPoints(scaledPts);
               const resolvedIcon = resolveLessonHeaderIcon(l);
               const iconTypst = resolvedIcon?.typstPrefix ? `${resolvedIcon.typstPrefix} ` : "";
               const headerTitle =
                 customExerciseTitles[idx]?.trim()
-                  ? `== ${iconTypst}${customExerciseTitles[idx].trim()} (${pts} ${isMission || isPureFr ? "points" : "نقط"} — ${l.weight}%)`
+                  ? `== ${iconTypst}${customExerciseTitles[idx].trim()} (${pts} ${isMission || isPureFr ? "points" : "نقط"} — ${scaledWeightPct}%)`
                   : isMission || isPureFr
-                  ? `== ${iconTypst}Problème ${idx + 1} : ${l.lessonFr} (${pts} points — ${l.weight}%)`
-                  : `== ${iconTypst}التمرين التوليفي ${idx + 1} : ${l.lessonAr} (${pts} نقط — ${l.weight}%)`;
+                  ? `== ${iconTypst}Problème ${idx + 1} : ${l.lessonFr} (${pts} points — ${scaledWeightPct}%)`
+                  : `== ${iconTypst}التمرين التوليفي ${idx + 1} : ${l.lessonAr} (${pts} نقط — ${scaledWeightPct}%)`;
 
               const dmGgbRes = getAutoGeoGebraResourceForLesson(
                 l,
@@ -994,7 +1228,7 @@ ${bodyContent}${
       }${hwQrTypstBlock}${solutionsTypst ? `\n// [SYNC_SECTION:SOLUTIONS]${solutionsTypst}` : ""}`;
     };
 
-    return `// ============================================================================
+    return sanitizeTypstDocumentBody(`// ============================================================================
 // وثيقة بيداغوجية رسمية مصففة بواسطة Typst (.typ)
 // المؤسسة: ${school} | الأستاذ: ${prof} | السنة الدراسية: ${year}
 // المسلك: ${track.labelAr} (${track.labelFr})
@@ -1347,7 +1581,7 @@ ${allLessons
               : "النسخة التفاعلية الرقمية للفرض والتصحيح الآلي الفوري (رمز QR):"
           }*\n  #linebreak()\n  #text(size: 8.5pt)[${params.interactiveExamUrl.replace(/#/g, "\\#")}]\n]`
         : ""
-    }`;
+    }`);
   }
 
   // ================= ب. توليد كود LATEX / XELATEX (.tex) =================
@@ -1818,15 +2052,22 @@ ${qs.map((q) => `  \\item ${q}`).join("\n")}
       : baseDsLessons
           .map((l, idx) => {
             const blocks = getSerieAndDMExercises(l, dmSubType, m);
-            const pts = ((l.weight * 20) / 100).toFixed(1);
+            const scaledPts = getScaledLessonPoints(l.weight, l, idx, baseDsLessons);
+            const scaledWeightPct = getScaledLessonWeightPercent(
+              l.weight,
+              l,
+              idx,
+              baseDsLessons
+            );
+            const pts = formatQuarterPoints(scaledPts);
             const resolvedIcon = resolveLessonHeaderIcon(l);
             const iconLatex = resolvedIcon?.latexPrefix ? `${resolvedIcon.latexPrefix} ` : "";
             const customTitle = customExerciseTitles[idx]?.trim();
             const probHeader = customTitle
-              ? `${iconLatex}${customTitle} (${pts} points — ${l.weight}\\%)`
+              ? `${iconLatex}${customTitle} (${pts} points — ${scaledWeightPct}\\%)`
               : isMission || isPureFr
-              ? `${iconLatex}Problème ${idx + 1} : ${l.lessonFr} (${pts} points — ${l.weight}\\%)`
-              : `${iconLatex}التمرين التوليفي ${idx + 1} : ${l.lessonAr} (${pts} نقط — ${l.weight}\\%)`;
+              ? `${iconLatex}Problème ${idx + 1} : ${l.lessonFr} (${pts} points — ${scaledWeightPct}\\%)`
+              : `${iconLatex}التمرين التوليفي ${idx + 1} : ${l.lessonAr} (${pts} نقط — ${scaledWeightPct}\\%)`;
             const probInner = blocks
               .map(
                 (b) => `\\subsubsection*{${isMission || isPureFr ? b.badgeFr : b.badgeAr}}

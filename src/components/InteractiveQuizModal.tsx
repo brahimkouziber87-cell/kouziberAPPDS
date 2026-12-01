@@ -280,10 +280,12 @@ export const InteractiveQuizModal: React.FC<InteractiveQuizModalProps> = ({
   // طباعة تقرير النتيجة مع عزل النافذة المنبثقة عن ورقة الفرض الخلفية
   const handlePrintReport = () => {
     document.body.classList.add("printing-quiz-report");
-    window.print();
-    setTimeout(() => {
+    const cleanup = () => {
       document.body.classList.remove("printing-quiz-report");
-    }, 500);
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup, { once: true });
+    window.print();
   };
 
   // نسخ ملخص النتيجة إلى الحافظة

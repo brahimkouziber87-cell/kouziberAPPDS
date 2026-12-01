@@ -2209,7 +2209,7 @@ export function generateIntegralShadedAreaData(
       <path d="${fPathD}" fill="none" stroke="#1e1b4b" stroke-width="2.6" />
       <!-- Legend Badge -->
       <rect x="${pad + 8}" y="${pad + 6}" width="215" height="44" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#cbd5e1"/>
-      <text x="${pad + 16}" y="${pad + 23}" font-family="monospace" font-weight="bold" font-size="11" fill="#1e1b4b">(C_f): y = ${fClean.slice(0, 18)}</text>
+      <text x="${pad + 16}" y="${pad + 23}" font-family="monospace" font-weight="bold" font-size="11" fill="#1e1b4b">(C_f): y = ${fClean.slice(0, 18).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</text>
       <text x="${pad + 16}" y="${pad + 40}" font-family="monospace" font-weight="bold" font-size="11" fill="#4338ca">Aire = ${geometricAreaUA} u.a. = ${geometricAreaCm2} cm²</text>
     </svg>`;
 
@@ -2949,7 +2949,7 @@ export function computeLongitudinalInspectorAnalytics(
 
   const svgEvolutionChart = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 235" width="100%" height="100%">
     <rect x="2" y="2" width="576" height="231" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
-    <text x="290" y="24" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="12.5" fill="#0f172a">المبيان التطوري الطولي لمكتسبات الفوج (${config.cohortName}) — مؤشر النجاعة: ${netRemediationEfficiencyScore}/100</text>
+    <text x="290" y="24" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="12.5" fill="#0f172a">المبيان التطوري الطولي لمكتسبات الفوج (${String(config.cohortName || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}) — مؤشر النجاعة: ${netRemediationEfficiencyScore}/100</text>
     <!-- خطوط الشبكة الأفقية -->
     <line x1="65" y1="${chartBottom}" x2="525" y2="${chartBottom}" stroke="#64748b" stroke-width="1.5" />
     <line x1="65" y1="${chartBottom - barHeightMax * 0.5}" x2="525" y2="${chartBottom - barHeightMax * 0.5}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,4" />

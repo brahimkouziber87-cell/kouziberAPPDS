@@ -28,6 +28,7 @@ import {
 import { MathText } from "./MathRenderer";
 import { Interactive3DSpaceCanvas } from "./Interactive3DSpaceCanvas";
 import { ClassCouncilReportModal } from "./ClassCouncilReportModal";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 import {
   DifferentiatedPathConfig,
   DoublePenaltyFinding,
@@ -1386,7 +1387,7 @@ export const MathTeacherInspectorStudioModal: React.FC<
 
                     <div
                       className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white"
-                      dangerouslySetInnerHTML={{ __html: functionCurveData.svgContent }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(functionCurveData.svgContent) }}
                     />
 
                     {/* أزرار الإدراج الفوري في ورقة الفرض */}
@@ -1568,7 +1569,7 @@ export const MathTeacherInspectorStudioModal: React.FC<
 
                     <div
                       className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white"
-                      dangerouslySetInnerHTML={{ __html: sequenceCobwebData.svgContent }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(sequenceCobwebData.svgContent) }}
                     />
 
                     {/* جدول القيم العددية للحدود */}
@@ -2129,7 +2130,7 @@ export const MathTeacherInspectorStudioModal: React.FC<
                   <div
                     className="w-full overflow-hidden rounded-xl"
                     dangerouslySetInnerHTML={{
-                      __html: longitudinalAnalytics.svgEvolutionChart,
+                      __html: sanitizeTrustedSvgMarkup(longitudinalAnalytics.svgEvolutionChart),
                     }}
                   />
                 </div>
@@ -2799,7 +2800,7 @@ export const MathTeacherInspectorStudioModal: React.FC<
                     {signTableData.isValid && signTableData.svgSignTable && (
                       <div
                         className="w-full overflow-x-auto rounded-xl border border-slate-200 p-2 bg-slate-50"
-                        dangerouslySetInnerHTML={{ __html: signTableData.svgSignTable }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(signTableData.svgSignTable) }}
                       />
                     )}
 
@@ -3044,7 +3045,7 @@ export const MathTeacherInspectorStudioModal: React.FC<
                       <div
                         className="w-full overflow-x-auto rounded-xl border border-slate-200 p-2 bg-slate-50"
                         dangerouslySetInnerHTML={{
-                          __html: integralAreaData.svgPlotWithShadedArea,
+                          __html: sanitizeTrustedSvgMarkup(integralAreaData.svgPlotWithShadedArea),
                         }}
                       />
                     )}
@@ -3289,7 +3290,7 @@ export const MathTeacherInspectorStudioModal: React.FC<
                       <div
                         className="w-full overflow-x-auto rounded-xl border border-slate-200 p-2 bg-slate-50"
                         dangerouslySetInnerHTML={{
-                          __html: spaceGeometryData.svgWireframe,
+                          __html: sanitizeTrustedSvgMarkup(spaceGeometryData.svgWireframe),
                         }}
                       />
                     )}

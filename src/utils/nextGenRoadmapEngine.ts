@@ -812,7 +812,7 @@ export function buildA6RectoVersoFlashcardsSheet(
       rectoQuestionAr: `كيف نتفادى الخطأ الشائع رقم ${cards.length - 5} في ${lesson.lessonAr}؟`,
       rectoQuestionFr: "Comment éviter ce piège classique du Bac ?",
       versoStepsAr: [pitfall],
-      versoFormulaLatex: "\\checkmark \\text{ التحقق من شروط المبرهنة قبل التطبيق}",
+      versoFormulaLatex: "$\\checkmark$ التحقق من شروط المبرهنة قبل التطبيق",
     });
   }
 

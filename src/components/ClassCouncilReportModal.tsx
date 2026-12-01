@@ -13,6 +13,7 @@ import {
   computeLongitudinalInspectorAnalytics,
 } from "../utils/mathjsValidator";
 import { renderQrSvgString } from "../utils/qrCodeHelper";
+import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
 
 export interface ClassCouncilReportModalProps {
   isOpen: boolean;
@@ -78,6 +79,12 @@ export const ClassCouncilReportModal: React.FC<ClassCouncilReportModalProps> = (
     checkpointStats.length > 0 ? checkpointStats[checkpointStats.length - 1] : null;
 
   const handlePrint = () => {
+    document.body.classList.add("printing-council-report");
+    const cleanup = () => {
+      document.body.classList.remove("printing-council-report");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup, { once: true });
     window.print();
   };
 
@@ -98,8 +105,8 @@ export const ClassCouncilReportModal: React.FC<ClassCouncilReportModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md animate-fade-in overflow-y-auto no-print-bg">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-slate-100 print:max-h-none print:shadow-none print:border-none print:bg-white print:text-black">
+    <div className="council-modal-root fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md animate-fade-in overflow-y-auto no-print-bg print:p-0 print:bg-white">
+      <div className="council-modal-card bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-slate-100 print:max-h-none print:shadow-none print:border-none print:bg-white print:text-black">
         {/* شريط التحكم العلوي */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-950/60 print:hidden">
           <div className="flex items-center gap-3">
@@ -149,7 +156,7 @@ export const ClassCouncilReportModal: React.FC<ClassCouncilReportModalProps> = (
         </div>
 
         {/* جسم الوثيقة المطبوعة A4 */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-950/40 print:p-0 print:overflow-visible">
+        <div className="council-modal-body flex-1 overflow-y-auto p-6 bg-slate-950/40 print:p-0 print:overflow-visible print:bg-white">
           <div
             ref={reportRef}
             className="bg-white text-slate-950 p-8 rounded-2xl shadow-xl max-w-4xl mx-auto border border-slate-200 font-sans print:shadow-none print:border-none print:p-0 print:max-w-none space-y-6"
@@ -178,7 +185,9 @@ export const ClassCouncilReportModal: React.FC<ClassCouncilReportModalProps> = (
               <div
                 className="w-16 h-16 shrink-0"
                 dangerouslySetInnerHTML={{
-                  __html: renderQrSvgString("BILAN_COHORT_COUNCIL_" + year, 64, "#0f172a"),
+                  __html: sanitizeTrustedSvgMarkup(
+                    renderQrSvgString("BILAN_COHORT_COUNCIL_" + year, 64, "#0f172a")
+                  ),
                 }}
               />
             </div>
@@ -261,7 +270,7 @@ export const ClassCouncilReportModal: React.FC<ClassCouncilReportModalProps> = (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
               <div
                 className="md:col-span-7 border border-slate-200 rounded-xl p-2 bg-white overflow-hidden"
-                dangerouslySetInnerHTML={{ __html: analytics.svgEvolutionChart }}
+                dangerouslySetInnerHTML={{ __html: sanitizeTrustedSvgMarkup(analytics.svgEvolutionChart) }}
               />
               <div className="md:col-span-5 border border-emerald-200 rounded-xl p-3.5 bg-emerald-50/70 space-y-2 text-xs">
                 <div className="font-black text-emerald-950 flex items-center justify-between">

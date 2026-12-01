@@ -198,10 +198,11 @@ ${answersXml}
   const essayXml = lessons
     .map((lesson, exIdx) => {
       const effectivePts = Number((((lesson.weight || 5) / totalWeight) * exercisesBudget).toFixed(2));
+      const effectiveWeightPct = Number(((effectivePts / 20) * 100).toFixed(4));
       const variant = getVariantQuestions(lesson, "A", false, exIdx);
       const qCount = Math.max(1, variant.questionsAr.length);
       const metas = getQuestionBaremesAndLevels(
-        effectivePts,
+        effectiveWeightPct,
         qCount,
         config.n1 ?? 35,
         config.n2 ?? 45,
@@ -384,8 +385,8 @@ export function exportInteractiveClassroomQuizHTML(config: LmsExportConfig): str
         .map(
           (qAr, qIdx) => `
           <div class="question-block">
-            <div class="q-ar">${qAr}</div>
-            ${variant.questionsFr[qIdx] ? `<div class="q-fr" dir="ltr">${variant.questionsFr[qIdx]}</div>` : ""}
+            <div class="q-ar">${escapeXml(qAr)}</div>
+            ${variant.questionsFr[qIdx] ? `<div class="q-fr" dir="ltr">${escapeXml(variant.questionsFr[qIdx])}</div>` : ""}
             <textarea class="student-work-box" placeholder="أدخل خطوات حلك أو رابط صورة ورقتك (Google Classroom Submission)..."></textarea>
           </div>`
         )
@@ -394,7 +395,7 @@ export function exportInteractiveClassroomQuizHTML(config: LmsExportConfig): str
       return `
       <section class="card exercise-card">
         <div class="card-header">
-          <h3>التمرين ${idx + 1}: ${lesson.lessonAr} <span class="fr-sub" dir="ltr">(${lesson.lessonFr})</span></h3>
+          <h3>التمرين ${idx + 1}: ${escapeXml(lesson.lessonAr)} <span class="fr-sub" dir="ltr">(${escapeXml(lesson.lessonFr)})</span></h3>
           <span class="pts-badge">${pts} نقط</span>
         </div>
         ${qListHtml}
@@ -407,7 +408,7 @@ export function exportInteractiveClassroomQuizHTML(config: LmsExportConfig): str
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${config.examTitleAr} — تقييم تفاعلي (LMS)</title>
+  <title>${escapeXml(config.examTitleAr)} — تقييم تفاعلي (LMS)</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
@@ -433,8 +434,8 @@ export function exportInteractiveClassroomQuizHTML(config: LmsExportConfig): str
   <div class="container">
     <div class="header-box">
       <div>
-        <div style="font-size:12px;color:#94a3b8;">${config.school} · ${config.prof} · ${config.year}</div>
-        <h1 style="margin:4px 0 0;font-size:20px;">${config.examTitleAr} (${config.trackLabelAr})</h1>
+        <div style="font-size:12px;color:#94a3b8;">${escapeXml(config.school)} · ${escapeXml(config.prof)} · ${escapeXml(config.year)}</div>
+        <h1 style="margin:4px 0 0;font-size:20px;">${escapeXml(config.examTitleAr)} (${escapeXml(config.trackLabelAr)})</h1>
       </div>
       <div class="timer-box" id="timerDisplay">${String(durationMin).padStart(2, "0")}:00</div>
     </div>
@@ -507,7 +508,7 @@ export function exportInteractiveClassroomQuizHTML(config: LmsExportConfig): str
       const student = document.getElementById('studentName').value || 'تلميذ';
       const banner = document.getElementById('resultBanner');
       banner.style.display = 'block';
-      banner.innerHTML = 'التلميذ(ة): ' + student + ' — النقطة الآلية لقسم QCM: ' + score + ' / ' + qcmData.length + ' (يمكن طباعة هذه الصفحة أو تسليمها في Google Classroom).';
+      banner.textContent = 'التلميذ(ة): ' + student + ' — النقطة الآلية لقسم QCM: ' + score + ' / ' + qcmData.length + ' (يمكن طباعة هذه الصفحة أو تسليمها في Google Classroom).';
     }
   </script>
 </body>

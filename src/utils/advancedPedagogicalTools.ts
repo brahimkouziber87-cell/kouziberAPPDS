@@ -652,6 +652,14 @@ export function generateFunctionPlotAndTabSvg(
   const totalHeight = Math.max(190, tabHeight + plotHeight + 24);
 
   const exprToUse = customJsExpr?.trim() ? customJsExpr.trim() : preset.jsExpr;
+  const escapeSvgText = (s: string) =>
+    String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
   const formulaTitle = customFormulaLabel?.trim()
     ? customFormulaLabel.trim()
     : preset.formulaLatex;
@@ -694,7 +702,7 @@ export function generateFunctionPlotAndTabSvg(
           : idx === boundaryLabels.length - 1
           ? tW - colHeaderW - 24
           : idx * colW);
-      tabSvg += `<text x="${bx}" y="23" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="12.5" fill="#0f172a">${lbl}</text>`;
+      tabSvg += `<text x="${bx}" y="23" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="12.5" fill="#0f172a">${escapeSvgText(lbl)}</text>`;
 
       // Vertical zero or double-bar on inner boundaries
       if (idx > 0 && idx < boundaryLabels.length - 1) {
@@ -726,7 +734,7 @@ export function generateFunctionPlotAndTabSvg(
       // Sign of f'(x)
       tabSvg += `<text x="${xMid}" y="60" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="18" fill="${
         iv.sign === "+" ? "#047857" : "#be123c"
-      }">${iv.sign}</text>`;
+      }">${escapeSvgText(iv.sign)}</text>`;
 
       // Arrow in Variations row
       const yHigh = 92;
@@ -737,8 +745,8 @@ export function generateFunctionPlotAndTabSvg(
 
       tabSvg += `
         <line x1="${xStart + 18}" y1="${y1}" x2="${xEnd - 18}" y2="${y2}" stroke="${arrowColor}" stroke-width="2" marker-end="url(#varArrow)"/>
-        <text x="${xStart}" y="${y1 + 4}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="11.5" fill="#0f172a">${iv.fromLimit}</text>
-        <text x="${xEnd}" y="${y2 + 4}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="11.5" fill="#0f172a">${iv.toLimit}</text>
+        <text x="${xStart}" y="${y1 + 4}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="11.5" fill="#0f172a">${escapeSvgText(iv.fromLimit)}</text>
+        <text x="${xEnd}" y="${y2 + 4}" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="11.5" fill="#0f172a">${escapeSvgText(iv.toLimit)}</text>
       `;
     });
 
@@ -863,12 +871,15 @@ export function generateFunctionPlotAndTabSvg(
     plotSvg += `</g>`;
 
     // Curve Badge Label (C_f)
-    plotSvg += `
-      <rect x="${pLeft + 10}" y="${pTop + 8}" width="210" height="24" rx="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
-      <text x="${pLeft + 18}" y="${pTop + 24}" font-family="serif" font-weight="bold" font-size="12" fill="#1e3a8a">(C_f) : ${formulaTitle
+    const safeFormulaLabel = escapeSvgText(
+      formulaTitle
         .replace(/\\mathrm\{e\}/g, "e")
         .replace(/\\ln/g, "ln")
-        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")}</text>
+        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")
+    );
+    plotSvg += `
+      <rect x="${pLeft + 10}" y="${pTop + 8}" width="210" height="24" rx="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+      <text x="${pLeft + 18}" y="${pTop + 24}" font-family="serif" font-weight="bold" font-size="12" fill="#1e3a8a">(C_f) : ${safeFormulaLabel}</text>
       </g>
     `;
   }

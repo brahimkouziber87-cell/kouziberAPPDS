@@ -45,6 +45,20 @@ export type ExerciseSolutionQrMap = Record<string, ExerciseSolutionQrConfig>;
 
 const EXERCISE_QR_SVG_CACHE = new Map<string, string>();
 
+function sanitizeSafeHttpUrl(rawUrl?: string): string | null {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * بناء الرابط الفعلي الذي يوجه إليه رمز الـ QR
  */
@@ -52,12 +66,14 @@ export function buildExerciseSolutionUrl(
   config: ExerciseSolutionQrConfig,
   baseOrigin?: string
 ): string {
-  if (config.targetType === "EXTERNAL_URL" && config.customUrl?.trim()) {
-    return config.customUrl.trim();
+  if (config.targetType === "EXTERNAL_URL") {
+    const safeExternal = sanitizeSafeHttpUrl(config.customUrl);
+    if (safeExternal) return safeExternal;
   }
 
-  if (config.targetType === "GEOGEBRA_3D" && config.customUrl?.trim()) {
-    return config.customUrl.trim();
+  if (config.targetType === "GEOGEBRA_3D") {
+    const safeGgb = sanitizeSafeHttpUrl(config.customUrl);
+    if (safeGgb) return safeGgb;
   }
 
   const origin =

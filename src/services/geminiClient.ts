@@ -4,18 +4,6 @@
  * المدار عبر لوحة Settings > Secrets مع دعم المحرك الرياضي الهجين المدمج.
  */
 
-export function getClientGeminiApiKey(): string {
-  return "";
-}
-
-export function setClientGeminiApiKey(_key: string): void {
-  // مدار تلقائياً في الخادم الخلفي عبر process.env.GEMINI_API_KEY
-}
-
-export function hasClientGeminiApiKey(): boolean {
-  return true;
-}
-
 /**
  * اختبار جاهزية محرك الذكاء الاصطناعي عبر الخادم الخلفي
  */
