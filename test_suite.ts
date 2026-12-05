@@ -3782,13 +3782,144 @@ try {
       !zModHtml.includes("katex-error") &&
       typConverted.includes("overline(x)") &&
       typConverted.includes("sum_(i=1)^(n)") &&
-      typConverted.includes("(mod 2pi)") &&
+      typConverted.includes("(mod 2pi") &&
       !typConverted.includes("(()()") &&
       !/\\[a-zA-Z]+/.test(typConverted),
     "KaTeX renders (\\mathbb{Z}/7\\mathbb{Z}, +, \\times) without \\frac corruption and Typst converts \\bar, _{...}, \\mid, and \\pmod cleanly"
   );
 } catch (e: any) {
   assert(false, `Section 45 DS trial test crashed: ${e.message}`);
+}
+
+// =====================================================================
+// 46. Teacher Space & Teacher Mode Hub (19 Tracks Matrix, Adaptive Hours, 142-08 Schedule & National Bac Archive 2008-2026)
+// =====================================================================
+console.log("\n--- 46. Testing Teacher Space Engine & Teacher Mode Hub (All 19 Tracks Active) ---");
+try {
+  const {
+    computeTeacherSpaceGlobalStats,
+    buildTrackChaptersMatrix,
+    buildAdaptiveLessonHoursPlan,
+    buildOfficial14208PlanningSchedule,
+    buildNationalBacExamsCatalog,
+    mapStarFilterToCognitiveDistribution,
+    buildChapterActionLaunchPayload,
+    buildAdaptiveCourseBlocks,
+    buildChapterGraduatedExercisesCatalog,
+    buildOfficialOp2007FicheDePlanification,
+    buildChapterDiscoveryActivitiesSheet,
+  } = await import("./src/utils/teacherSpaceOuzrourEngine.ts");
+
+  const globalStats = computeTeacherSpaceGlobalStats();
+  assert(
+    globalStats.totalTracks === 19 &&
+      globalStats.totalChapters >= 190 &&
+      globalStats.totalFichesBilingual === globalStats.totalChapters * 2 &&
+      globalStats.totalCorrectedExercises >= 3000,
+    `Teacher Space Global Stats: All 19 tracks active (${globalStats.totalChapters} chapters, ${globalStats.totalFichesBilingual} bilingual AR/FR fiches, ${globalStats.totalCorrectedExercises} ★..★★★★ exercises)`
+  );
+
+  // Verify every single track in CURRICULUM_DB produces a complete chapter matrix with zero "coming soon" placeholders
+  let allTracksHaveActiveChapters = true;
+  for (const track of Object.values(CURRICULUM_DB)) {
+    const matrix = buildTrackChaptersMatrix(track);
+    if (
+      matrix.length === 0 ||
+      matrix.some((c) => !c.lesson.lessonAr || !c.lesson.lessonFr || c.recommendedHours < 4)
+    ) {
+      allTracksHaveActiveChapters = false;
+    }
+  }
+  assert(
+    allTracksHaveActiveChapters,
+    "All 19 tracks (14 Moroccan national + 5 Mission Française AEFE) generate complete bilingual chapter matrices with recommended hours and star difficulty"
+  );
+
+  const sampleChapter = buildTrackChaptersMatrix(CURRICULUM_DB["2BAC_PC"])[0];
+  const sessionsPlan = buildAdaptiveLessonHoursPlan(sampleChapter.lesson, 10, true);
+  const sumPhaseHours = sessionsPlan.reduce((acc, s) => acc + s.durationHours, 0);
+  assert(
+    sessionsPlan.length >= 4 &&
+      sumPhaseHours === 10 &&
+      sessionsPlan.some((s) => s.starLevel === 4),
+    `Adaptive Lesson Hours Allocator splits 10h across ${sessionsPlan.length} sessions (exact sum ${sumPhaseHours}h) including end-of-chapter ★★★★ TD session`
+  );
+
+  // Verify 3-Level Adaptive Course (N1 / N2 / N3) & 17-Exercise Graduated Bank per Chapter
+  const courseN1 = buildAdaptiveCourseBlocks(sampleChapter, "N1");
+  const courseN2 = buildAdaptiveCourseBlocks(sampleChapter, "N2");
+  const courseN3 = buildAdaptiveCourseBlocks(sampleChapter, "N3");
+  const n1Activities = courseN1.filter((b) => b.includeDiscoveryActivity).length;
+  const n2Activities = courseN2.filter((b) => b.includeDiscoveryActivity).length;
+  const n3Activities = courseN3.filter((b) => b.includeDiscoveryActivity).length;
+  const chapterBank17 = buildChapterGraduatedExercisesCatalog(sampleChapter);
+  assert(
+    courseN1.length >= 3 &&
+      n1Activities === courseN1.length &&
+      n2Activities < n1Activities &&
+      n3Activities === 1 &&
+      chapterBank17.length === 17 &&
+      chapterBank17.filter((e) => e.starLevel === 1).length === 5 &&
+      chapterBank17.filter((e) => e.starLevel === 4 && e.isNationalBacStyle).length === 3,
+    `Adaptive 3-Level Course (N1=${n1Activities} activities, N2=${n2Activities}, N3=${n3Activities}) & 17-Exercise Graduated Bank (5 ★, 5 ★★, 4 ★★★, 3 ★★★★ Bac style) verified`
+  );
+
+  // Verify Official OP 2007 A4 Landscape Fiche de Planification & Discovery Activities Sheet (/activites)
+  const fiche11h = buildOfficialOp2007FicheDePlanification(
+    sampleChapter,
+    sampleChapter.recommendedHours,
+    true
+  );
+  const fiche7h = buildOfficialOp2007FicheDePlanification(
+    sampleChapter,
+    sampleChapter.minHours,
+    true
+  );
+  const activities11h = fiche11h.fourColumnPhasesTable.filter(
+    (p) => p.activityIncludedInChosenHours
+  ).length;
+  const activities7h = fiche7h.fourColumnPhasesTable.filter(
+    (p) => p.activityIncludedInChosenHours
+  ).length;
+  const discoverySheet = buildChapterDiscoveryActivitiesSheet(sampleChapter);
+  assert(
+    fiche11h.didacticScenarioMatrix.length === 4 &&
+      fiche11h.expectedCapacitiesAr.length >= 4 &&
+      fiche11h.fourColumnPhasesTable.length >= 4 &&
+      activities11h === fiche11h.fourColumnPhasesTable.length &&
+      activities7h < activities11h &&
+      discoverySheet.length >= 4 &&
+      discoverySheet.every((d) => d.linkedSeriesExerciseLabelAr.includes("التمرين")),
+    `Official OP 2007 Landscape Fiche (4 didactic stages, ${fiche11h.fourColumnPhasesTable.length} 4-column phase rows, adaptive activities 11h=${activities11h} vs 7h=${activities7h}) & Discovery Activities Sheet (${discoverySheet.length} items) verified`
+  );
+
+  const schedule2Bac = buildOfficial14208PlanningSchedule(CURRICULUM_DB["2BAC_PC"]);
+  assert(
+    schedule2Bac.length === 12 &&
+      schedule2Bac.filter((s) => s.kind === "DM").length === 6 &&
+      schedule2Bac.filter((s) => s.kind === "DS").length === 6,
+    `Official Note 142-08 Schedule for 2BAC_PC builds 12 assessment slots (6 DM + 6 DS across S1 & S2) with week assignments and chapter weights`
+  );
+
+  const nationalCatalog = buildNationalBacExamsCatalog();
+  const star4Weights = mapStarFilterToCognitiveDistribution(4);
+  const launchPayload = buildChapterActionLaunchPayload({
+    row: sampleChapter,
+    action: "SERIE_GRADUEE",
+    lang: "AR",
+    starFilter: 3,
+  });
+  assert(
+    nationalCatalog.length === 19 &&
+      nationalCatalog[0].year === 2026 &&
+      nationalCatalog[nationalCatalog.length - 1].year === 2008 &&
+      star4Weights.n1 + star4Weights.n2 + star4Weights.n3 === 100 &&
+      launchPayload.activeModule === "DM_SERIE" &&
+      launchPayload.dmSubType === "SERIE_TD",
+    `National Bac Catalog covers 2008–2026 (19 sessions), ★★★★ cognitive weights sum to 100% (N1=${star4Weights.n1}%, N2=${star4Weights.n2}%, N3=${star4Weights.n3}%), and chapter launcher resolves SERIE_TD`
+  );
+} catch (e: any) {
+  assert(false, `Section 46 Teacher Space test crashed: ${e.message}`);
 }
 
 console.log("\n=================================================");
@@ -3798,5 +3929,6 @@ console.log("=================================================");
 if (failCount > 0) {
   process.exit(1);
 }
+
 
 

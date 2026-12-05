@@ -8995,6 +8995,183 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
               </div>
             )}
 
+            {/* جدول السير الديداكتيكي المقترح (4 مراحل: وضعية الانطلاق · البناء · المأسسة · التطبيق) + جدول الإنجاز ذو 4 أعمدة (OP 2007) */}
+            {includeFichePlanningMatrix && (
+              <div className="avoid-break bg-white border border-slate-300 rounded-2xl p-4 md:p-5 space-y-3.5 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="bg-teal-900 text-amber-300 font-mono text-[11px] px-2.5 py-0.5 rounded font-black">
+                      🧭 {isFr ? "DÉROULEMENT DIDACTIQUE (OP 2007)" : "السير الديداكتيكي الرسمي (OP 2007)"}
+                    </span>
+                    <h4 className="font-black text-sm text-slate-950">
+                      {isFr
+                        ? "Déroulement didactique proposé & Grille d'exécution à 4 colonnes"
+                        : "السير الديداكتيكي المقترح وجدول الإنجاز ذو الأربعة أعمدة (الهدف · الأنشطة · الدرس · التطبيقات)"}
+                    </h4>
+                  </div>
+                </div>
+
+                {/* 1. جدول السير الديداكتيكي المقترح (المرحلة | دور الأستاذ | نشاط التلميذ | صيغة العمل) */}
+                <div className="overflow-x-auto max-w-full border border-slate-200 rounded-xl">
+                  <table className="w-full table-fixed text-right text-[10.5px] border-collapse">
+                    <thead>
+                      <tr className="bg-slate-900 text-white font-black border-b border-slate-800">
+                        <th className="p-2 border-l border-slate-800 w-28">{isFr ? "Phase" : "المرحلة"}</th>
+                        <th className="p-2 border-l border-slate-800 w-[34%]">{isFr ? "Rôle de l'enseignant" : "دور الأستاذ"}</th>
+                        <th className="p-2 border-l border-slate-800 w-[34%]">{isFr ? "Activité de l'élève" : "نشاط التلميذ"}</th>
+                        <th className="p-2 w-28">{isFr ? "Modalité" : "صيغة العمل"}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {[
+                        {
+                          stageAr: "1. وضعية الانطلاق",
+                          stageFr: "1. Situation de départ",
+                          teacherAr: "تقديم النشاط التمهيدي، ربط المكتسبات القبلية بالدرس الجديد، والتأكد من فهم التعليمات.",
+                          teacherFr: "Présentation de l'activité de départ et rappel des prérequis nécessaires.",
+                          studentAr: "قراءة المعطيات، استحضار الأدوات القبلية، وصياغة تخمينات أولية.",
+                          studentFr: "Lecture de l'énoncé, mobilisation des prérequis et formulation de conjectures.",
+                          formAr: "فردي ثم ثنائي (10 د)",
+                          formFr: "Individuel / Binômes (10 min)",
+                        },
+                        {
+                          stageAr: "2. البناء والتقصي",
+                          stageFr: "2. Construction",
+                          teacherAr: "مواكبة أعمال المجموعات، توجيه النقاش الرياضي، وتدبير الأخطاء البنائية.",
+                          teacherFr: "Accompagnement de la recherche, gestion des obstacles et débat mathématique.",
+                          studentAr: "البحث والمحاولة، مقارنة الطرائق، وبناء الحجج الرياضية.",
+                          studentFr: "Recherche active, confrontation des pistes et justification des étapes.",
+                          formAr: "مجموعات مصغرة (20 د)",
+                          formFr: "Groupes (20 min)",
+                        },
+                        {
+                          stageAr: "3. المأسسة والتركيب",
+                          stageFr: "3. Institutionnalisation",
+                          teacherAr: "صياغة التعريف والخاصية بدقة على السبورة وإنجاز المثال التطبيقي المحلول.",
+                          teacherFr: "Formalisation de la définition/propriété au tableau et rédaction de l'exemple résolu.",
+                          studentAr: "المشاركة في الصياغة، تدوين الملخص، واستيعاب طريقة التحرير.",
+                          studentFr: "Participation à la synthèse et prise de notes structurée.",
+                          formAr: "جماعي تفاعلي (15 د)",
+                          formFr: "Collectif (15 min)",
+                        },
+                        {
+                          stageAr: "4. التطبيق والتقويم",
+                          stageFr: "4. Application",
+                          teacherAr: "اقتراح تطبيق فوري، مراقبة الدفاتر، وتحديد تمارين السلسلة للإنجاز المنزلي.",
+                          teacherFr: "Proposition d'une application immédiate et indication des exercices de la série.",
+                          studentAr: "إنجاز التطبيق الفوري على الدفتر، التصحيح على السبورة، وتدوين التمارين.",
+                          studentFr: "Résolution de l'application immédiate et correction au tableau.",
+                          formAr: "فردي وتقويمي (10 د)",
+                          formFr: "Individuel (10 min)",
+                        },
+                      ].map((row, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/70">
+                          <td className="p-2 font-black text-teal-900 bg-slate-50 border-l border-slate-200">
+                            {isFr ? row.stageFr : row.stageAr}
+                          </td>
+                          <td className="p-2 text-slate-700 border-l border-slate-200">
+                            {isFr ? row.teacherFr : row.teacherAr}
+                          </td>
+                          <td className="p-2 text-slate-700 border-l border-slate-200">
+                            {isFr ? row.studentFr : row.studentAr}
+                          </td>
+                          <td className="p-2 font-bold text-slate-800">
+                            {isFr ? row.formFr : row.formAr}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 2. جدول الإنجاز ذو الـ 4 أعمدة (الهدف التعلمي | الأنشطة | محتوى الدرس | التطبيقات والإحالة على السلسلة) */}
+                <div className="overflow-x-auto max-w-full border border-slate-300 rounded-xl">
+                  <table className="w-full table-fixed text-right text-[10.5px] border-collapse">
+                    <thead>
+                      <tr className="bg-teal-950 text-white font-black">
+                        <th className="p-2 border-l border-teal-900 w-[20%]">
+                          {isFr ? "Objectif d'apprentissage & Durée" : "الهدف التعلمي والمدة"}
+                        </th>
+                        <th className="p-2 border-l border-teal-900 w-[26%]">
+                          {isFr ? "Activités de découverte & Corrigé" : "الأنشطة البنائية وحلولها"}
+                        </th>
+                        <th className="p-2 border-l border-teal-900 w-[28%]">
+                          {isFr ? "Contenu du cours & Exemples" : "محتوى الدرس والأمثلة المحلولة"}
+                        </th>
+                        <th className="p-2 w-[26%]">
+                          {isFr ? "Applications & Exercices Série" : "التطبيقات الفورية والإحالة على السلسلة"}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {fiche.fullCourseContent.map((sec, sIdx) => {
+                        const firstDef = sec.definitions[0];
+                        const firstTheo = sec.theorems[0];
+                        const firstEx = sec.solvedExamples[0];
+                        const exStart = sIdx * 3 + 1;
+                        return (
+                          <tr key={sec.sectionNum} className="align-top hover:bg-slate-50/70">
+                            <td className="p-2 border-l border-slate-200 bg-slate-50/70">
+                              <div className="font-mono font-black text-teal-900">
+                                {isFr ? `Phase ${sec.sectionNum} (45 min)` : `المرحلة ${sec.sectionNum} (45 د)`}
+                              </div>
+                              <div className="font-bold text-slate-900 mt-1">
+                                <MathText text={isFr ? sec.titleFr : sec.titleAr} />
+                              </div>
+                            </td>
+                            <td className="p-2 border-l border-slate-200 space-y-1">
+                              <div className="font-black text-amber-950">
+                                🔍 {isFr ? `Activité ${sIdx + 1}` : `نشاط بنائي ${sIdx + 1}`}
+                              </div>
+                              <div className="text-slate-700">
+                                <MathText
+                                  text={
+                                    isFr
+                                      ? fiche.introductoryActivity.questionsFr[sIdx % fiche.introductoryActivity.questionsFr.length] || fiche.introductoryActivity.problemContextFr
+                                      : fiche.introductoryActivity.questionsAr[sIdx % fiche.introductoryActivity.questionsAr.length] || fiche.introductoryActivity.problemContextAr
+                                  }
+                                />
+                              </div>
+                            </td>
+                            <td className="p-2 border-l border-slate-200 space-y-1">
+                              {firstDef && (
+                                <div className="text-slate-800">
+                                  <strong className="text-teal-900">{isFr ? firstDef.termFr : firstDef.termAr}: </strong>
+                                  <MathText text={isFr ? firstDef.contentFr : firstDef.contentAr} />
+                                </div>
+                              )}
+                              {firstTheo && (
+                                <div className="text-slate-700">
+                                  <strong className="text-indigo-900">{isFr ? firstTheo.nameFr : firstTheo.nameAr}: </strong>
+                                  <MathText text={isFr ? firstTheo.statementFr : firstTheo.statementAr} />
+                                </div>
+                              )}
+                            </td>
+                            <td className="p-2 space-y-1">
+                              {firstEx && (
+                                <div className="text-slate-800">
+                                  <strong className="text-emerald-900">
+                                    ✍️ {isFr ? "Application :" : "تطبيق فوري:"}{" "}
+                                  </strong>
+                                  <MathText text={isFr ? firstEx.statementFr : firstEx.statementAr} />
+                                </div>
+                              )}
+                              <div className="inline-block px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-950 font-black">
+                                🎯{" "}
+                                {isFr
+                                  ? `Exercices à faire : Ex ${exStart} et Ex ${exStart + 1} de la série`
+                                  : `تمارين للإنجاز: التمرين ${exStart} والتمرين ${exStart + 1} من السلسلة`}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
             {/* 1. المحطة الأولى: الوضعية الانطلاقية والنشاط البنائي الاستكشافي */}
             <div className="avoid-break bg-white border border-slate-300 rounded-2xl p-4 md:p-5 space-y-3.5 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
