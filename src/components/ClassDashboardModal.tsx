@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { BookOpenCheck, CalendarDays, ClipboardList, FilePlus2, LayoutGrid, ListOrdered, Star, X } from "lucide-react";
 import type { TrackData } from "../data/curriculum";
 import { buildOfficial14208PlanningSchedule, type Planning14208Slot } from "../utils/teacherSpaceOuzrourEngine";
@@ -49,6 +49,15 @@ export const ClassDashboardModal: React.FC<{
     setCalendar(next);
     saveSchoolCalendar(next);
   };
+
+  // إغلاق اللوحة بمفتاح Escape مثل باقي النوافذ
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const slotLabel = (s: Planning14208Slot) => (s.kind === "DS" ? `الفرض المحروس ${s.number}` : `الفرض المنزلي ${s.number}`);
   const status = (s: Planning14208Slot) =>

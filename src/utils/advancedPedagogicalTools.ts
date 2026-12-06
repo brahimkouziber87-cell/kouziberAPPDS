@@ -393,14 +393,17 @@ export function build2DSpecificationMatrix(
   };
 }
 
-export function generate2DSpecMatrixLatex(matrix: SpecMatrix2DSummary): string {
+export function generate2DSpecMatrixLatex(matrix: SpecMatrix2DSummary, lang: "FR" | "AR" = "FR"): string {
+  const ar = lang === "AR";
+  const pt = ar ? "ن" : "pt";
+  const q = ar ? "س" : "Q";
   const formatCellLatex = (cell: SpecMatrixCell) => {
     if (cell.questionsCount === 0) return "---";
     const qTags =
       cell.questionIndices.length > 0
-        ? ` [Q${cell.questionIndices.join(", Q")}]`
+        ? ` [${q}${cell.questionIndices.join(`, ${q}`)}]`
         : "";
-    return `${cell.questionsCount}Q${qTags} (${cell.points.toFixed(2)} pt)`;
+    return `${cell.questionsCount}${q}${qTags} (${cell.points.toFixed(2)} ${pt})`;
   };
 
   const lines: string[] = [
@@ -413,23 +416,28 @@ export function generate2DSpecMatrixLatex(matrix: SpecMatrix2DSummary): string {
     "\\renewcommand{\\arraystretch}{1.35}",
     "\\begin{tabular}{|p{4.6cm}|c|c|c|c|c|}",
     "\\hline",
-    `\\textbf{Chapitre / Unité} & \\textbf{Niveau $N_1$ (${matrix.targetRatios.n1}\\%)} & \\textbf{Niveau $N_2$ (${matrix.targetRatios.n2}\\%)} & \\textbf{Niveau $N_3$ (${matrix.targetRatios.n3}\\%)} & \\textbf{Poids} & \\textbf{Total (/20)} \\\\`,
+    ar
+      ? `\\textbf{الدرس / الوحدة} & \\textbf{المستوى م1 (${matrix.targetRatios.n1}\\%)} & \\textbf{المستوى م2 (${matrix.targetRatios.n2}\\%)} & \\textbf{المستوى م3 (${matrix.targetRatios.n3}\\%)} & \\textbf{الأهمية} & \\textbf{المجموع (/20)} \\\\`
+      : `\\textbf{Chapitre / Unité} & \\textbf{Niveau $N_1$ (${matrix.targetRatios.n1}\\%)} & \\textbf{Niveau $N_2$ (${matrix.targetRatios.n2}\\%)} & \\textbf{Niveau $N_3$ (${matrix.targetRatios.n3}\\%)} & \\textbf{Poids} & \\textbf{Total (/20)} \\\\`,
     "\\hline",
   ];
 
   matrix.rows.forEach((r) => {
+    const title = (ar && r.lessonTitleAr ? r.lessonTitleAr : r.lessonTitleFr).replace(/(?<!\\)&/g, "\\&");
     lines.push(
-      `\\textbf{Ex. ${r.lessonIndex} :} ${r.lessonTitleFr.replace(/(?<!\\)&/g, "\\&")} & ${formatCellLatex(r.n1)} & ${formatCellLatex(r.n2)} & ${formatCellLatex(r.n3)} & ${r.weightPercent}\\% & \\textbf{${r.totalPoints.toFixed(2)} pts} \\\\ \\hline`
+      `\\textbf{${ar ? "ت" : "Ex."} ${r.lessonIndex} :} ${title} & ${formatCellLatex(r.n1)} & ${formatCellLatex(r.n2)} & ${formatCellLatex(r.n3)} & ${r.weightPercent}\\% & \\textbf{${r.totalPoints.toFixed(2)} ${ar ? "ن" : "pts"}} \\\\ \\hline`
     );
   });
 
   const t = matrix.totals;
   lines.push(
-    `\\textbf{Total Général (${t.grandTotalQuestions}Q)} & \\textbf{${t.n1Questions}Q (${t.n1Points.toFixed(2)} pt $\\cdot$ ${t.n1Percent}\\%)} & \\textbf{${t.n2Questions}Q (${t.n2Points.toFixed(2)} pt $\\cdot$ ${t.n2Percent}\\%)} & \\textbf{${t.n3Questions}Q (${t.n3Points.toFixed(2)} pt $\\cdot$ ${t.n3Percent}\\%)} & \\textbf{100\\%} & \\textbf{${t.grandTotalPoints.toFixed(2)} / 20} \\\\ \\hline`
+    `\\textbf{${ar ? "المجموع العام" : "Total Général"} (${t.grandTotalQuestions}${q})} & \\textbf{${t.n1Questions}${q} (${t.n1Points.toFixed(2)} ${pt} $\\cdot$ ${t.n1Percent}\\%)} & \\textbf{${t.n2Questions}${q} (${t.n2Points.toFixed(2)} ${pt} $\\cdot$ ${t.n2Percent}\\%)} & \\textbf{${t.n3Questions}${q} (${t.n3Points.toFixed(2)} ${pt} $\\cdot$ ${t.n3Percent}\\%)} & \\textbf{100\\%} & \\textbf{${t.grandTotalPoints.toFixed(2)} / 20} \\\\ \\hline`
   );
   lines.push("\\end{tabular}");
   lines.push(
-    `\\caption{Tableau de spécification bidimensionnel 2D --- Indice de conformité Note 142-08 : ${matrix.conformityScore}\\%}`
+    ar
+      ? `\\caption{جدول التخصيص ثنائي الأبعاد --- مؤشر المطابقة للمذكرة 142-08 : ${matrix.conformityScore}\\%}`
+      : `\\caption{Tableau de spécification bidimensionnel 2D --- Indice de conformité Note 142-08 : ${matrix.conformityScore}\\%}`
   );
   lines.push("\\end{table}");
   return lines.join("\n");

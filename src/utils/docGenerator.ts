@@ -1074,7 +1074,7 @@ export function generateOfflineSourceCode(params: GeneratorParams): string {
         : "";
 
       const synthTypst = synthesisProblem
-        ? `\n\n// [SYNC_SECTION:SYNTHESIS_PROBLEM]\n#v(0.2cm)\n=== ${isMission || isPureFr ? synthesisProblem.titleFr : synthesisProblem.titleAr} (${synthesisProblem.totalPoints} pts)\n` +
+        ? `\n\n// [SYNC_SECTION:SYNTHESIS_PROBLEM]\n#v(0.2cm)\n=== ${isMission || isPureFr ? synthesisProblem.titleFr : synthesisProblem.titleAr} (${synthesisProblem.totalPoints} ${isAr ? "ن" : "pts"})\n` +
           synthesisProblem.parts
             .map(
               (p, pIdx) =>
@@ -1899,8 +1899,25 @@ ${
         ? `Test Diagnostique (${diagDuration})`
         : "Répartition Annuelle du Programme";
 
+    const sujTitleAr = modelLabel ? ` — \\textbf{الموضوع ${modelLabel}}` : "";
+    const defaultLatexDocTitleAr =
+      activeModule === "DS_142_08"
+        ? dsStructureMode === "EXAMEN_BLANC_2BAC"
+          ? `الامتحان التجريبي للبكالوريا${sujTitleAr}`
+          : `الفرض المحروس رقم ${dsKey.replace("DS", "")} (${sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"})${sujTitleAr}`
+        : activeModule === "DM_SERIE"
+        ? isDM
+          ? `الفرض المنزلي ${dmNumber}${sujTitleAr}`
+          : `سلسلة تمارين وأعمال موجهة (${dmNumber})`
+        : activeModule === "FICHE_OP2007"
+        ? "جذاذة درس (التوجيهات التربوية 2007)"
+        : activeModule === "DIAGNOSTIC"
+        ? `روائز التقويم التشخيصي (${diagDuration})`
+        : "التوزيع السنوي للبرنامج";
     const rawLatexDocTitle = customDocTitle.trim()
-      ? `${customDocTitle.trim()}${sujTitle}`
+      ? `${customDocTitle.trim()}${isAr ? sujTitleAr : sujTitle}`
+      : isAr
+      ? defaultLatexDocTitleAr
       : defaultLatexDocTitle;
     const isOrnamentActive =
       (titleCalligraphyCfg?.enableMoroccanHeaderOrnament ?? true) &&
@@ -1915,10 +1932,26 @@ ${
         ? isDM
           ? `\\textbf{Date de remise : ${dmDueDate}}`
           : `\\textbf{Exercices gradués (Niveaux 1, 2 et 3)}`
+        : activeModule === "DIAGNOSTIC"
+        ? `\\textbf{Durée : ${diagDuration}}`
+        : activeModule === "REPARTITION_CERTIF" || activeModule === "FICHE_OP2007"
+        ? `\\textbf{${latexAmp(track.labelFr)}}`
         : `\\textbf{Durée : ${track.durationFr}}`;
 
+    const defaultLatexSubMetaAr =
+      activeModule === "DM_SERIE"
+        ? isDM
+          ? `\\textbf{تاريخ التسليم : ${dmDueDate}}`
+          : `\\textbf{تمارين متدرجة (المستويات 1 و 2 و 3)}`
+        : activeModule === "DIAGNOSTIC"
+        ? `\\textbf{مدة الإنجاز : ${diagDuration}}`
+        : activeModule === "REPARTITION_CERTIF" || activeModule === "FICHE_OP2007"
+        ? `\\textbf{${track.labelAr}}`
+        : `\\textbf{مدة الإنجاز : ${track.durationAr || track.durationFr}}`;
     const latexSubMeta = customDocSubtitle.trim()
       ? `\\textbf{${customDocSubtitle.trim()}}`
+      : isAr
+      ? defaultLatexSubMetaAr
       : defaultLatexSubMeta;
 
     return `\\noindent
@@ -1928,18 +1961,22 @@ ${
 ${
   isMission
     ? `\\textbf{AEFE / OSUI — Mission Française} \\\\ \\textbf{${school}} \\\\ ${params.calculatorAllowed !== false ? "{\\footnotesize \\textit{Calculatrice mode examen autorisée}}" : "{\\footnotesize \\textit{Calculatrice interdite}}"} \\\\ Année : ${year}`
+    : headerStyle === "OFFICIAL_AREF" && isAr
+    ? `\\textbf{المملكة المغربية} \\\\ وزارة التربية الوطنية والتعليم الأولي والرياضة \\\\ \\textit{${academy}} \\\\ \\textit{${direction}} \\\\ \\textbf{${school}}`
+    : isAr
+    ? `\\textbf{${school}}`
     : headerStyle === "OFFICIAL_AREF"
     ? `\\textbf{Royaume du Maroc} \\\\ Ministère de l'Éducation Nationale \\\\ \\textit{${academy}} \\\\ \\textit{${direction}} \\\\ \\textbf{${school}}`
     : `\\textbf{${school}} \\\\ Année Scolaire : ${year}`
 } &
 \\centering \\textbf{\\large ${latexDocTitle}} \\\\ \\vspace{0.1cm} ${latexSubMeta}${
       customHeaderNote.trim() ? ` \\\\ {\\footnotesize \\textit{${customHeaderNote.trim()}}}` : ""
-    } \\\\ Année : ${year} &
+    } \\\\ ${isAr ? "السنة الدراسية" : "Année"} : ${year} &
 \\raggedleft ${
       includeTeacherLogo
         ? `\\fbox{\\footnotesize $\\sqrt{\\mathbf{MATHEMATICS}}$ \\textbf{Prof Kouziber}} \\\\ `
         : ""
-    }\\textbf{Matière : Mathématiques} \\\\ \\textbf{${prof}} \\\\ ${latexAmp(track.labelFr)} \\tabularnewline
+    }${isAr ? "\\textbf{المادة : الرياضيات}" : "\\textbf{Matière : Mathématiques}"} \\\\ \\textbf{${prof}} \\\\ ${latexAmp(isAr ? track.labelAr : track.labelFr)} \\tabularnewline
 \\hline
 ${
   isMission && params.includeCompetencies !== false
@@ -1951,11 +1988,15 @@ ${
   (includeStudentBox || includeGradeBox)
     ? `\\multicolumn{2}{|l|}{${
         includeStudentBox
-          ? "\\textbf{Nom \\& Prénom :} \\dotfill \\textbf{Classe :} \\dots\\dots \\textbf{N$^\\circ$ :} \\dots"
+          ? isAr
+            ? "\\textbf{الاسم والنسب :} \\dotfill \\textbf{القسم :} \\dots\\dots \\textbf{الرقم :} \\dots"
+            : "\\textbf{Nom \\& Prénom :} \\dotfill \\textbf{Classe :} \\dots\\dots \\textbf{N$^\\circ$ :} \\dots"
           : ""
       }} & ${
         includeGradeBox
-          ? "\\textbf{Note :} \\dots\\dots / 20 \\\\ \\textbf{Obs. :} \\dotfill"
+          ? isAr
+            ? "\\textbf{النقطة :} \\dots\\dots / 20 \\\\ \\textbf{ملاحظات :} \\dotfill"
+            : "\\textbf{Note :} \\dots\\dots / 20 \\\\ \\textbf{Obs. :} \\dotfill"
           : ""
       } \\tabularnewline \\hline`
     : ""
@@ -2061,8 +2102,8 @@ ${
 
     const synthLatex = synthesisProblem
       ? latexPackageTheme === "TCOLORBOX" && tcolorboxConfig.applyToComplexProblems
-        ? `\n\n% [SYNC_SECTION:SYNTHESIS_PROBLEM]\n\\vspace{0.25cm}\n\\begin{problemeComplexeBox}{${isMission || isPureFr ? synthesisProblem.titleFr : synthesisProblem.titleAr} (${synthesisProblem.totalPoints} pts)}\n${synthBody}\n\\end{problemeComplexeBox}`
-        : `\n\n% [SYNC_SECTION:SYNTHESIS_PROBLEM]\n\\vspace{0.25cm}\n\\subsection*{${isMission || isPureFr ? synthesisProblem.titleFr : synthesisProblem.titleAr} (${synthesisProblem.totalPoints} pts)}\n${synthBody}`
+        ? `\n\n% [SYNC_SECTION:SYNTHESIS_PROBLEM]\n\\vspace{0.25cm}\n\\begin{problemeComplexeBox}{${isMission || isPureFr ? synthesisProblem.titleFr : synthesisProblem.titleAr} (${synthesisProblem.totalPoints} ${isAr ? "ن" : "pts"})}\n${synthBody}\n\\end{problemeComplexeBox}`
+        : `\n\n% [SYNC_SECTION:SYNTHESIS_PROBLEM]\n\\vspace{0.25cm}\n\\subsection*{${isMission || isPureFr ? synthesisProblem.titleFr : synthesisProblem.titleAr} (${synthesisProblem.totalPoints} ${isAr ? "ن" : "pts"})}\n${synthBody}`
       : "";
 
     const smartBreakPlan = smartPageBreakConfig?.enabled
@@ -2445,7 +2486,7 @@ ${bodyLatex}${hwQrLatexBlock}${dmSerieSolutionsLatex}`;
 \\pagestyle{fancy}
 \\fancyhf{}
 \\lhead{\\small \\textbf{${school}} (${year})}
-\\chead{\\small \\textbf{${latexAmp(track.labelFr)}}}
+\\chead{\\small \\textbf{${latexAmp(isAr ? track.labelAr : track.labelFr)}}}
 \\rhead{\\small \\textbf{${prof}}}
 \\renewcommand{\\headrulewidth}{0.4pt}
 
@@ -2457,39 +2498,41 @@ ${
 % [SYNC_SECTION:SPEC_TABLE]
 % PARTIE 1 : ${isMission ? "GRILLE D'ÉVALUATION PAR COMPÉTENCES (PROGRAMME FRANÇAIS & AEFE)" : "GRILLE DE SPÉCIFICATION ET D'ÉVALUATION (NOTE MINISTÉRIELLE 142-08)"}
 % ============================================================================
-\\section*{1. ${isMission ? "Grille d'évaluation par compétences mathématiques (Programme Français)" : "Grille de spécification et d'évaluation (Conforme à la Note 142-08)"}}
+\\section*{1. ${isMission ? "Grille d'évaluation par compétences mathématiques (Programme Français)" : isAr ? "جدول التخصيص وشبكة التقويم (وفق المذكرة 142-08)" : "Grille de spécification et d'évaluation (Conforme à la Note 142-08)"}}
 
 \\begin{center}
 \\renewcommand{\\arraystretch}{1.3}
 \\begin{tabular}{|p{4.2cm}|p{7.5cm}|c|c|}
 \\hline
-\\textbf{${isMission ? "Thème / Chapitre" : "Chapitre / Unité"}} & \\textbf{${isMission ? "Attendus du programme (BOEN)" : "Capacités attendues (OP 2007)"}} & \\textbf{Pondération} & \\textbf{Barème} \\\\
+\\textbf{${isMission ? "Thème / Chapitre" : isAr ? "الدرس / الوحدة" : "Chapitre / Unité"}} & \\textbf{${isMission ? "Attendus du programme (BOEN)" : isAr ? "القدرات المنتظرة (التوجيهات التربوية 2007)" : "Capacités attendues (OP 2007)"}} & \\textbf{${isAr ? "الأهمية" : "Pondération"}} & \\textbf{${isAr ? "التنقيط" : "Barème"}} \\\\
 \\hline
 ${
   hasQCMGlobal
-    ? `\\textbf{Exercice 1 : QCM de synthèse} & Maîtrise des concepts fondamentaux et calculs rapides & ${Math.round((fixedQcmPts / 20) * 100)}\\% & \\textbf{${formatQuarterPoints(fixedQcmPts)} pts} \\\\ \\hline\n`
+    ? `\\textbf{${isAr ? "التمرين 1 : أسئلة متعددة الاختيارات" : "Exercice 1 : QCM de synthèse"}} & ${isAr ? "التحكم في المفاهيم الأساسية والحساب السريع" : "Maîtrise des concepts fondamentaux et calculs rapides"} & ${Math.round((fixedQcmPts / 20) * 100)}\\% & \\textbf{${formatQuarterPoints(fixedQcmPts)} ${isAr ? "ن" : "pts"}} \\\\ \\hline\n`
     : ""
 }${baseDsLessons
   .map((l, idx) => {
     const scaledPts = getScaledLessonPoints(l.weight, l, idx, baseDsLessons);
     const scaledPct = getScaledLessonWeightPercent(l.weight, l, idx, baseDsLessons);
-    return `\\textbf{${isPureFr ? l.lessonFr : `${l.lessonFr} \\newline (\\textarabic{${l.lessonAr}})`}} & ${l.capacitiesFr.join(" ; ")} & ${scaledPct}\\% & \\textbf{${formatQuarterPoints(scaledPts)} pts} \\\\ \\hline`;
+    return `\\textbf{${isPureFr ? l.lessonFr : isAr ? l.lessonAr : `${l.lessonFr} \\newline (\\textarabic{${l.lessonAr}})`}} & ${(isAr && l.capacitiesAr?.length ? l.capacitiesAr : l.capacitiesFr).join(isAr ? " ؛ " : " ; ")} & ${scaledPct}\\% & \\textbf{${formatQuarterPoints(scaledPts)} ${isAr ? "ن" : "pts"}} \\\\ \\hline`;
   })
   .join("\n")}${
   hasSynthesisProblemGlobal
-    ? `\n\\textbf{Problème de Synthèse (Type Bac)} & Modélisation, étude analytique et interprétation géométrique & 42.5\\% & \\textbf{8.5 pts} \\\\ \\hline`
+    ? isAr
+      ? `\n\\textbf{المسألة التوليفية (نموذج البكالوريا)} & النمذجة والدراسة التحليلية والتأويل الهندسي & 42.5\\% & \\textbf{8.5 ن} \\\\ \\hline`
+      : `\n\\textbf{Problème de Synthèse (Type Bac)} & Modélisation, étude analytique et interprétation géométrique & 42.5\\% & \\textbf{8.5 pts} \\\\ \\hline`
     : ""
 }
-\\multicolumn{2}{|r|}{\\textbf{Total du Devoir Surveillé}} & \\textbf{100\\%} & \\textbf{20 / 20} \\\\
+\\multicolumn{2}{|r|}{\\textbf{${isAr ? "مجموع الفرض المحروس" : "Total du Devoir Surveillé"}}} & \\textbf{100\\%} & \\textbf{20 / 20} \\\\
 \\hline
 \\end{tabular}
 \\end{center}
 
-\\noindent\\textbf{${isMission ? "Pondération formative des niveaux :" : "Répartition des niveaux taxonomiques (Note 142-08) :"}}
-N1 (Application) : ${n1}\\% (${((n1 * 20) / 100).toFixed(1)} pts) \\quad | \\quad
-N2 (Mobilisation) : ${n2}\\% (${((n2 * 20) / 100).toFixed(1)} pts) \\quad | \\quad
-N3 (Synthèse) : ${n3}\\% (${((n3 * 20) / 100).toFixed(1)} pts)
-${spec2DMatrix ? `\n\\vspace{0.2cm}\n${generate2DSpecMatrixLatex(spec2DMatrix)}\n` : ""}
+\\noindent\\textbf{${isMission ? "Pondération formative des niveaux :" : isAr ? "توزيع مستويات المهارات (المذكرة 142-08) :" : "Répartition des niveaux taxonomiques (Note 142-08) :"}}
+${isAr ? "م1 (التطبيق المباشر)" : "N1 (Application)"} : ${n1}\\% (${((n1 * 20) / 100).toFixed(1)} ${isAr ? "ن" : "pts"}) \\quad | \\quad
+${isAr ? "م2 (توظيف الموارد)" : "N2 (Mobilisation)"} : ${n2}\\% (${((n2 * 20) / 100).toFixed(1)} ${isAr ? "ن" : "pts"}) \\quad | \\quad
+${isAr ? "م3 (التوليف وحل المسائل)" : "N3 (Synthèse)"} : ${n3}\\% (${((n3 * 20) / 100).toFixed(1)} ${isAr ? "ن" : "pts"})
+${spec2DMatrix ? `\n\\vspace{0.2cm}\n${generate2DSpecMatrixLatex(spec2DMatrix, isAr ? "AR" : "FR")}\n` : ""}
 \\vspace{0.3cm}
 \\hrule
 \\vspace{0.4cm}
@@ -2624,7 +2667,7 @@ ${
                     isMission || isPureFr
                       ? `Exercice ${displayExNum} : ${l.lessonFr}`
                       : `التمرين ${displayExNum} : ${l.lessonAr}`
-                  } \\quad \\textnormal{(${formatQuarterPoints(scaledPts)} pts)}}\n\\begin{enumerate}\n` +
+                  } \\quad \\textnormal{(${formatQuarterPoints(scaledPts)} ${isAr ? "ن" : "pts"})}}\n\\begin{enumerate}\n` +
                   corr.solutions
                     .map(
                       (s) =>
@@ -2644,12 +2687,16 @@ ${
           );
         })
         .join("\n\n\\newpage\n\n")
-    : `\\newpage\n% ============================================================================\n% [SYNC_SECTION:SOLUTIONS]\n% PARTIE 3 : ÉLÉMENTS DE RÉPONSE ET BARÈME DÉTAILLÉ (CAHIER DE TEXTES)\n% ============================================================================\n\\section*{Corrigé type et barème détaillé (Cahier de textes — Modèle ${examModel})}\n\\begin{itemize}\n` +
+    : `\\newpage\n% ============================================================================\n% [SYNC_SECTION:SOLUTIONS]\n% PARTIE 3 : ÉLÉMENTS DE RÉPONSE ET BARÈME DÉTAILLÉ (CAHIER DE TEXTES)\n% ============================================================================\n\\section*{${isAr ? `عناصر الإجابة وسلم التنقيط المفصل (الموضوع ${examModel})` : `Corrigé type et barème détaillé (Cahier de textes — Modèle ${examModel})`}}\n\\begin{itemize}\n` +
       baseDsLessons
-        .map(
-          (l, idx) =>
-            `  \\item \\textbf{Corrigé de l'exercice ${idx + 1 + (hasQCMGlobal ? 1 : 0)} (${l.lessonFr}) :} Barème détaillé par étape de 0.25 pt à 1 pt sur un total de ${formatQuarterPoints(getScaledLessonPoints(l.weight, l, idx, baseDsLessons))} points (${getScaledLessonWeightPercent(l.weight, l, idx, baseDsLessons)}\\%).`
-        )
+        .map((l, idx) => {
+          const exNum = idx + 1 + (hasQCMGlobal ? 1 : 0);
+          const pts = formatQuarterPoints(getScaledLessonPoints(l.weight, l, idx, baseDsLessons));
+          const pct = getScaledLessonWeightPercent(l.weight, l, idx, baseDsLessons);
+          return isAr
+            ? `  \\item \\textbf{تصحيح التمرين ${exNum} (${l.lessonAr}) :} تنقيط مفصل حسب الخطوات من 0.25 ن إلى 1 ن، من أصل ${pts} نقط (${pct}\\%).`
+            : `  \\item \\textbf{Corrigé de l'exercice ${exNum} (${l.lessonFr}) :} Barème détaillé par étape de 0.25 pt à 1 pt sur un total de ${pts} points (${pct}\\%).`;
+        })
         .join("\n") +
       `\n\\end{itemize}`
 }`
@@ -2672,67 +2719,83 @@ ${
 ${renderLatexCartouche()}
 
 % [SYNC_SECTION:SPEC_TABLE]
-\\section*{${isMission ? "Fiche de Séquence Pédagogique (BOEN / AEFE) :" : "Fiche Pédagogique Officielle (OP 2007) :"} ${fiche.lessonTitleFr}}
-\\textbf{Enveloppe horaire globale :} ${fiche.hoursGlobal} (${fiche.sessionsDistribution.activitiesHours} Activités | ${fiche.sessionsDistribution.courseHours} Cours | ${fiche.sessionsDistribution.exercisesHours} Exercices | ${fiche.sessionsDistribution.ticeHours} TICE) \\\\
-\\textbf{${isMission ? "Attendus du programme (BOEN) :" : "Capacités attendues (OP 2007) :"}}
+\\section*{${isMission ? "Fiche de Séquence Pédagogique (BOEN / AEFE) :" : isAr ? "الجذاذة التربوية (التوجيهات التربوية 2007) :" : "Fiche Pédagogique Officielle (OP 2007) :"} ${isAr ? fiche.lessonTitleAr : fiche.lessonTitleFr}}
+${isAr
+  ? `\\textbf{الغلاف الزمني الإجمالي :} ${fiche.hoursGlobal} (${fiche.sessionsDistribution.activitiesHours} أنشطة | ${fiche.sessionsDistribution.courseHours} بناء الدرس | ${fiche.sessionsDistribution.exercisesHours} تمارين | ${fiche.sessionsDistribution.ticeHours} TICE) \\\\`
+  : `\\textbf{Enveloppe horaire globale :} ${fiche.hoursGlobal} (${fiche.sessionsDistribution.activitiesHours} Activités | ${fiche.sessionsDistribution.courseHours} Cours | ${fiche.sessionsDistribution.exercisesHours} Exercices | ${fiche.sessionsDistribution.ticeHours} TICE) \\\\`}
+\\textbf{${isMission ? "Attendus du programme (BOEN) :" : isAr ? "القدرات المنتظرة (التوجيهات التربوية 2007) :" : "Capacités attendues (OP 2007) :"}}
 \\begin{itemize}
-${fiche.expectedCapacitiesFr.map((c) => `  \\item ${c}`).join("\n")}
+${(isAr ? fiche.expectedCapacitiesAr : fiche.expectedCapacitiesFr).map((c) => `  \\item ${c}`).join("\n")}
 \\end{itemize}
 
 % [SYNC_SECTION:EXERCISES]
-\\subsection*{1. ${fiche.introductoryActivity.titleFr}}
-\\noindent ${fiche.introductoryActivity.problemContextFr}
+\\subsection*{1. ${isAr ? fiche.introductoryActivity.titleAr : fiche.introductoryActivity.titleFr}}
+\\noindent ${isAr ? fiche.introductoryActivity.problemContextAr : fiche.introductoryActivity.problemContextFr}
 \\begin{enumerate}
-${fiche.introductoryActivity.questionsFr.map((q) => `  \\item ${q}`).join("\n")}
+${(isAr ? fiche.introductoryActivity.questionsAr : fiche.introductoryActivity.questionsFr).map((q) => `  \\item ${q}`).join("\n")}
 \\end{enumerate}
 
-\\subsection*{2. Contenu Intégral du Cours, Théorèmes \\& Exemples Résolus}
+\\subsection*{2. ${isAr ? "المتن النظري للدرس، المبرهنات والأمثلة المحلولة" : "Contenu Intégral du Cours, Théorèmes \\& Exemples Résolus"}}
 ${fiche.fullCourseContent
   .map(
     (sec) =>
-      `\\subsubsection*{${sec.sectionNum}. ${sec.titleFr}}\n` +
+      `\\subsubsection*{${sec.sectionNum}. ${isAr ? sec.titleAr : sec.titleFr}}\n` +
       sec.definitions
-        .map((d) => `\\noindent\\textbf{Définition (${d.termFr}) :} ${d.contentFr}\\\\`)
+        .map((d) =>
+          isAr
+            ? `\\noindent\\textbf{تعريف (${d.termAr}) :} ${d.contentAr}\\\\`
+            : `\\noindent\\textbf{Définition (${d.termFr}) :} ${d.contentFr}\\\\`
+        )
         .join("\n") +
       "\n" +
       sec.theorems
-        .map(
-          (t) =>
-            latexPackageTheme === "TCOLORBOX"
-              ? `\\begin{exoBox}{Théorème : ${t.nameFr}}\n${t.statementFr}${t.proofFr ? `\n\\par\\smallskip\\textit{Démonstration :} ${t.proofFr}` : ""}\n\\end{exoBox}`
-              : `\\noindent\\textbf{Théorème (${t.nameFr}) :} ${t.statementFr}${t.proofFr ? `\\\\ \\textit{Démonstration :} ${t.proofFr}` : ""}`
-        )
+        .map((t) => {
+          // البرهان متوفر بالفرنسية فقط: لا يُدرج في الجذاذة العربية حتى لا تختلط اللغتان
+          const name = isAr ? t.nameAr : t.nameFr;
+          const statement = isAr ? t.statementAr : t.statementFr;
+          const proof = !isAr && t.proofFr ? t.proofFr : "";
+          const label = isAr ? "مبرهنة" : "Théorème";
+          return latexPackageTheme === "TCOLORBOX"
+            ? `\\begin{exoBox}{${label} : ${name}}\n${statement}${proof ? `\n\\par\\smallskip\\textit{Démonstration :} ${proof}` : ""}\n\\end{exoBox}`
+            : `\\noindent\\textbf{${label} (${name}) :} ${statement}${proof ? `\\\\ \\textit{Démonstration :} ${proof}` : ""}`;
+        })
         .join("\n\\vspace{0.2cm}\n")
   )
   .join("\n\n\\vspace{0.25cm}\n")}
 
-\\subsection*{3. Grille d'Ingénierie Didactique (5 phases)}
+\\subsection*{3. ${isAr ? "الجدول الديداكتيكي لتدبير المحطات الخمس للدرس" : "Grille d'Ingénierie Didactique (5 phases)"}}
 \\begin{center}
 \\renewcommand{\\arraystretch}{1.25}
 \\begin{tabular}{|p{3.2cm}|p{5.5cm}|p{5.5cm}|p{2.2cm}|}
 \\hline
-\\textbf{Phase / Durée} & \\textbf{Rôle du Professeur} & \\textbf{Activité de l'Élève} & \\textbf{Modalités} \\\\
+${isAr ? "\\textbf{المرحلة والمدة} & \\textbf{مهام الأستاذ} & \\textbf{مهام المتعلم} & \\textbf{صيغ العمل} \\\\" : "\\textbf{Phase / Durée} & \\textbf{Rôle du Professeur} & \\textbf{Activité de l'Élève} & \\textbf{Modalités} \\\\"}
 \\hline
 ${fiche.didacticSteps
-  .map(
-    (st) =>
-      `\\textbf{${st.phaseFr}} (${st.durationMinutes} min) & ${st.teacherRoleFr} & ${st.studentRoleFr} & ${st.modalitiesFr} \\\\ \\hline`
+  .map((st) =>
+    isAr
+      ? `\\textbf{${st.phaseAr}} (${st.durationMinutes} د) & ${st.teacherRoleAr} & ${st.studentRoleAr} & ${st.modalitiesAr} \\\\ \\hline`
+      : `\\textbf{${st.phaseFr}} (${st.durationMinutes} min) & ${st.teacherRoleFr} & ${st.studentRoleFr} & ${st.modalitiesFr} \\\\ \\hline`
   )
   .join("\n")}
 \\end{tabular}
 \\end{center}
 ${
   includeTICE
-    ? `\n\\subsection*{4. ${fiche.ticeIntegration.geogebraActivity.titleFr} \\& Python}\n\\noindent ${fiche.ticeIntegration.geogebraActivity.goalFr}\n\\begin{verbatim}\n${fiche.ticeIntegration.pythonScript.code}\n\\end{verbatim}`
+    ? isAr
+      ? `\n\\subsection*{4. ${fiche.ticeIntegration.pythonScript.titleAr}}\n\\begin{verbatim}\n${fiche.ticeIntegration.pythonScript.code}\n\\end{verbatim}`
+      : `\n\\subsection*{4. ${fiche.ticeIntegration.geogebraActivity.titleFr} \\& Python}\n\\noindent ${fiche.ticeIntegration.geogebraActivity.goalFr}\n\\begin{verbatim}\n${fiche.ticeIntegration.pythonScript.code}\n\\end{verbatim}`
     : ""
 }
 
 % [SYNC_SECTION:SOLUTIONS]
-\\subsection*{5. ${fiche.formativeEvaluation.titleFr}}
-\\noindent\\textbf{${fiche.formativeEvaluation.testExerciseFr.statement}}
+${(() => {
+  const test = isAr ? fiche.formativeEvaluation.testExerciseAr : fiche.formativeEvaluation.testExerciseFr;
+  return `\\subsection*{5. ${isAr ? fiche.formativeEvaluation.titleAr : fiche.formativeEvaluation.titleFr}}
+\\noindent\\textbf{${test.statement}}
 \\begin{enumerate}
-${fiche.formativeEvaluation.testExerciseFr.questions.map((q, idx) => `  \\item ${q} \\hfill \\textbf{[${fiche.formativeEvaluation.testExerciseFr.markingScheme[idx] || "1 pt"}]}`).join("\n")}
+${test.questions.map((q, idx) => `  \\item ${q} \\hfill \\textbf{[${test.markingScheme?.[idx] || (isAr ? "1 ن" : "1 pt")}]}`).join("\n")}
 \\end{enumerate}`;
+})()}`;
       })()
     : activeModule === "DIAGNOSTIC"
     ? (() => {
@@ -2740,31 +2803,40 @@ ${fiche.formativeEvaluation.testExerciseFr.questions.map((q, idx) => `  \\item $
         const diag = generateMoroccanDiagnosticPaper(track.code, diagDuration, diagModel);
         const exLatex = diag.directExercises
           .map((ex) => {
-            const inner = `\\noindent\\textit{Prérequis ciblé : ${ex.prerequisiteFr}}\n\\begin{enumerate}\n${ex.questionsFr
+            const inner = `${isAr ? "" : `\\noindent\\textit{Prérequis ciblé : ${ex.prerequisiteFr}}\n`}\\begin{enumerate}\n${(isAr ? ex.questionsAr : ex.questionsFr)
               .map((q) => `  \\item \\textbf{${q.label}} ${q.text} \\hfill \\textbf{[${q.points}]}`)
               .join("\n")}\n\\end{enumerate}`;
+            // العنوان المخزن يبدأ أحياناً بـ «Exercice N :» فلا نكرره
+            const rawTitle = isAr ? ex.titleAr : ex.titleFr;
+            const cleanTitle = rawTitle.replace(/^\s*(?:Exercice|التمرين)\s*\d+\s*[:：]\s*/u, "").replace(/\s*\(\s*\d+(?:[.,]\d+)?\s*(?:points?|pts?|نقط|نقطة|ن)\s*\)\s*$/u, "");
+            const exHead = `${isAr ? "التمرين" : "Exercice"} ${ex.number} : ${cleanTitle} (${ex.totalPoints} ${isAr ? "ن" : "pts"})`;
             if (latexPackageTheme === "TCOLORBOX") {
-              return `\\begin{exoBox}{Exercice ${ex.number} : ${ex.titleFr} (${ex.totalPoints} pts)}\n${inner}\n\\end{exoBox}`;
+              return `\\begin{exoBox}{${exHead}}\n${inner}\n\\end{exoBox}`;
             }
-            return `\\subsection*{Exercice ${ex.number} : ${ex.titleFr} (${ex.totalPoints} pts)}\n${inner}`;
+            return `\\subsection*{${exHead}}\n${inner}`;
           })
           .join("\n\\vspace{0.25cm}\n");
 
         const synthInner =
-          `\\noindent\\textit{${diag.synthesisProblem.contextFr}}\n` +
-          diag.synthesisProblem.partsFr
+          `\\noindent\\textit{${isAr ? diag.synthesisProblem.contextAr : diag.synthesisProblem.contextFr}}\n` +
+          (isAr ? diag.synthesisProblem.partsAr : diag.synthesisProblem.partsFr)
             .map(
               (p) =>
-                `\\subsubsection*{${p.partTitle} (${p.points} pts)}\n\\begin{enumerate}\n${p.questions
+                `\\subsubsection*{${p.partTitle} (${p.points} ${isAr ? "ن" : "pts"})}\n\\begin{enumerate}\n${p.questions
                   .map((q) => `  \\item ${q}`)
                   .join("\n")}\n\\end{enumerate}`
             )
             .join("\n\\vspace{0.15cm}\n");
 
+        const synthTitle = (isAr ? diag.synthesisProblem.titleAr : diag.synthesisProblem.titleFr).replace(
+          /\s*\(\s*\d+(?:[.,]\d+)?\s*(?:points?|pts?|نقط|نقطة|ن)\s*\)\s*$/u,
+          ""
+        );
+        const synthHead = `${synthTitle} (${diag.synthesisProblem.totalPoints} ${isAr ? "ن" : "pts"})`;
         const synthLatex =
           latexPackageTheme === "TCOLORBOX" && tcolorboxConfig.applyToComplexProblems
-            ? `\\begin{problemeComplexeBox}{${diag.synthesisProblem.titleFr} (${diag.synthesisProblem.totalPoints} pts)}\n${synthInner}\n\\end{problemeComplexeBox}`
-            : `\\subsection*{${diag.synthesisProblem.titleFr} (${diag.synthesisProblem.totalPoints} pts)}\n${synthInner}`;
+            ? `\\begin{problemeComplexeBox}{${synthHead}}\n${synthInner}\n\\end{problemeComplexeBox}`
+            : `\\subsection*{${synthHead}}\n${synthInner}`;
 
         return `% ============================================================================
 % [SYNC_SECTION:HEADER]
@@ -2773,19 +2845,21 @@ ${fiche.formativeEvaluation.testExerciseFr.questions.map((q, idx) => `  \\item $
 ${renderLatexCartouche(diagModel)}
 
 % [SYNC_SECTION:SPEC_TABLE]
-\\section*{${diag.titleFr} (Durée : ${diag.duration} — Seuil de maîtrise : ${diag.masteryThresholdPercent}\\%)}
-\\textbf{Prérequis fondamentaux évalués :}
+\\section*{${isAr
+  ? `${diag.titleAr} (المدة : ${diag.duration} — عتبة التحكم : ${diag.masteryThresholdPercent}\\%)`
+  : `${diag.titleFr} (Durée : ${diag.duration} — Seuil de maîtrise : ${diag.masteryThresholdPercent}\\%)`}}
+\\textbf{${isAr ? "المكتسبات القبلية الأساسية المستهدفة :" : "Prérequis fondamentaux évalués :"}}
 \\begin{itemize}
-${track.prereqsFr.map((p) => `  \\item ${p}`).join("\n")}
+${(isAr && track.prereqsAr?.length ? track.prereqsAr : track.prereqsFr).map((p) => `  \\item ${p}`).join("\n")}
 \\end{itemize}
 
 % [SYNC_SECTION:EXERCISES]
-\\subsection*{Partie I : QCM de Diagnostic des Représentations (4.0 pts)}
+\\subsection*{${isAr ? "الجزء الأول : أسئلة متعددة الاختيارات لتشخيص التمثلات (4.0 ن)" : "Partie I : QCM de Diagnostic des Représentations (4.0 pts)"}}
 \\begin{enumerate}
 ${diag.qcmItems
   .map(
     (item) =>
-      `  \\item \\textbf{${item.questionFr}} \\hfill \\textbf{[${item.points} pt]}\n  \\newline ${item.optionsFr.map((o) => `(\\textbf{${o.code}}) ${o.text}`).join(" \\quad | \\quad ")}`
+      `  \\item \\textbf{${isAr ? item.questionAr : item.questionFr}} \\hfill \\textbf{[${item.points} ${isAr ? "ن" : "pt"}]}\n  \\newline ${(isAr ? item.optionsAr : item.optionsFr).map((o) => `(\\textbf{${o.code}}) ${o.text}`).join(" \\quad | \\quad ")}`
   )
   .join("\n")}
 \\end{enumerate}
@@ -2799,17 +2873,19 @@ ${synthLatex}
 
 % [SYNC_SECTION:SOLUTIONS]
 \\newpage
-\\section*{Grille de Correction Détaillée, Analyse Didactique des Erreurs \\& Plan de Remédiation}
+\\section*{${isAr ? "عناصر الإجابة وشبكة التحليل الديداكتيكي للتعثرات وخطة الدعم" : "Grille de Correction Détaillée, Analyse Didactique des Erreurs \\& Plan de Remédiation"}}
 \\begin{center}
 \\renewcommand{\\arraystretch}{1.25}
 \\begin{tabular}{|c|p{4.8cm}|p{5.2cm}|p{4.8cm}|}
 \\hline
-\\textbf{QCM} & \\textbf{Réponse \\& Justification} & \\textbf{Erreur Type \\& Obstacle} & \\textbf{Plan de Remédiation} \\\\
+${isAr ? "\\textbf{السؤال} & \\textbf{الجواب والتعليل} & \\textbf{الخطأ الشائع ومصدره} & \\textbf{خطة الدعم} \\\\" : "\\textbf{QCM} & \\textbf{Réponse \\& Justification} & \\textbf{Erreur Type \\& Obstacle} & \\textbf{Plan de Remédiation} \\\\"}
 \\hline
 ${diag.qcmItems
   .map(
     (item, itemIdx) =>
-      `\\textbf{QCM ${itemIdx + 1}} (${item.correctCode}) & ${item.justificationFr} & ${item.commonErrorFr} & ${item.remediationPlanFr} \\\\ \\hline`
+      isAr
+        ? `\\textbf{س ${itemIdx + 1}} (${item.correctCode}) & ${item.justificationAr} & ${item.commonErrorAr} & ${item.remediationPlanAr} \\\\ \\hline`
+        : `\\textbf{QCM ${itemIdx + 1}} (${item.correctCode}) & ${item.justificationFr} & ${item.commonErrorFr} & ${item.remediationPlanFr} \\\\ \\hline`
   )
   .join("\n")}
 \\end{tabular}
@@ -2822,19 +2898,19 @@ ${diag.qcmItems
 ${renderLatexCartouche()}
 
 % [SYNC_SECTION:SPEC_TABLE]
-\\section*{${isMission ? "Progression Annuelle & Calendrier AEFE" : "Répartition Annuelle du Programme"} (${track.labelFr})}
+\\section*{${isMission ? "Progression Annuelle \\& Calendrier AEFE" : isAr ? "التوزيع السنوي للبرنامج" : "Répartition Annuelle du Programme"} (${latexAmp(isAr ? track.labelAr : track.labelFr)})}
 
 % [SYNC_SECTION:EXERCISES]
 \\begin{center}
 \\renewcommand{\\arraystretch}{1.2}
 \\begin{tabular}{|c|p{6.5cm}|c|p{7.5cm}|}
 \\hline
-\\textbf{${isMission ? "Période" : "Semestre"}} & \\textbf{Chapitre} & \\textbf{Horaire} & \\textbf{Attendus} \\\\
+${isAr ? "\\textbf{الدورة} & \\textbf{الدرس} & \\textbf{الغلاف الزمني} & \\textbf{القدرات المنتظرة} \\\\" : `\\textbf{${isMission ? "Période" : "Semestre"}} & \\textbf{Chapitre} & \\textbf{Horaire} & \\textbf{Attendus} \\\\`}
 \\hline
 ${allLessons
   .map(
     (l, idx) =>
-      `${isMission ? `Période ${Math.min(5, Math.floor((idx / allLessons.length) * 5) + 1)}` : idx < Math.ceil(allLessons.length / 2) ? "S1" : "S2"} & \\textbf{${l.lessonFr}} & ${l.hours} & ${l.capacitiesFr[0]} \\\\ \\hline`
+      `${isMission ? `Période ${Math.min(5, Math.floor((idx / allLessons.length) * 5) + 1)}` : idx < Math.ceil(allLessons.length / 2) ? (isAr ? "الأولى" : "S1") : isAr ? "الثانية" : "S2"} & \\textbf{${isAr ? l.lessonAr : l.lessonFr}} & ${l.hours} & ${(isAr && l.capacitiesAr?.length ? l.capacitiesAr : l.capacitiesFr)[0]} \\\\ \\hline`
   )
   .join("\n")}
 \\end{tabular}

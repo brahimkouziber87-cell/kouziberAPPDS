@@ -901,6 +901,10 @@ function AppWorkspace() {
     useState<MoroccanDSStructureMode>(
       initial.dsStructureMode || "STANDARD_142_08"
     );
+  // الامتحان التجريبي يعتمد الإطار المرجعي الوطني المغربي: لا يُطبَّق على أقسام البعثة
+  useEffect(() => {
+    if (isMission && dsStructureMode === "EXAMEN_BLANC_2BAC") setDsStructureMode("COMPLETE_EXAM_MAROC");
+  }, [isMission, dsStructureMode]);
   const [dsQuestionDensity, setDsQuestionDensity] =
     useState<DSQuestionDensity>(initial.dsQuestionDensity || "STANDARD");
   const [includeMoroccanExamDirectives, setIncludeMoroccanExamDirectives] =
@@ -1832,7 +1836,8 @@ function AppWorkspace() {
     if (sys === "MISSION_FRANCAISE") {
       const nextSchool = saved?.school || "Lycée Lyautey (Casablanca)";
       setSchool(nextSchool);
-      setDocLang(saved?.docLang || "FR");
+      // وثائق البعثة بالفرنسية فقط (البرنامج الفرنسي)
+      setDocLang("FR");
       setSelectedTrackCode(savedTrackFits ? saved!.trackCode : "TERM_SPE_FR");
       setStatusMessage({
         type: "info",
@@ -10727,9 +10732,11 @@ function AppWorkspace() {
                         <option value="COMPLETE_EXAM_MAROC">
                           4. فرض شامل متكامل (QCM + تمارين + مسألة توليفية شاملة)
                         </option>
-                        <option value="EXAMEN_BLANC_2BAC">
-                          5. الامتحان التجريبي للبكالوريا (Examen Blanc 2BAC — الإطار المرجعي الوطني)
-                        </option>
+                        {!isMission && (
+                          <option value="EXAMEN_BLANC_2BAC">
+                            5. الامتحان التجريبي للبكالوريا (Examen Blanc 2BAC — الإطار المرجعي الوطني)
+                          </option>
+                        )}
                       </select>
                     </div>
 

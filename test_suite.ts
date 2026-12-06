@@ -4453,6 +4453,42 @@ try {
 }
 
 
+// --- 54. Arabic LaTeX documents are written in Arabic (cartouche, spec grid, diagnostic, fiche, annual plan) ---
+console.log("\n--- 54. Testing Arabic LaTeX documents (no French structural text) ---");
+try {
+  const dg = await import("./src/utils/docGenerator.ts");
+  const make = (code: string, activeModule: string, docLang: "AR" | "FR") =>
+    dg.generateOfflineSourceCode({
+      track: CURRICULUM_DB[code], sem: "S1", dsKey: "DS1", school: "S", prof: "P", year: "2026/2027", academy: "A", direction: "D",
+      headerStyle: "OFFICIAL_AREF", includeStudentBox: true, includeGradeBox: true, examModel: "A", shuffleQuestions: false,
+      shuffleExercises: false, docLang, bilingualLayout: "SIDE_BY_SIDE", exportFormat: "LATEX", activeModule, dmSubType: "DEVOIR_MAISON",
+      n1: 40, n2: 40, n3: 20, fillBlanks: false, includeTICE: false, selectedLessonIdx: 0, diagDuration: "1h",
+    } as any);
+  const frenchLines = (src: string) =>
+    src
+      .slice(src.indexOf("\\begin{document}"))
+      .split("\n")
+      .filter((l) => !/^\s*%/.test(l))
+      .filter((l) => /[A-Za-zéèà]{5,} (de|du|la|le|des|et|en) [A-Za-zéèà]{3,}/.test(l));
+
+  const ds = make("2BAC_PC", "DS_142_08", "AR");
+  assert(
+    ds.includes("المملكة المغربية") && ds.includes("المادة : الرياضيات") && ds.includes("جدول التخصيص") && !ds.includes("Royaume du Maroc"),
+    "Arabic DS: Arabic cartouche and specification grid"
+  );
+  const leftovers = ["DIAGNOSTIC", "FICHE_OP2007", "REPARTITION_CERTIF", "DS_142_08"].flatMap((m) => frenchLines(make("1BAC_LETTRES", m, "AR")));
+  assert(leftovers.length === 0, `Arabic diagnostic, lesson sheet, annual plan and DS contain no French sentences (${leftovers[0] || ""})`);
+
+  const diagFr = make("2BAC_PC", "DIAGNOSTIC", "FR");
+  assert(
+    diagFr.includes("Durée : 1h") && !/Exercice 1 : Exercice 1/.test(diagFr) && !/points\) \(\d/.test(diagFr) && diagFr.includes("Royaume du Maroc"),
+    "French diagnostic: real duration in cartouche, no duplicated exercise number or points"
+  );
+} catch (e: any) {
+  assert(false, `Section 54 Arabic LaTeX test crashed: ${e.message}`);
+}
+
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");

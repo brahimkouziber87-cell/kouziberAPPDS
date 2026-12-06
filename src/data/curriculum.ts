@@ -3616,7 +3616,7 @@ export function generateMoroccanSynthesisProblem(
     return {
       titleAr: isMission
         ? "المسألة التوليفية الشاملة (Problème de Synthèse — AEFE / Première & Seconde) — دراسة دالة عددية، تأويل مبياني، ومتتالية مرتبطة"
-        : "المسألة التوليفية الشاملة (Problème de Synthèse) — دراسة دالة عددية، تأويل مبياني، ومتتالية مرتبطة",
+        : "المسألة التوليفية الشاملة — دراسة دالة عددية، تأويل مبياني، ومتتالية مرتبطة",
       titleFr: isMission
         ? "Problème de Synthèse (Format Éduscol / AEFE — Seconde & Première Spécialité) — Étude de fonction, représentation graphique et suite"
         : "Problème de Synthèse (Format Officiel Marocain) — Étude de fonction, représentation graphique et suite",
@@ -3683,7 +3683,7 @@ export function generateMoroccanSynthesisProblem(
   return {
     titleAr: isMission
       ? "المسألة التوليفية الشاملة (Problème de Synthèse — نمط الباكالوريا الفرنسية AEFE) — دراسة دالة، تكامل، ومتتالية مرتبطة"
-      : "المسألة التوليفية الشاملة (Problème de Synthèse - نمط الامتحان الوطني المغربي) — دراسة دالة، تكامل، ومتتالية مرتبطة",
+      : "المسألة التوليفية الشاملة (نمط الامتحان الوطني المغربي) — دراسة دالة، تكامل، ومتتالية مرتبطة",
     titleFr: isMission
       ? "Problème de Synthèse (Format Épreuve de Spécialité Baccalauréat Français / AEFE) — Fonction, Intégrale & Suite récurrente"
       : "Problème de Synthèse (Format Examen National du Baccalauréat Marocain) — Fonction, Intégrale & Suite récurrente",
@@ -8325,13 +8325,13 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
             capacitiesAr: ["سحابة النقط، النقطة المتوسطة G، معادلة مستقيم التعديل الخطي (الانحدار) y = ax + b، والتنبؤ"],
             capacitiesFr: ["Nuage de points, point moyen G, droite d'ajustement affine par moindres carrés et prévisions"],
             sampleExerciseFr: [
-              "On relève le chiffre d'affaires y_i (en k€) d'une société en fonction du rang de l'année x_i (de 1 à 6).",
+              "On relève le chiffre d'affaires $y_i$ (en k€) d'une société en fonction du rang de l'année $x_i$ : pour $x_i$ = 1, 2, 3, 4, 5, 6 on a $y_i$ = 13, 15, 22, 19, 26, 28.",
               "1. Déterminer les coordonnées du point moyen G(x̄, ȳ) du nuage.",
               "2. Donner l'équation de la droite d'ajustement affine de y en x par la méthode des moindres carrés.",
               "3. Estimer le chiffre d'affaires attendu pour l'année de rang 8."
             ],
             sampleExerciseAr: [
-              "نسجل رقم معاملات شركة y_i (بآلاف الدراهم) بدلالة رتبة السنة x_i (من 1 إلى 6).",
+              "نسجل رقم معاملات شركة $y_i$ (بآلاف الدراهم) بدلالة رتبة السنة $x_i$ : من أجل $x_i$ = 1، 2، 3، 4، 5، 6 لدينا $y_i$ = 13، 15، 22، 19، 26، 28.",
               "1. حدد إحداثيات النقطة المتوسطة G(x̄, ȳ) لسحابة النقط.",
               "2. أعط معادلة مستقيم التعديل الخطي لـ y بدلالة x بطريقة المربعات الصغرى.",
               "3. قدر رقم المعاملات المتوقع لسنة الرتبة 8."
