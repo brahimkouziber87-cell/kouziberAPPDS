@@ -36,9 +36,11 @@ import {
   buildChapterActionLaunchPayload,
   buildChapterDiscoveryActivitiesSheet,
   buildChapterGraduatedExercisesCatalog,
+  buildGraduatedSeriesTeacherPrintHtml,
   buildNationalBacExamsCatalog,
   buildOfficial14208PlanningSchedule,
   buildOfficialOp2007FicheDePlanification,
+  buildOfficialOp2007FichePrintHtml,
   buildTrackChaptersMatrix,
   ChapterMatrixRow,
   computeTeacherSpaceGlobalStats,
@@ -130,6 +132,10 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
   const [ficheShowActivityCorriges, setFicheShowActivityCorriges] = useState<boolean>(true);
   const [ficheShowExampleSolutions, setFicheShowExampleSolutions] = useState<boolean>(true);
   const [ficheShowAppCorriges, setFicheShowAppCorriges] = useState<boolean>(true);
+  const [ficheShowSeriesPointers, setFicheShowSeriesPointers] = useState<boolean>(true);
+  const [ficheEditMode, setFicheEditMode] = useState<boolean>(false);
+  const [ficheResetVersion, setFicheResetVersion] = useState<number>(0);
+  const [fichePreviewExerciseNum, setFichePreviewExerciseNum] = useState<number | null>(null);
   const [expandedExerciseNums, setExpandedExerciseNums] = useState<number[]>([1, 6, 15]);
   const [onlyBacStyleExercises, setOnlyBacStyleExercises] = useState<boolean>(false);
   const [nationalAxisFilter, setNationalAxisFilter] = useState<string>("ALL");
@@ -1749,8 +1755,65 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                     })}
                   </div>
 
-                  {/* أزرار التوليد والمعاينة والطباعة الفورية */}
+                  {/* أزرار التوليد والمعاينة والطباعة الفورية (طباعة / PDF حسب الاختيار) */}
                   <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSaveTeacherConfig();
+                        if (officialOp2007Fiche) {
+                          printHtmlDocument(
+                            buildOfficialOp2007FichePrintHtml({
+                              fiche: officialOp2007Fiche,
+                              lang: "AR",
+                              options: {
+                                showCoverGrid: ficheShowCoverGrid,
+                                showActivityCorriges: ficheShowActivityCorriges,
+                                showExampleSolutions: ficheShowExampleSolutions,
+                                showAppCorriges: ficheShowAppCorriges,
+                                showSeriesExercisePointers: ficheShowSeriesPointers,
+                              },
+                              profile: {
+                                prof: teacherConfig.profAr || profName,
+                                school: teacherConfig.schoolAr || schoolName,
+                                city: teacherConfig.cityAr || directionName,
+                                year: teacherConfig.academicYear || year,
+                                classes: teacherConfig.selectedClasses,
+                                watermarkText: teacherConfig.watermarkText,
+                              },
+                            }),
+                            { withMathStyles: true }
+                          );
+                        }
+                      }}
+                      className="h-9 px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer transition"
+                      title="طباعة أو حفظ PDF لجذاذة التخطيط الأفقية (A4 أفقي بهوامش ضيقة) حسب الخيارات المحددة"
+                    >
+                      <Printer className="w-4 h-4" />
+                      <span>🖨 طباعة الجذاذة PDF (A4 أفقي)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSaveTeacherConfig();
+                        printHtmlDocument(
+                          buildGraduatedSeriesTeacherPrintHtml({
+                            row: activeChapterRow,
+                            exercises: chapterExercisesAll,
+                            config: teacherConfig,
+                            lang: "AR",
+                          }),
+                          { withMathStyles: true }
+                        );
+                      }}
+                      className="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black flex items-center gap-1.5 cursor-pointer transition"
+                      title="طباعة أو حفظ PDF للتمارين المنتقاة من السلسلة (نسخة الأستاذ أو التلميذ · عمودان أو عمود · مع التصحيح أو بدونه)"
+                    >
+                      <Printer className="w-4 h-4" />
+                      <span>🖨 طباعة السلسلة PDF ({teacherConfig.selectedExerciseNumbers.length} تمارين)</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => {
@@ -1763,10 +1826,10 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                           true
                         );
                       }}
-                      className="h-9 px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer transition"
+                      className="h-9 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
                     >
-                      <FileText className="w-4 h-4" />
-                      <span>فتح جذاذة التخطيط المتكيفة (A4 أفقي)</span>
+                      <FileText className="w-4 h-4 text-teal-700" />
+                      <span>فتح الجذاذة في محرر الاستوديو</span>
                     </button>
 
                     <button
@@ -1781,17 +1844,20 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                           false
                         );
                       }}
-                      className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer transition"
+                      className="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
                     >
-                      <Printer className="w-4 h-4 text-amber-300" />
-                      <span>معاينة وطباعة السلسلة بوضع الأستاذ</span>
+                      <Eye className="w-4 h-4 text-amber-300" />
+                      <span>فتح السلسلة في محرر الاستوديو</span>
                     </button>
                   </div>
                 </div>
 
                 {/* معاينة جذاذة التخطيط الرسمية الأفقية (OP 2007) ذات الـ 6 خانات + السير الديداكتيكي + جدول الإنجاز ذو 4 أعمدة */}
                 {officialOp2007Fiche && (
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                  <div
+                    key={`fiche-op2007-${officialOp2007Fiche.chapterNumber}-${ficheResetVersion}`}
+                    className="bg-white p-4 rounded-xl border border-slate-200 space-y-3"
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
                       <div>
                         <h4 className="text-xs sm:text-sm font-black text-slate-950">
@@ -1799,12 +1865,38 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                           {officialOp2007Fiche.lessonTitleAr} ({officialOp2007Fiche.chosenHours} ساعات)
                         </h4>
                         <p className="text-[11px] text-slate-500">
-                          {Math.max(2, officialOp2007Fiche.chosenHours - (officialOp2007Fiche.includeExerciseSession ? 2 : 0))} س لبناء الدرس + {officialOp2007Fiche.includeExerciseSession ? 2 : 0} س للتمارين والدعم · خيارات طباعة الجذاذة الأفقية:
+                          {Math.max(2, officialOp2007Fiche.chosenHours - (officialOp2007Fiche.includeExerciseSession ? 2 : 0))} س لبناء الدرس + {officialOp2007Fiche.includeExerciseSession ? 2 : 0} س للتمارين والدعم · انقر على 📄 لرؤية التمرين مع إبراز أسئلة المرحلة:
                         </p>
                       </div>
 
-                      {/* خيارات الطباعة الأربعة المطابقة لصفحة /planification في Ouzrour.com */}
+                      {/* خيارات الطباعة الخمسة + زر تعديل الجذاذة واسترجاع الأصلية المطابقة لصفحة /planification في Ouzrour.com */}
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setFicheEditMode((v) => !v)}
+                          className={`h-7 px-2.5 rounded-lg font-black border cursor-pointer transition ${
+                            ficheEditMode
+                              ? "bg-indigo-700 text-white border-indigo-800"
+                              : "bg-indigo-50 text-indigo-950 border-indigo-200 hover:bg-indigo-100"
+                          }`}
+                          title="تفعيل التعديل المباشر لخلايا الجذاذة قبل الطباعة"
+                        >
+                          {ficheEditMode ? "✓ وضع التعديل مفعل (✎)" : "✎ تعديل الجذاذة"}
+                        </button>
+                        {ficheEditMode && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFicheResetVersion((v) => v + 1);
+                              setFicheEditMode(false);
+                            }}
+                            className="h-7 px-2.5 rounded-lg font-bold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer flex items-center gap-1"
+                            title="استرجاع النص الأصلي للجذاذة"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>استرجاع الجذاذة الأصلية</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setFicheShowCoverGrid((v) => !v)}
@@ -1849,12 +1941,96 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                         >
                           {ficheShowAppCorriges ? "✓ تصحيح التطبيقات" : "تصحيح التطبيقات"}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setFicheShowSeriesPointers((v) => !v)}
+                          className={`h-7 px-2.5 rounded-lg font-bold border cursor-pointer transition ${
+                            ficheShowSeriesPointers
+                              ? "bg-indigo-900 text-white border-indigo-950"
+                              : "bg-white text-slate-700 border-slate-300"
+                          }`}
+                        >
+                          {ficheShowSeriesPointers
+                            ? "✓ التمارين المقترحة في التطبيقات"
+                            : "التمارين المقترحة في التطبيقات"}
+                        </button>
                       </div>
                     </div>
 
+                    {/* معاينة فورية للتمرين المرتبط بالمرحلة عند النقر على 📄 التمرين k */}
+                    {fichePreviewExerciseNum !== null && (
+                      <div className="p-3.5 rounded-xl bg-indigo-50/80 border-2 border-indigo-300 space-y-2 text-xs">
+                        {(() => {
+                          const linkedEx =
+                            chapterExercisesAll.find(
+                              (e) => e.exerciseNumber === fichePreviewExerciseNum
+                            ) || chapterExercisesAll[0];
+                          if (!linkedEx) return null;
+                          return (
+                            <>
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 pb-2">
+                                <div className="font-black text-indigo-950 flex items-center gap-2">
+                                  <span className="px-2 py-0.5 rounded bg-indigo-900 text-white font-mono">
+                                    📄 التمرين {linkedEx.exerciseNumber} من السلسلة
+                                  </span>
+                                  <span>{linkedEx.titleAr}</span>
+                                  <span className="px-2 py-0.5 rounded bg-amber-200 text-amber-950 font-mono">
+                                    {linkedEx.levelLabelAr}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setExpandedExerciseNums((prev) =>
+                                        prev.includes(linkedEx.exerciseNumber)
+                                          ? prev
+                                          : [...prev, linkedEx.exerciseNumber]
+                                      );
+                                      setActiveTab("EXERCISES_BANK_442");
+                                    }}
+                                    className="h-6.5 px-2.5 rounded bg-indigo-900 text-white text-[11px] font-bold cursor-pointer"
+                                  >
+                                    فتح في بنك التمارين ←
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setFichePreviewExerciseNum(null)}
+                                    className="h-6.5 px-2 rounded bg-white border border-indigo-200 text-slate-700 text-[11px] font-bold cursor-pointer"
+                                  >
+                                    إغلاق ×
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="p-2 rounded-lg bg-white border border-indigo-200/80 text-slate-800">
+                                <span className="font-black text-amber-900">💡 تذكير بالدرس: </span>
+                                <MathText text={linkedEx.lessonReminderAr} />
+                              </div>
+                              <div className="p-2.5 rounded-lg bg-white border border-indigo-200 text-slate-900 whitespace-pre-line">
+                                <div className="font-black text-indigo-950 mb-1">
+                                  📝 أسئلة التمرين المرتبطة بالمرحلة:
+                                </div>
+                                <MathText text={linkedEx.sampleQuestionAr} />
+                              </div>
+                              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-slate-800 whitespace-pre-line">
+                                <div className="font-black text-emerald-950 mb-1">
+                                  ✅ التصحيح المفصل خطوة بخطوة:
+                                </div>
+                                <MathText text={linkedEx.stepByStepSolutionAr} />
+                              </div>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
+
                     {/* 1. صفحة التقديم الرسمية ذات الـ 6 خانات + جدول السير الديداكتيكي المقترح (4 مراحل) */}
                     {ficheShowCoverGrid && (
-                      <div className="space-y-3">
+                      <div
+                        className="space-y-3"
+                        contentEditable={ficheEditMode}
+                        suppressContentEditableWarning
+                      >
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
                           <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
                             <div className="font-black text-teal-900">1. القدرات المنتظرة (OP 2007)</div>
@@ -1867,9 +2043,19 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                             </ul>
                           </div>
                           <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                            <div className="font-black text-indigo-900">2. مضامين البرنامج والمكتسبات القبلية</div>
+                            <div className="font-black text-indigo-900">2. المحتويات (البرنامج الرسمي)</div>
                             <ul className="list-disc list-inside text-slate-700 space-y-0.5">
-                              {officialOp2007Fiche.prerequisitesAr.slice(0, 3).map((p, idx) => (
+                              {officialOp2007Fiche.contentsAr.map((c, idx) => (
+                                <li key={idx}>
+                                  <MathText text={c} inline />
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                            <div className="font-black text-slate-900">3. المكتسبات القبلية</div>
+                            <ul className="list-disc list-inside text-slate-700 space-y-0.5">
+                              {officialOp2007Fiche.prerequisitesAr.map((p, idx) => (
                                 <li key={idx}>
                                   <MathText text={p} inline />
                                 </li>
@@ -1877,12 +2063,31 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                             </ul>
                           </div>
                           <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                            <div className="font-black text-amber-950">3. التوجيهات التربوية والتقويم والوسائل</div>
+                            <div className="font-black text-amber-950">4. التوجيهات التربوية (OP 2007)</div>
+                            <ul className="list-disc list-inside text-slate-700 space-y-0.5">
+                              {officialOp2007Fiche.officialOrientationsOp2007Ar.map((g, idx) => (
+                                <li key={idx}>
+                                  <MathText text={g} inline />
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                            <div className="font-black text-teal-950">5. التقويم والدعم (المذكرة 142-08)</div>
                             <p className="text-slate-700 leading-relaxed">
-                              {officialOp2007Fiche.officialOrientationsOp2007Ar[0]}
+                              • {officialOp2007Fiche.evaluationAndSupportAr.diagnosticAr}
+                            </p>
+                            <p className="text-slate-700 leading-relaxed">
+                              • {officialOp2007Fiche.evaluationAndSupportAr.homeworkAr}
                             </p>
                             <p className="text-teal-900 font-semibold">
-                              {officialOp2007Fiche.evaluationAndSupportAr.remediationTdAr}
+                              • {officialOp2007Fiche.evaluationAndSupportAr.remediationTdAr}
+                            </p>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                            <div className="font-black text-indigo-950">6. الوسائل والامتدادات</div>
+                            <p className="text-slate-700 leading-relaxed">
+                              {officialOp2007Fiche.evaluationAndSupportAr.toolsAndExtensionsAr}
                             </p>
                           </div>
                         </div>
@@ -1920,7 +2125,13 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                     )}
 
                     {/* 2. جدول الإنجاز ذو الـ 4 أعمدة: الهدف التعلمي | الأنشطة | محتوى الدرس | التطبيقات */}
-                    <div className="overflow-x-auto border border-slate-300 rounded-xl">
+                    <div
+                      className={`overflow-x-auto border rounded-xl ${
+                        ficheEditMode ? "border-indigo-500 ring-2 ring-indigo-200" : "border-slate-300"
+                      }`}
+                      contentEditable={ficheEditMode}
+                      suppressContentEditableWarning
+                    >
                       <table className="w-full text-right text-[11px] border-collapse">
                         <thead>
                           <tr className="bg-teal-950 text-white font-black">
@@ -1931,72 +2142,101 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200">
-                          {officialOp2007Fiche.fourColumnPhasesTable.map((ph) => (
-                            <tr key={ph.phaseNumber} className="align-top hover:bg-slate-50/70">
-                              <td className="p-2.5 border-l border-slate-200 bg-slate-50/70">
-                                <div className="font-mono font-black text-teal-900">
-                                  المرحلة {ph.phaseNumber} ({ph.durationMinutes} د)
-                                </div>
-                                <div className="font-bold text-slate-900 mt-1">
-                                  <MathText text={ph.learningObjectiveAr} />
-                                </div>
-                              </td>
-
-                              <td className="p-2.5 border-l border-slate-200 space-y-1.5">
-                                {ph.activityIncludedInChosenHours ? (
-                                  <>
-                                    <div className="font-black text-amber-950">
-                                      🔍 نشاط الاكتشاف {ph.phaseNumber}
-                                    </div>
-                                    <div className="text-slate-700">
-                                      <MathText text={ph.activityStatementAr} />
-                                    </div>
-                                    {ficheShowActivityCorriges && (
-                                      <div className="p-1.5 rounded bg-amber-50 border border-amber-200 text-slate-800">
-                                        <span className="font-black text-teal-900">الحل: </span>
-                                        <MathText text={ph.activitySolutionAr} />
-                                      </div>
-                                    )}
-                                  </>
-                                ) : (
-                                  <div className="p-2 rounded bg-slate-100 text-slate-600 italic font-semibold">
-                                    النشاط غير مدرج في هذه المدة ({teacherConfig.adaptiveLessonHours}س): يقدم الأستاذ المفهوم مباشرة لضمان استيفاء الغلاف الزمني.
+                          {officialOp2007Fiche.fourColumnPhasesTable.map((ph) => {
+                            const hasInClassApp =
+                              ph.activityIncludedInChosenHours || ph.phaseNumber <= 2;
+                            return (
+                              <tr key={ph.phaseNumber} className="align-top hover:bg-slate-50/70">
+                                <td className="p-2.5 border-l border-slate-200 bg-slate-50/70">
+                                  <div className="font-mono font-black text-teal-900">
+                                    المرحلة {ph.phaseNumber}/{ph.totalPhases} ({ph.durationMinutes} د)
                                   </div>
-                                )}
-                              </td>
+                                  <div className="font-bold text-slate-900 mt-1">
+                                    <MathText text={ph.learningObjectiveAr} />
+                                  </div>
+                                </td>
 
-                              <td className="p-2.5 border-l border-slate-200 space-y-1.5">
-                                <div className="text-slate-800">
-                                  <MathText text={ph.courseContentAr} />
-                                </div>
-                                <div className="p-1.5 rounded bg-teal-50/70 border border-teal-200">
-                                  <span className="font-black text-teal-950">مثال تطبيقي: </span>
-                                  <MathText text={ph.solvedExampleAr} />
-                                  {ficheShowExampleSolutions && (
-                                    <div className="mt-1 pt-1 border-t border-teal-200/70 text-slate-700">
-                                      <span className="font-black text-emerald-800">حل المثال: </span>
-                                      <MathText text={ph.solvedExampleSolutionAr} />
+                                <td className="p-2.5 border-l border-slate-200 space-y-1.5">
+                                  {ph.activityIncludedInChosenHours ? (
+                                    <>
+                                      <div className="font-black text-amber-950">
+                                        🔍 نشاط الاكتشاف {ph.phaseNumber}
+                                      </div>
+                                      <div className="text-slate-700">
+                                        <MathText text={ph.activityStatementAr} />
+                                      </div>
+                                      {ficheShowActivityCorriges && (
+                                        <div className="p-1.5 rounded bg-amber-50 border border-amber-200 text-slate-800">
+                                          <span className="font-black text-teal-900">الحل: </span>
+                                          <MathText text={ph.activitySolutionAr} />
+                                        </div>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <div className="p-2 rounded bg-slate-100 text-slate-600 italic font-semibold">
+                                      النشاط غير مدرج في هذه المدة ({teacherConfig.adaptiveLessonHours}س): يقدم الأستاذ المفهوم مباشرة.
                                     </div>
                                   )}
-                                </div>
-                              </td>
+                                </td>
 
-                              <td className="p-2.5 space-y-1.5">
-                                <div className="font-bold text-slate-900">
-                                  ✍️ <MathText text={ph.immediateApplicationAr} />
-                                </div>
-                                {ficheShowAppCorriges && (
-                                  <div className="p-1.5 rounded bg-emerald-50/70 border border-emerald-200 text-slate-700">
-                                    <span className="font-black text-emerald-900">التصحيح: </span>
-                                    <MathText text={ph.applicationSolutionAr} />
+                                <td className="p-2.5 border-l border-slate-200 space-y-1.5">
+                                  <div className="text-slate-800">
+                                    <MathText text={ph.courseContentAr} />
                                   </div>
-                                )}
-                                <div className="inline-block px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-950 font-black">
-                                  🎯 تمرين للإنجاز: التمرين {ph.linkedSeriesExerciseNumber} من السلسلة رقم {officialOp2007Fiche.chapterNumber}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
+                                  <div className="p-1.5 rounded bg-teal-50/70 border border-teal-200">
+                                    <span className="font-black text-teal-950">مثال محلول: </span>
+                                    <MathText text={ph.solvedExampleAr} />
+                                    {ficheShowExampleSolutions && (
+                                      <div className="mt-1 pt-1 border-t border-teal-200/70 text-slate-700">
+                                        <span className="font-black text-emerald-800">حل المثال: </span>
+                                        <MathText text={ph.solvedExampleSolutionAr} />
+                                      </div>
+                                    )}
+                                  </div>
+                                </td>
+
+                                <td className="p-2.5 space-y-1.5">
+                                  {hasInClassApp ? (
+                                    <>
+                                      <div className="font-bold text-slate-900">
+                                        ✍️ <MathText text={ph.immediateApplicationAr} />
+                                      </div>
+                                      {ficheShowAppCorriges && (
+                                        <div className="p-1.5 rounded bg-emerald-50/70 border border-emerald-200 text-slate-700">
+                                          <span className="font-black text-emerald-900">تصحيح التطبيق: </span>
+                                          <MathText text={ph.applicationSolutionAr} />
+                                        </div>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <div className="p-2 rounded bg-slate-100 text-slate-600 italic font-semibold">
+                                      لا تطبيق داخل القسم في هذه المدة: تمارين للإنجاز في المنزل.
+                                    </div>
+                                  )}
+                                  {ficheShowSeriesPointers && (
+                                    <button
+                                      type="button"
+                                      contentEditable={false}
+                                      onClick={() =>
+                                        setFichePreviewExerciseNum((prev) =>
+                                          prev === ph.linkedSeriesExerciseNumber
+                                            ? null
+                                            : ph.linkedSeriesExerciseNumber
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-950 font-black cursor-pointer transition"
+                                      title="انقر على 📄 لرؤية التمرين مع إبراز أسئلة المرحلة والتصحيح"
+                                    >
+                                      <span>📄 التمرين {ph.linkedSeriesExerciseNumber}</span>
+                                      <span className="text-[10px] text-indigo-700">
+                                        (معاينة أسئلة المرحلة)
+                                      </span>
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>

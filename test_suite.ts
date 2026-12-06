@@ -3809,6 +3809,8 @@ try {
     buildAdaptiveCourseBlocks,
     buildChapterGraduatedExercisesCatalog,
     buildOfficialOp2007FicheDePlanification,
+    buildOfficialOp2007FichePrintHtml,
+    buildGraduatedSeriesTeacherPrintHtml,
     buildChapterDiscoveryActivitiesSheet,
   } = await import("./src/utils/teacherSpaceOuzrourEngine.ts");
 
@@ -3894,6 +3896,88 @@ try {
       discoverySheet.length >= 4 &&
       discoverySheet.every((d) => d.linkedSeriesExerciseLabelAr.includes("التمرين")),
     `Official OP 2007 Landscape Fiche (4 didactic stages, ${fiche11h.fourColumnPhasesTable.length} 4-column phase rows, adaptive activities 11h=${activities11h} vs 7h=${activities7h}) & Discovery Activities Sheet (${discoverySheet.length} items) verified`
+  );
+
+  // Verify Direct A4 Landscape Fiche Print HTML (/planification) & Graduated Series Teacher Print HTML (/serie)
+  const ficheHtmlFull = buildOfficialOp2007FichePrintHtml({
+    fiche: fiche11h,
+    lang: "AR",
+    profile: {
+      school: "ثانوية مولاي يوسف التأهيلية",
+      prof: "ذ. أوزرور",
+      city: "الرباط",
+      year: "2026 / 2027",
+      classes: ["2BAC-PC-1"],
+    },
+    options: {
+      showCoverGrid: true,
+      showActivityCorriges: true,
+      showExampleSolutions: true,
+      showAppCorriges: true,
+      showSeriesExercisePointers: true,
+    },
+  });
+  const ficheHtmlMinimal = buildOfficialOp2007FichePrintHtml({
+    fiche: fiche7h,
+    lang: "FR",
+    profile: {
+      school: "Lycée Moulay Youssef",
+      prof: "Prof. Ouzrour",
+      city: "Rabat",
+      year: "2026 / 2027",
+      classes: ["2BAC-PC-1"],
+    },
+    options: {
+      showCoverGrid: false,
+      showActivityCorriges: false,
+      showExampleSolutions: false,
+      showAppCorriges: false,
+      showSeriesExercisePointers: false,
+    },
+  });
+  assert(
+    ficheHtmlFull.includes("size: A4 landscape") &&
+      ficheHtmlFull.includes("ثانوية مولاي يوسف التأهيلية") &&
+      ficheHtmlFull.includes("الحل") &&
+      ficheHtmlFull.includes("من السلسلة رقم") &&
+      !ficheHtmlMinimal.includes("Corrigé") &&
+      !ficheHtmlMinimal.includes("Capacités attendues"),
+    "Official OP 2007 Fiche A4 Landscape print engine honors the 5 Ouzrour.com print checkboxes and pre-renders KaTeX math in AR & FR"
+  );
+
+  const seriesPrintHtml = buildGraduatedSeriesTeacherPrintHtml({
+    row: sampleChapter,
+    exercises: chapterBank17,
+    lang: "AR",
+    config: {
+      printVersion: "TEACHER",
+      schoolAr: "ثانوية مولاي يوسف التأهيلية",
+      schoolFr: "Lycée Moulay Youssef",
+      profAr: "ذ. أوزرور",
+      profFr: "Prof. Ouzrour",
+      cityAr: "الرباط",
+      cityFr: "Rabat",
+      academicYear: "2026 / 2027",
+      selectedClasses: ["2BAC-PC-1", "2BAC-PC-2"],
+      selectedExerciseNumbers: [1, 3],
+      includeCorrection: true,
+      includeLessonReminders: true,
+      twoColumns: true,
+      watermarkText: "Ouzrour Math 2026",
+      adaptiveLessonHours: 10,
+      includeExerciseSessionHours: true,
+      starFilter: "ALL",
+    },
+  });
+  assert(
+    seriesPrintHtml.includes("ثانوية مولاي يوسف التأهيلية") &&
+      seriesPrintHtml.includes("2BAC-PC-1") &&
+      seriesPrintHtml.includes("column-count: 2") &&
+      seriesPrintHtml.includes("Ouzrour Math 2026") &&
+      seriesPrintHtml.includes("التمرين 1") &&
+      seriesPrintHtml.includes("التمرين 3") &&
+      !seriesPrintHtml.includes(">التمرين 2<"),
+    "Graduated Series (/serie) Print-on-Demand engine supports Teacher Header, selective exercise filtering ([1, 3]), 2-column A4 layout, lesson reminders, and custom watermark"
   );
 
   const schedule2Bac = buildOfficial14208PlanningSchedule(CURRICULUM_DB["2BAC_PC"]);

@@ -10,7 +10,8 @@ import {
 } from "../data/curriculum";
 import { getNote14208Annex, normalizedComponentWeights } from "../data/note14208Annexes";
 import { buildGraduatedSeries, STAR_LEVELS } from "./graduatedSeriesEngine";
-import { getDetailedCourseSections } from "./threeLevelLessonSummary";
+import { getDetailedCourseSections, renderMixedMathHtml } from "./threeLevelLessonSummary";
+import type { PlanningPrintProfile } from "./planning14208Print";
 
 export interface ChapterMatrixRow {
   chapterNumber: string;
@@ -1121,5 +1122,366 @@ export function buildChapterDiscoveryActivitiesSheet(
     linkedSeriesExerciseLabelFr: `Exercice à traiter : Exercice ${phase.linkedSeriesExerciseNumber} de la série N°${row.chapterNumber}.`,
   }));
 }
+
+const escHtml = (v: unknown) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+export interface FicheOp2007PrintOptions {
+  showCoverGrid?: boolean;
+  showActivityCorriges?: boolean;
+  showExampleSolutions?: boolean;
+  showAppCorriges?: boolean;
+  showSeriesExercisePointers?: boolean;
+}
+
+/**
+ * يبني وثيقة HTML قابلة للطباعة أو الحفظ PDF مباشرة (A4 أفقي بهوامش ضيقة) لجذاذة التخطيط الرسمية (OP 2007)
+ * مطابقة تماماً لبنية /planification في Ouzrour.com مع خيارات الطباعة الخمسة المستقلة:
+ * (صفحة التقديم · تصحيح الأنشطة · حلول الأمثلة · تصحيح التطبيقات · التمارين المقترحة في التطبيقات).
+ */
+export function buildOfficialOp2007FichePrintHtml(params: {
+  fiche: OfficialOp2007FicheDePlanification;
+  profile: PlanningPrintProfile;
+  options?: FicheOp2007PrintOptions;
+  lang?: "AR" | "FR";
+}): string {
+  const { fiche, profile } = params;
+  const fr = params.lang === "FR";
+  const opts: Required<FicheOp2007PrintOptions> = {
+    showCoverGrid: params.options?.showCoverGrid ?? true,
+    showActivityCorriges: params.options?.showActivityCorriges ?? true,
+    showExampleSolutions: params.options?.showExampleSolutions ?? true,
+    showAppCorriges: params.options?.showAppCorriges ?? true,
+    showSeriesExercisePointers: params.options?.showSeriesExercisePointers ?? true,
+  };
+  const t = (ar: string, frText: string) => (fr ? frText : ar);
+  const m = renderMixedMathHtml;
+  const romans = ["I", "II", "III", "IV", "V", "VI"];
+
+  const classes = (profile.classes || []).filter(Boolean).join(" · ");
+  const headLeft = [
+    `<div><b>${t("المادة", "Matière")} :</b> ${t("الرياضيات", "Mathématiques")}</div>`,
+    `<div><b>${t("المستوى", "Niveau")} :</b> ${escHtml(fr ? fiche.trackLabelFr : fiche.trackLabelAr)}</div>`,
+    `<div><b>${t("المدة", "Durée")} :</b> ${fiche.chosenHours} ${t("س", "h")}</div>`,
+  ].join("");
+
+  const headRight = [
+    profile.prof && `<div><b>${t("الأستاذ", "Professeur")} :</b> ${escHtml(profile.prof)}</div>`,
+    profile.school &&
+      `<div><b>${t("المؤسسة", "Établissement")} :</b> ${escHtml(profile.school)}${
+        profile.city ? " — " + escHtml(profile.city) : ""
+      }</div>`,
+    profile.year && `<div><b>${t("السنة الدراسية", "Année scolaire")} :</b> ${escHtml(profile.year)}</div>`,
+    classes && `<div><b>${t("القسم / الأقسام", "Classe(s)")} :</b> ${escHtml(classes)}</div>`,
+  ]
+    .filter(Boolean)
+    .join("");
+
+  const planOutline = (fr ? fiche.expectedCapacitiesFr : fiche.expectedCapacitiesAr)
+    .map((cap, idx) => `<b>${romans[idx] || idx + 1}.</b> ${m(cap)}`)
+    .join(" &emsp; &bull; &emsp; ");
+
+  const coverSectionHtml = opts.showCoverGrid
+    ? `<section class="cover">
+      <div class="grid6">
+        <div class="card">
+          <h3>${t("القدرات المنتظرة", "Capacités attendues")}</h3>
+          <ul>${(fr ? fiche.expectedCapacitiesFr : fiche.expectedCapacitiesAr)
+            .map((c) => `<li>${m(c)}</li>`)
+            .join("")}</ul>
+        </div>
+        <div class="card">
+          <h3>${t("المحتويات", "Contenus du programme")}</h3>
+          <ul>${(fr ? fiche.contentsFr : fiche.contentsAr)
+            .map((c) => `<li>${m(c)}</li>`)
+            .join("")}</ul>
+        </div>
+        <div class="card">
+          <h3>${t("المكتسبات القبلية", "Prérequis")}</h3>
+          <ul>${(fr ? fiche.prerequisitesFr : fiche.prerequisitesAr)
+            .map((c) => `<li>${m(c)}</li>`)
+            .join("")}</ul>
+        </div>
+        <div class="card">
+          <h3>${t("التوجيهات التربوية (البرنامج الرسمي OP 2007)", "Orientations Pédagogiques (OP 2007)")}</h3>
+          <ul>${(fr ? fiche.officialOrientationsOp2007Fr : fiche.officialOrientationsOp2007Ar)
+            .map((c) => `<li>${m(c)}</li>`)
+            .join("")}</ul>
+        </div>
+        <div class="card">
+          <h3>${t("التقويم والدعم (المذكرة 142-08)", "Évaluation et soutien (Note 142-08)")}</h3>
+          <ul>
+            <li>${m(fr ? fiche.evaluationAndSupportFr.diagnosticFr : fiche.evaluationAndSupportAr.diagnosticAr)}</li>
+            <li>${m(fr ? fiche.evaluationAndSupportFr.homeworkFr : fiche.evaluationAndSupportAr.homeworkAr)}</li>
+            <li>${m(fr ? fiche.evaluationAndSupportFr.remediationTdFr : fiche.evaluationAndSupportAr.remediationTdAr)}</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>${t("الوسائل والامتدادات", "Outils didactiques & Prolongements")}</h3>
+          <p>${m(fr ? fiche.evaluationAndSupportFr.toolsAndExtensionsFr : fiche.evaluationAndSupportAr.toolsAndExtensionsAr)}</p>
+        </div>
+      </div>
+      <div class="plan-bar"><b>${t("تصميم الدرس", "Plan du cours")} :</b> ${planOutline}</div>
+      <table class="didactic">
+        <thead>
+          <tr>
+            <th style="width:16%">${t("المرحلة", "Phase")}</th>
+            <th style="width:34%">${t("دور الأستاذ", "Rôle de l'enseignant")}</th>
+            <th style="width:34%">${t("نشاط التلميذ", "Activité de l'élève")}</th>
+            <th style="width:16%">${t("صيغة العمل", "Modalité")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${fiche.didacticScenarioMatrix
+            .map(
+              (st) => `<tr>
+              <td class="b">${escHtml(fr ? st.stageNameFr : st.stageNameAr)}</td>
+              <td>${escHtml(fr ? st.teacherRoleFr : st.teacherRoleAr)}</td>
+              <td>${escHtml(fr ? st.studentActivityFr : st.studentActivityAr)}</td>
+              <td class="b">${escHtml(fr ? st.workModalityFr : st.workModalityAr)}</td>
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </section>`
+    : "";
+
+  const phasesRowsHtml = fiche.fourColumnPhasesTable
+    .map((ph) => {
+      const activityCell = ph.activityIncludedInChosenHours
+        ? `<div class="act-q"><b>${t(`نشاط ${ph.phaseNumber}`, `Activité ${ph.phaseNumber}`)} :</b> ${m(
+            fr ? ph.activityStatementFr : ph.activityStatementAr
+          )}</div>${
+            opts.showActivityCorriges
+              ? `<div class="corr act-c"><b>${t("الحل", "Corrigé")} :</b> ${m(
+                  fr ? ph.activitySolutionFr : ph.activitySolutionAr
+                )}</div>`
+              : ""
+          }`
+        : `<div class="muted">${t(
+            "النشاط غير مدرج في هذه المدة: يقدم الأستاذ المفهوم مباشرة.",
+            "Activité non incluse dans cette durée : le professeur introduit directement la notion."
+          )}</div>`;
+
+      const courseCell = `<div class="course-c">${m(fr ? ph.courseContentFr : ph.courseContentAr)}</div>
+        <div class="ex-q"><b>${t("مثال محلول", "Exemple résolu")} :</b> ${m(
+        fr ? ph.solvedExampleFr : ph.solvedExampleAr
+      )}</div>${
+        opts.showExampleSolutions
+          ? `<div class="corr ex-c"><b>${t("حل المثال", "Solution")} :</b> ${m(
+              fr ? ph.solvedExampleSolutionFr : ph.solvedExampleSolutionAr
+            )}</div>`
+          : ""
+      }`;
+
+      const hasInClassApp = ph.activityIncludedInChosenHours || ph.phaseNumber <= 2;
+      const appCell = `${
+        hasInClassApp
+          ? `<div class="app-q"><b>${t("تطبيق", "Application")} :</b> ${m(
+              fr ? ph.immediateApplicationFr : ph.immediateApplicationAr
+            )}</div>${
+              opts.showAppCorriges
+                ? `<div class="corr app-c"><b>${t("تصحيح التطبيق", "Corrigé")} :</b> ${m(
+                    fr ? ph.applicationSolutionFr : ph.applicationSolutionAr
+                  )}</div>`
+                : ""
+            }`
+          : `<div class="muted">${t(
+              "لا تطبيق داخل القسم في هذه المدة: تمارين للإنجاز في المنزل.",
+              "Pas d'application en classe dans cette durée : exercices à traiter à la maison."
+            )}</div>`
+      }${
+        opts.showSeriesExercisePointers
+          ? `<div class="ptr">📄 ${t(
+              `التمرين ${ph.linkedSeriesExerciseNumber} من السلسلة رقم ${fiche.chapterNumber}`,
+              `Exercice ${ph.linkedSeriesExerciseNumber} de la série N°${fiche.chapterNumber}`
+            )}</div>`
+          : ""
+      }`;
+
+      return `<tr>
+        <td class="obj">
+          <div class="ph-badge">${t(
+            `المرحلة ${ph.phaseNumber}/${ph.totalPhases} · ${ph.durationMinutes} د`,
+            `Phase ${ph.phaseNumber}/${ph.totalPhases} · ${ph.durationMinutes} min`
+          )}</div>
+          <div>${m(fr ? ph.learningObjectiveFr : ph.learningObjectiveAr)}</div>
+        </td>
+        <td>${activityCell}</td>
+        <td>${courseCell}</td>
+        <td>${appCell}</td>
+      </tr>`;
+    })
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="${fr ? "fr" : "ar"}" dir="${fr ? "ltr" : "rtl"}"><head><meta charset="utf-8">
+<title>${t(`جذاذة التخطيط ${fiche.chapterNumber}`, `Fiche de planification ${fiche.chapterNumber}`)} — ${escHtml(
+    fr ? fiche.lessonTitleFr : fiche.lessonTitleAr
+  )}</title>
+<style>
+  @page { size: A4 landscape; margin: 9mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Cairo", "Amiri", "Segoe UI", Tahoma, sans-serif; color: #0f172a; font-size: 10.5px; line-height: 1.45; margin: 0; position: relative; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 2px solid #0f172a; padding-bottom: 5px; margin-bottom: 7px; }
+  h1 { font-size: 15px; margin: 0; text-align: center; }
+  h1 small { display: block; font-size: 10.5px; font-weight: normal; color: #475569; }
+  .grid6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; }
+  .card { border: 1px solid #94a3b8; border-radius: 5px; padding: 4px 6px; background: #f8fafc; }
+  .card h3 { font-size: 10.5px; margin: 0 0 3px; color: #0f766e; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+  .card ul { margin: 0; padding-${fr ? "left" : "right"}: 15px; }
+  .card p { margin: 0; }
+  .plan-bar { border: 1px solid #0f766e; background: #f0fdfa; padding: 4px 8px; border-radius: 4px; margin-bottom: 6px; font-size: 10.5px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  th, td { border: 1px solid #64748b; padding: 4px 5px; vertical-align: top; }
+  th { background: #0f172a; color: #ffffff; font-weight: bold; }
+  .didactic th { background: #1e293b; }
+  .b { font-weight: bold; }
+  .ph-badge { display: inline-block; background: #0f766e; color: #fff; font-weight: bold; padding: 1px 6px; border-radius: 3px; font-size: 9.5px; margin-bottom: 3px; }
+  .corr { margin-top: 4px; padding: 3px 5px; border-radius: 4px; background: #f1f5f9; border-${fr ? "left" : "right"}: 3px solid #0f766e; }
+  .muted { color: #64748b; font-style: italic; background: #f8fafc; padding: 4px; border-radius: 4px; }
+  .ptr { display: inline-block; margin-top: 4px; padding: 2px 6px; border-radius: 4px; background: #eef2ff; border: 1px solid #6366f1; color: #1e1b4b; font-weight: bold; font-size: 9.5px; }
+  .wm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 68px; color: #0f172a; opacity: 0.045; transform: rotate(-22deg); pointer-events: none; z-index: 0; }
+  header, section { position: relative; z-index: 1; }
+  tr { page-break-inside: avoid; }
+</style></head><body>
+${profile.watermarkText ? `<div class="wm">${escHtml(profile.watermarkText)}</div>` : ""}
+<header>
+  <div>${headLeft}</div>
+  <h1>${t(`الجذاذة ${fiche.chapterNumber} — ${fiche.lessonTitleAr}`, `Fiche ${fiche.chapterNumber} — ${fiche.lessonTitleFr}`)}<small>${t(
+    "جذاذة التخطيط والسيناريو البيداغوجي وفق التوجيهات التربوية (OP 2007) والمذكرة 142-08",
+    "Fiche de planification pédagogique conforme aux Orientations Pédagogiques (OP 2007) et à la Note 142-08"
+  )}</small></h1>
+  <div>${headRight}</div>
+</header>
+${coverSectionHtml}
+<section>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:17%">${t("الهدف التعلمي والمدة", "Objectif & Durée")}</th>
+        <th style="width:27%">${t("الأنشطة البنائية", "Activités")}</th>
+        <th style="width:30%">${t("محتوى الدرس والأمثلة", "Contenu du cours")}</th>
+        <th style="width:26%">${t("التطبيقات والإحالة على السلسلة", "Applications")}</th>
+      </tr>
+    </thead>
+    <tbody>${phasesRowsHtml}</tbody>
+  </table>
+</section>
+</body></html>`;
+}
+
+/**
+ * يبني وثيقة HTML قابلة للطباعة أو الحفظ PDF مباشرة (A4) لسلسلة التمارين المتدرجة (★ ← ★★★★)
+ * مطابقة تماماً لـ « طباعة / PDF حسب الاختيار » في صفحة /serie على Ouzrour.com:
+ * (نسخة التلميذ أو نسخة الأستاذ · التمارين المنتقاة 1..17 · مع التصحيح أو بدونه · عمودان أو عمود واحد · العلامة المائية).
+ */
+export function buildGraduatedSeriesTeacherPrintHtml(params: {
+  row: ChapterMatrixRow;
+  exercises: GraduatedChapterExerciseCard[];
+  config: TeacherModePrintConfig;
+  lang?: "AR" | "FR";
+}): string {
+  const { row, exercises, config } = params;
+  const fr = params.lang === "FR";
+  const t = (ar: string, frText: string) => (fr ? frText : ar);
+  const m = renderMixedMathHtml;
+
+  const selectedSet = new Set(config.selectedExerciseNumbers);
+  const picked = exercises.filter((ex) => selectedSet.has(ex.exerciseNumber));
+  const list = picked.length > 0 ? picked : exercises;
+
+  const prof = fr ? config.profFr || config.profAr : config.profAr;
+  const school = fr ? config.schoolFr || config.schoolAr : config.schoolAr;
+  const city = fr ? config.cityFr || config.cityAr : config.cityAr;
+  const classes = config.selectedClasses.filter(Boolean).join(" · ");
+
+  const headerHtml =
+    config.printVersion === "TEACHER"
+      ? `<header>
+          <div>
+            <div><b>${t("المؤسسة", "Établissement")} :</b> ${escHtml(school)}${city ? " — " + escHtml(city) : ""}</div>
+            <div><b>${t("الأستاذ", "Professeur")} :</b> ${escHtml(prof)}</div>
+          </div>
+          <h1>${t(`سلسلة التمارين رقم ${row.chapterNumber} — ${row.lesson.lessonAr}`, `Série d'exercices N°${row.chapterNumber} — ${row.lesson.lessonFr}`)}<small>${escHtml(
+          fr ? row.trackLabelFr : row.trackLabelAr
+        )} · ${list.length} ${t("تمارين متدرجة (★ ← ★★★★)", "exercices gradués (★ → ★★★★)")}${
+          config.includeCorrection ? ` · ${t("مع التصحيح المفصل", "avec corrigé détaillé")}` : ""
+        }</small></h1>
+          <div>
+            <div><b>${t("السنة الدراسية", "Année scolaire")} :</b> ${escHtml(config.academicYear)}</div>
+            ${classes ? `<div><b>${t("الأقسام", "Classes")} :</b> ${escHtml(classes)}</div>` : ""}
+          </div>
+        </header>`
+      : `<header class="student">
+          <h1>${t(`سلسلة التمارين رقم ${row.chapterNumber} — ${row.lesson.lessonAr}`, `Série d'exercices N°${row.chapterNumber} — ${row.lesson.lessonFr}`)}<small>${escHtml(
+          fr ? row.trackLabelFr : row.trackLabelAr
+        )} · ${list.length} ${t("تمارين (★ ← ★★★★)", "exercices (★ → ★★★★)")}</small></h1>
+        </header>`;
+
+  const exercisesHtml = list
+    .map((ex) => {
+      const stars = "★".repeat(ex.starLevel);
+      const reminder = config.includeLessonReminders
+        ? `<div class="rem"><b>💡 ${t("تذكير مفيد", "Rappel de cours")} :</b> ${m(
+            fr ? ex.lessonReminderFr : ex.lessonReminderAr
+          )}</div>`
+        : "";
+      const questions = (fr ? ex.questionsFr : ex.questionsAr)
+        .map((q, idx) => `<li>${m(q)}</li>`)
+        .join("");
+      const solution = config.includeCorrection
+        ? `<div class="sol"><b>✅ ${t("التصحيح المفصل خطوة بخطوة", "Corrigé détaillé pas à pas")} :</b><div>${m(
+            fr ? ex.stepByStepSolutionFr : ex.stepByStepSolutionAr
+          )}</div></div>`
+        : "";
+      return `<article class="ex-card">
+        <div class="ex-head">
+          <span class="ex-num">${t(`التمرين ${ex.exerciseNumber}`, `Exercice ${ex.exerciseNumber}`)}</span>
+          <span class="ex-title">${escHtml(fr ? ex.titleFr : ex.titleAr)}</span>
+          <span class="ex-stars">${stars} · ${ex.cognitiveBadge}</span>
+        </div>
+        ${reminder}
+        <ol class="ex-qs">${questions}</ol>
+        ${solution}
+      </article>`;
+    })
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="${fr ? "fr" : "ar"}" dir="${fr ? "ltr" : "rtl"}"><head><meta charset="utf-8">
+<title>${t(`السلسلة ${row.chapterNumber} — ${row.lesson.lessonAr}`, `Série ${row.chapterNumber} — ${row.lesson.lessonFr}`)}</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Cairo", "Amiri", "Segoe UI", Tahoma, sans-serif; color: #0f172a; font-size: 11px; line-height: 1.5; margin: 0; position: relative; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px; }
+  header.student { justify-content: center; }
+  h1 { font-size: 16px; margin: 0; text-align: center; }
+  h1 small { display: block; font-size: 11px; font-weight: normal; color: #475569; margin-top: 2px; }
+  .series-body { ${config.twoColumns ? "column-count: 2; column-gap: 18px; column-rule: 1px dashed #cbd5e1;" : ""} }
+  .ex-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; break-inside: avoid; page-break-inside: avoid; background: #fff; }
+  .ex-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; margin-bottom: 4px; }
+  .ex-num { background: #0f172a; color: #fff; font-weight: bold; padding: 1px 7px; border-radius: 4px; font-size: 10.5px; }
+  .ex-title { font-weight: bold; color: #0f172a; flex: 1; }
+  .ex-stars { background: #fef3c7; color: #92400e; font-weight: bold; padding: 1px 6px; border-radius: 4px; font-size: 10px; }
+  .rem { background: #fffbeb; border: 1px solid #fde68a; border-radius: 4px; padding: 3px 6px; margin-bottom: 4px; font-size: 10px; }
+  .ex-qs { margin: 4px 0; padding-${fr ? "left" : "right"}: 18px; }
+  .ex-qs li { margin-bottom: 2px; }
+  .sol { margin-top: 5px; padding: 5px 7px; background: #ecfdf5; border-${fr ? "left" : "right"}: 3px solid #059669; border-radius: 4px; font-size: 10.5px; }
+  .wm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 64px; color: #0f172a; opacity: 0.045; transform: rotate(-25deg); pointer-events: none; z-index: 0; }
+  header, .series-body { position: relative; z-index: 1; }
+</style></head><body>
+${config.watermarkText ? `<div class="wm">${escHtml(config.watermarkText)}</div>` : ""}
+${headerHtml}
+<div class="series-body">${exercisesHtml}</div>
+</body></html>`;
+}
+
 
 
