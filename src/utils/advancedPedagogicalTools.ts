@@ -419,7 +419,7 @@ export function generate2DSpecMatrixLatex(matrix: SpecMatrix2DSummary): string {
 
   matrix.rows.forEach((r) => {
     lines.push(
-      `\\textbf{Ex. ${r.lessonIndex} :} ${r.lessonTitleFr} & ${formatCellLatex(r.n1)} & ${formatCellLatex(r.n2)} & ${formatCellLatex(r.n3)} & ${r.weightPercent}\\% & \\textbf{${r.totalPoints.toFixed(2)} pts} \\\\ \\hline`
+      `\\textbf{Ex. ${r.lessonIndex} :} ${r.lessonTitleFr.replace(/(?<!\\)&/g, "\\&")} & ${formatCellLatex(r.n1)} & ${formatCellLatex(r.n2)} & ${formatCellLatex(r.n3)} & ${r.weightPercent}\\% & \\textbf{${r.totalPoints.toFixed(2)} pts} \\\\ \\hline`
     );
   });
 

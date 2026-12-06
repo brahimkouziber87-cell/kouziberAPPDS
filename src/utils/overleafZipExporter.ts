@@ -88,6 +88,8 @@ export async function generateOverleafZipBundle(
 \\else
   \\usepackage{fontspec}
   \\usepackage{polyglossia}
+  % توافق bidi مع array في توزيعات TeX Live الحديثة (يمنع خطأ \\UseMathForPositioningText داخل الجداول)
+  \\providecommand\\UseMathForPositioningText{}
   \\setmainlanguage{french}
   \\setotherlanguage{arabic}
   \\newfontfamily\\arabicfont[Script=Arabic]{Amiri}

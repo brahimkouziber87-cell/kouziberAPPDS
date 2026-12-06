@@ -18,6 +18,42 @@ import {
 } from "../data/curriculum";
 import { generateCustomCountSerieExercises } from "./seriesGenerator";
 
+const SNIPPET_SUPERSCRIPTS: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "+": "⁺", n: "ⁿ", x: "ˣ" };
+const SNIPPET_COMMANDS: Record<string, string> = {
+  in: "∈", notin: "∉", le: "≤", leq: "≤", ge: "≥", geq: "≥", neq: "≠", infty: "∞", to: "→", times: "×", cdot: "·",
+  pi: "π", alpha: "α", beta: "β", theta: "θ", lambda: "λ", Delta: "Δ", Omega: "Ω", forall: "∀", exists: "∃",
+  Rightarrow: "⇒", Leftrightarrow: "⇔", cup: "∪", cap: "∩", subset: "⊂", int: "∫", sum: "∑", lim: "lim", ln: "ln",
+  sin: "sin", cos: "cos", tan: "tan", exp: "exp", quad: " ", qquad: " ", left: "", right: "", displaystyle: "",
+};
+
+/**
+ * مقتطف سؤال قابل للقراءة في جداول الشبكات: يحوّل LaTeX إلى نص رياضي بسيط ثم يقتطع،
+ * حتى لا تظهر $...$ أو \frac{..}{..} خاماً ولا تنقطع عبارة رياضية في منتصفها.
+ */
+export function readableQuestionSnippet(text: string, max = 85): string {
+  let t = String(text || "");
+  for (let guard = 0; guard < 6 && /\\[dt]?frac\{/.test(t); guard++) {
+    t = t.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)");
+  }
+  t = t
+    .replace(/\\sqrt\{([^{}]*)\}/g, "√($1)")
+    .replace(/\\(?:mathbb|mathbf)\{([A-Z])\}/g, (_m, l: string) => ({ R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ" } as Record<string, string>)[l] || l)
+    .replace(/\\(?:vec|overrightarrow)\{([^{}]*)\}/g, "$1⃗")
+    .replace(/\\(?:text|mathrm|textbf|mathit)\{([^{}]*)\}/g, "$1")
+    .replace(/\^\{([0-9n+\-x]{1,4})\}/g, (_m, e: string) => e.split("").map((c) => SNIPPET_SUPERSCRIPTS[c] || c).join(""))
+    .replace(/\^([0-9nx])/g, (_m, e: string) => SNIPPET_SUPERSCRIPTS[e] || e)
+    .replace(/\\([A-Za-z]+)/g, (_m, cmd: string) => (cmd in SNIPPET_COMMANDS ? SNIPPET_COMMANDS[cmd] : ""))
+    .replace(/\\[,;!]/g, " ")
+    .replace(/\$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 3);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trim()}...`;
+}
+
+
 export type GridGranularity = "BY_QUESTION" | "BY_EXERCISE";
 
 export interface EvaluationQuestionRow {
@@ -207,9 +243,9 @@ export function buildCustomEvaluationGrid(
           questionLabelAr: `ت${exerciseNumber} - س${qIdx + 1}`,
           questionLabelFr: `Ex${exerciseNumber} - Q${qIdx + 1}`,
           questionSnippetAr:
-            cleanAr.length > 85 ? `${cleanAr.slice(0, 82)}...` : cleanAr,
+            readableQuestionSnippet(cleanAr),
           questionSnippetFr:
-            cleanFr.length > 85 ? `${cleanFr.slice(0, 82)}...` : cleanFr,
+            readableQuestionSnippet(cleanFr),
           capacityAr: capAr,
           capacityFr: capFr,
           levelCode: meta.level,
@@ -264,13 +300,9 @@ export function buildCustomEvaluationGrid(
             questionLabelAr: `QCM - س${qIdx + 1}`,
             questionLabelFr: `QCM - Q${qIdx + 1}`,
             questionSnippetAr:
-              item.statementAr.length > 85
-                ? `${item.statementAr.slice(0, 82)}...`
-                : item.statementAr,
+              readableQuestionSnippet(item.statementAr),
             questionSnippetFr:
-              item.statementFr.length > 85
-                ? `${item.statementFr.slice(0, 82)}...`
-                : item.statementFr,
+              readableQuestionSnippet(item.statementFr),
             capacityAr: "التمييز السريع والتعليل الرياضي الدقيق",
             capacityFr: "Identification rapide et justification rigoureuse",
             levelCode: "N1",
@@ -388,9 +420,9 @@ export function buildCustomEvaluationGrid(
           questionLabelAr: `ت${exerciseNumber} - س${qIdx + 1}`,
           questionLabelFr: `Ex${exerciseNumber} - Q${qIdx + 1}`,
           questionSnippetAr:
-            cleanAr.length > 85 ? `${cleanAr.slice(0, 82)}...` : cleanAr,
+            readableQuestionSnippet(cleanAr),
           questionSnippetFr:
-            cleanFr.length > 85 ? `${cleanFr.slice(0, 82)}...` : cleanFr,
+            readableQuestionSnippet(cleanFr),
           capacityAr: capAr,
           capacityFr: capFr,
           levelCode: meta.level,
@@ -492,9 +524,9 @@ export function buildCustomEvaluationGrid(
               questionLabelAr: `م - س${qNum}`,
               questionLabelFr: `Prob - Q${qNum}`,
               questionSnippetAr:
-                cleanAr.length > 85 ? `${cleanAr.slice(0, 82)}...` : cleanAr,
+                readableQuestionSnippet(cleanAr),
               questionSnippetFr:
-                cleanFr.length > 85 ? `${cleanFr.slice(0, 82)}...` : cleanFr,
+                readableQuestionSnippet(cleanFr),
               capacityAr:
                 cleanAr.slice(0, 75) || "التوليف والنمذجة الرياضية",
               capacityFr:

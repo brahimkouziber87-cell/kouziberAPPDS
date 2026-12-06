@@ -1077,6 +1077,13 @@ function AppWorkspace() {
     setMobileConfigSheetOpen(true);
   }, []);
 
+  // يفتح لوحة الإعدادات على القسم المطلوب (لوحة جانبية بتبويبات على الحاسوب، ودرج سفلي على الهاتف)
+  const revealConfigColumn = useCallback((col: 1 | 2 | 3 | 4) => {
+    setIsConfigDeckCollapsed(false);
+    setMobileActiveColumn(col);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) setMobileConfigSheetOpen(true);
+  }, []);
+
   // 11. نموذج الذكاء الاصطناعي الفعال (Gemini 3.8 Flash vs Gemini 4 Argon)
   const [selectedAiModel, setSelectedAiModel] = useState<
     "gemini-3.8-flash" | "gemini-4-argon"
@@ -1796,23 +1803,49 @@ function AppWorkspace() {
 
   // التبديل بين النظام المغربي ونظام البعثة الفرنسية
   const handleSystemChange = (sys: EducationSystem) => {
+    // النقر على النظام النشط لا يغيّر شيئاً (كان يمحو اسم المؤسسة والمستوى)
+    if (sys === educationSystem) return;
+
+    // كل نظام يحتفظ بمؤسسته ومستواه: الأستاذ الذي يدرّس في الوطني والبعثة لا يفقد ترويسته عند التبديل
+    const SCHOOL_BY_SYSTEM_KEY = "kouziber.schoolBySystem.v1";
+    let memo: Partial<Record<EducationSystem, { school: string; trackCode: string; docLang?: DocLanguage }>> = {};
+    try {
+      memo = JSON.parse(localStorage.getItem(SCHOOL_BY_SYSTEM_KEY) || "{}") || {};
+    } catch {
+      memo = {};
+    }
+    memo[educationSystem] = { school, trackCode: selectedTrackCode, docLang };
+    try {
+      localStorage.setItem(SCHOOL_BY_SYSTEM_KEY, JSON.stringify(memo));
+    } catch {
+      // ignore
+    }
+    const saved = memo[sys];
+    const savedTrackFits =
+      !!saved?.trackCode &&
+      !!CURRICULUM_DB[saved.trackCode] &&
+      (sys === "MISSION_FRANCAISE" ? !isMoroccanNationalTrack(saved.trackCode) : isMoroccanNationalTrack(saved.trackCode));
+
     setEducationSystem(sys);
     setCycleFilter("ALL");
 
     if (sys === "MISSION_FRANCAISE") {
-      setSchool("Lycée Lyautey (Casablanca)");
-      setDocLang("FR");
-      setSelectedTrackCode("TERM_SPE_FR");
+      const nextSchool = saved?.school || "Lycée Lyautey (Casablanca)";
+      setSchool(nextSchool);
+      setDocLang(saved?.docLang || "FR");
+      setSelectedTrackCode(savedTrackFits ? saved!.trackCode : "TERM_SPE_FR");
       setStatusMessage({
         type: "info",
-        text: "تم تفعيل وضع مدارس البعثة الفرنسية بالمغرب (AEFE / OSUI) — تم تحديد Lycée Lyautey وتخصص الرياضيات.",
+        text: `تم تفعيل وضع مدارس البعثة الفرنسية بالمغرب (AEFE / OSUI) — المؤسسة: ${nextSchool}.`,
       });
     } else {
-      setSchool("ROOSEVELT SCHOOL 2");
-      setSelectedTrackCode("2BAC_PC");
+      const nextSchool = saved?.school || "ROOSEVELT SCHOOL 2";
+      setSchool(nextSchool);
+      if (saved?.docLang) setDocLang(saved.docLang);
+      setSelectedTrackCode(savedTrackFits ? saved!.trackCode : "2BAC_PC");
       setStatusMessage({
         type: "info",
-        text: "تم تفعيل وضع السلك الثانوي التأهيلي المغربي (وزارة التربية الوطنية).",
+        text: `تم تفعيل وضع السلك الثانوي التأهيلي المغربي (وزارة التربية الوطنية) — المؤسسة: ${nextSchool}.`,
       });
     }
   };
@@ -6875,7 +6908,7 @@ function AppWorkspace() {
       titleFr: "Bibliothèque de Modèles de Grilles d'Évaluation (Note 142-08)",
       icon: Table2,
       action: () => {
-        setIsConfigDeckCollapsed(false);
+        revealConfigColumn(3);
         setCol3Tab("EVAL_GRID");
         setIncludeCustomEvalGridSheet(true);
       },
@@ -8129,7 +8162,7 @@ function AppWorkspace() {
         }
         onOpenCommandPalette={() => setShowCommandPalette(true)}
         onOpenEvalGridTemplatesLibrary={() => {
-          setIsConfigDeckCollapsed(false);
+          revealConfigColumn(3);
           setCol3Tab("EVAL_GRID");
           setIncludeCustomEvalGridSheet(true);
           setStatusMessage({
@@ -12303,6 +12336,7 @@ function AppWorkspace() {
                               onClick={() => {
                                 setGgbTargetLessonKey(item.lessonFr);
                                 setCol3Tab("GEOGEBRA");
+                                revealConfigColumn(3);
                               }}
                               className="text-[10px] font-black text-teal-800 hover:underline shrink-0 cursor-pointer"
                             >
@@ -15100,7 +15134,7 @@ function AppWorkspace() {
                   <button
                     type="button"
                     onClick={() => {
-                      setIsConfigDeckCollapsed(false);
+                      revealConfigColumn(1);
                       setCol1Tab("FONTS_PAGE");
                       setStatusMessage({
                         type: "info",
@@ -15139,7 +15173,7 @@ function AppWorkspace() {
                   <button
                     type="button"
                     onClick={() => {
-                      setIsConfigDeckCollapsed(false);
+                      revealConfigColumn(3);
                       setCol1Tab("TRACK_EXAM");
                       setCol3Tab("EVAL_GRID");
                       setIncludeCustomEvalGridSheet(true);

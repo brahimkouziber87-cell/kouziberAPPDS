@@ -164,6 +164,221 @@ function formatQuarterPoints(pts: number): string {
  * يحول الرموز الرياضية اليونيكود (ℝ, ℕ, √, ≤, ≥, ≠, ∞, π, Δ, i⃗, ², ³...) إلى أوامر LaTeX قياسية
  * حتى يتم تجميع ملفات .tex مباشرة في Overleaf (pdflatex / xelatex) بدون أخطاء.
  */
+// رموز يونيكود داخل عبارة رياضية مُحاطة بـ $...$ (أوامر بدون علامات دولار)
+const INLINE_MATH_UNICODE: Array<[RegExp, string]> = [
+  [/([A-Za-z]{2})\u20d7/g, "\\overrightarrow{$1}"],
+  [/([a-zA-Z])\u20d7/g, "\\vec{$1}"],
+  [/√\(([^)]+)\)/g, "\\sqrt{$1}"],
+  [/√([0-9a-zA-Z]+)/g, "\\sqrt{$1}"],
+  [/ℝ/g, "\\mathbb{R}"], [/ℕ/g, "\\mathbb{N}"], [/ℤ/g, "\\mathbb{Z}"], [/ℂ/g, "\\mathbb{C}"], [/ℚ/g, "\\mathbb{Q}"],
+  [/≤/g, "\\le "], [/≥/g, "\\ge "], [/≠/g, "\\neq "], [/≈/g, "\\approx "], [/∞/g, "\\infty "],
+  [/∈/g, "\\in "], [/→/g, "\\to "], [/↦/g, "\\mapsto "], [/±/g, "\\pm "], [/×/g, "\\times "],
+  [/π/g, "\\pi "], [/Δ/g, "\\Delta "], [/α/g, "\\alpha "], [/β/g, "\\beta "], [/θ/g, "\\theta "], [/λ/g, "\\lambda "],
+  [/∀/g, "\\forall "], [/∃/g, "\\exists "], [/∉/g, "\\notin "], [/⊂/g, "\\subset "], [/∪/g, "\\cup "], [/∩/g, "\\cap "],
+  [/⇒/g, "\\Rightarrow "], [/⇔/g, "\\Leftrightarrow "], [/÷/g, "\\div "], [/Ω/g, "\\Omega "], [/Γ/g, "\\Gamma "],
+  [/∫/g, "\\int"], [/∑/g, "\\sum"], [/∏/g, "\\prod"], [/≡/g, "\\equiv "],
+  [/⁻¹/g, "^{-1}"], [/²/g, "^2"], [/³/g, "^3"], [/⁴/g, "^4"],
+  [/(?<![\\A-Za-z])(lim|sup|inf|max|min)(?=_)/g, "\\$1"],
+];
+
+/** يلف كلمة واحدة تحتوي _ أو ^ خارج الوضع الرياضي بـ $...$ (مثل u_{n+1} أو (C_{f⁻¹}) أو lim_{x→0^+}) */
+function wrapStrayMathToken(token: string): string {
+  if (!/(?<!\\)[_^]/.test(token)) return token;
+  if (/\\[A-Za-z]/.test(token)) return token; // أمر LaTeX صريح: لا نتدخل
+  const lead = (token.match(/^[\u0600-\u06FF«"'“]+/) || [""])[0];
+  let rest = token.slice(lead.length);
+  // علامات الترقيم والنص العربي و\\ (سطر جديد) في آخر الكلمة تبقى خارج $...$
+  let trail = (rest.match(/(?:[؀-ۿ.,;:،؛!?»"'”]|\\)+$/) || [""])[0];
+  let core = rest.slice(0, rest.length - trail.length);
+  const count = (str: string, ch: string) => str.split(ch).length - 1;
+  while (core.endsWith(")") && count(core, "(") < count(core, ")")) {
+    core = core.slice(0, -1);
+    trail = ")" + trail;
+  }
+  let leadParen = "";
+  while (core.startsWith("(") && count(core, "(") > count(core, ")")) {
+    core = core.slice(1);
+    leadParen += "(";
+  }
+  if (!core || count(core, "{") !== count(core, "}") || count(core, "(") !== count(core, ")") || !/[_^]/.test(core) || /[\u0600-\u06FF]/.test(core)) return token;
+  for (const [re, rep] of INLINE_MATH_UNICODE) core = core.replace(re, rep);
+  return lead + leadParen + "$" + core.trim() + "$" + trail;
+}
+
+// التعليقات اللاحقة الوحيدة في المتن هي مؤشرات المزامنة؛ كل % أخرى نص يُهرّب في sanitizeLatexDocumentBody
+const TRAILING_MARKER_COMMENT = /\s*%\s*\[(?:SYNC_SECTION|SMART_PAGE_BREAK)/;
+
+const STRAY_MATH_SKIP_ENVS = "equation\\*?|align\\*?|gather\\*?|multline\\*?|displaymath|tikzpicture|axis|verbatim|lstlisting|minted";
+
+/**
+ * يحمي متن الوثيقة من العبارات الرياضية المكتوبة خارج $...$ في نصوص بنك التمارين:
+ * أي «كلمة» تحتوي _ أو ^ خارج الوضع الرياضي تُلف بـ $...$ (وإلا توقف تجميع LaTeX بخطأ Missing $ inserted).
+ */
+export function wrapStrayInlineMath(body: string): string {
+  const begin = new RegExp("\\\\begin\\{(" + STRAY_MATH_SKIP_ENVS + ")\\}");
+  const end = new RegExp("\\\\end\\{(" + STRAY_MATH_SKIP_ENVS + ")\\}");
+  let skipDepth = 0;
+  return body
+    .split("\n")
+    .map((line) => {
+      if (/^\s*%/.test(line)) return line;
+      const opens = begin.test(line);
+      const closes = end.test(line);
+      if (opens && !closes) skipDepth++;
+      if (skipDepth > 0) {
+        if (closes && !opens) skipDepth = Math.max(0, skipDepth - 1);
+        return line;
+      }
+      if (opens || /\\\[|\$\$/.test(line) || !/[_^]/.test(line)) return line;
+      // فصل التعليق اللاحق (مثل % [SMART_PAGE_BREAK ...])
+      const commentAt = line.search(TRAILING_MARKER_COMMENT); // % الخام (مثل 5%) يُهرّب لاحقاً: ليس تعليقاً
+      const main = commentAt >= 0 ? line.slice(0, commentAt) : line;
+      const comment = commentAt >= 0 ? line.slice(commentAt) : "";
+      const parts = main.split(/(?<!\\)\$/);
+      if ((parts.length - 1) % 2 !== 0) return line;
+      const fixed = parts
+        // تقطيع يحترم الأقواس المعقوفة: lim_{x → 0} كلمة واحدة رغم المسافات
+        .map((p, i) =>
+          i % 2 === 1
+            ? p
+            : (p.match(/\s+|(?:\{[^{}]*\}|[^\s{}]|[{}])+/g) || []).map((tok) => (/^\s+$/.test(tok) ? tok : wrapStrayMathToken(tok))).join("")
+        )
+        .join("$");
+      return fixed + comment;
+    })
+    .join("\n");
+}
+
+
+/** يحوّل رموز يونيكود داخل عبارة رياضية (بدون علامات دولار) */
+const MATH_UNICODE_PRESENT = /[⃗≡√ℝℕℤℂℚ≤≥≠≈∞∀∃∈∉⊂∪∩⇒⇔↦→±×÷πΔΩΓαβθλ∫∑∏⁻¹²³⁴]|(?<![\\A-Za-z])(?:lim|sup|inf|max|min)_/;
+
+function toInlineMathUnicode(input: string): string {
+  if (!MATH_UNICODE_PRESENT.test(input)) return input;
+  let out = input;
+  for (const [re, rep] of INLINE_MATH_UNICODE) out = out.replace(re, rep);
+  return out;
+}
+
+const SEG_MATH_ENVS = "equation\\*?|align\\*?|alignat\\*?|gather\\*?|multline\\*?|displaymath|eqnarray\\*?";
+const SEG_VERB_ENVS = "verbatim|lstlisting|minted";
+const SEG_ALIGN_ENVS =
+  "tabular\\*?|tabularx|longtable|array|align\\*?|alignat\\*?|eqnarray\\*?|matrix|pmatrix|bmatrix|vmatrix|Bmatrix|cases|split|aligned|alignedat|tikzpicture|tikzcd|tabu";
+
+const COUNT_ENV_CACHE = new Map<string, RegExp>();
+function countEnv(line: string, kind: "begin" | "end", envs: string): number {
+  if (!line.includes("\\" + kind + "{")) return 0;
+  const key = kind + "|" + envs;
+  let re = COUNT_ENV_CACHE.get(key);
+  if (!re) {
+    re = new RegExp("\\\\" + kind + "\\{(?:" + envs + ")\\}", "g");
+    COUNT_ENV_CACHE.set(key, re);
+  }
+  return (line.match(re) || []).length;
+}
+
+/** يهرّب & في نص يُدرج داخل جدول أو ترويسة LaTeX (مثل «Stats & Probas») */
+const latexAmp = (text: string): string => String(text ?? "").replace(/(?<!\\)&/g, "\\&");
+
+const TEXT_ARG_COMMANDS = new Set([
+  "textbf", "textit", "emph", "underline", "textsc", "textsf", "texttt", "text", "mbox", "fbox",
+  "section", "subsection", "subsubsection", "paragraph", "caption", "textarabic", "textfrench", "footnote",
+]);
+
+/** يهرّب & الواقعة داخل وسيط أمر نصي (مثل \textbf{Phase 1 : ... & ...}) خارج الوضع الرياضي */
+function escapeAmpInTextArguments(line: string): string {
+  if (!line.includes("&")) return line;
+  const stack: boolean[] = [];
+  let inMath = false;
+  let out = "";
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    const escaped = i > 0 && line[i - 1] === "\\";
+    if (ch === "$" && !escaped) inMath = !inMath;
+    else if (ch === "{" && !escaped) {
+      const before = line.slice(0, i).match(/\\([A-Za-z]+)\*?(?:\[[^\]]*\])?$/);
+      stack.push(!!before && TEXT_ARG_COMMANDS.has(before[1]));
+    } else if (ch === "}" && !escaped) stack.pop();
+    else if (ch === "&" && !escaped && !inMath && stack.some(Boolean)) {
+      out += "\\&";
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/** يلف ما تبقى من أسس ومؤشرات خارج الوضع الرياضي: u_n ← $u_n$ ، ]_1^e ← ]$_1^e$ ، lim_{x → 0} ← $\lim_{x → 0}$ */
+function wrapRemainingScripts(text: string): string {
+  return text.replace(
+    /(?<![\\$A-Za-z])(lim|[A-Za-z0-9])?((?:(?<!\\)[_^](?:\{[^{}$]*\}|[A-Za-z0-9+\-]+|[∞→]))+)/g,
+    (_m: string, base: string | undefined, scripts: string) => {
+      const inner = toInlineMathUnicode(scripts);
+      if (base === "lim") return "$\\lim" + inner + "$";
+      return "$" + (base || "") + inner + "$";
+    }
+  );
+}
+
+/**
+ * تحويل رموز يونيكود في متن الوثيقة مع مراعاة السياق:
+ * - داخل الوضع الرياضي ($...$ أو بيئات المعادلات): أوامر بدون علامات دولار (تفادي $\sqrt{x$^2$}$)،
+ * - في النص: الأوامر مُحاطة بـ $...$، مع تهريب & الشاردة خارج الجداول والمحاذاة (تفادي Misplaced alignment tab).
+ */
+export function latexifyBodySegments(body: string, textConvert: (s: string) => string): string {
+  let mathDepth = 0;
+  let verbDepth = 0;
+  let alignDepth = 0;
+  let displayBracket = false;
+  return body
+    .split("\n")
+    .map((line) => {
+      if (/^\s*%/.test(line)) return line;
+      const vOpen = countEnv(line, "begin", SEG_VERB_ENVS);
+      const vClose = countEnv(line, "end", SEG_VERB_ENVS);
+      if (verbDepth > 0 || vOpen > 0) {
+        verbDepth = Math.max(0, verbDepth + vOpen - vClose);
+        return line;
+      }
+      const mOpen = countEnv(line, "begin", SEG_MATH_ENVS);
+      const mClose = countEnv(line, "end", SEG_MATH_ENVS);
+      const aOpen = countEnv(line, "begin", SEG_ALIGN_ENVS);
+      const aClose = countEnv(line, "end", SEG_ALIGN_ENVS);
+      const bracketOpen = /(?<!\\)\\\[/.test(line);
+      const bracketClose = /(?<!\\)\\\]/.test(line);
+      const inMath = mathDepth > 0 || mOpen > 0 || displayBracket || bracketOpen;
+      const inAlign = alignDepth > 0 || aOpen > 0;
+      mathDepth = Math.max(0, mathDepth + mOpen - mClose);
+      alignDepth = Math.max(0, alignDepth + aOpen - aClose);
+      if (bracketOpen && !bracketClose) displayBracket = true;
+      else if (bracketClose) displayBracket = false;
+
+      const commentAt = line.search(TRAILING_MARKER_COMMENT); // % الخام (مثل 5%) يُهرّب لاحقاً: ليس تعليقاً
+      const main = commentAt >= 0 ? line.slice(0, commentAt) : line;
+      const comment = commentAt >= 0 ? line.slice(commentAt) : "";
+      if (inMath) return toInlineMathUnicode(main) + comment;
+
+      const escapeAmp = (t: string) => (inAlign ? t : t.replace(/(?<!\\)&/g, "\\&"));
+      // داخل الجداول: & الواقعة داخل وسيط أمر نصي (\textbf{... & ...}) ليست فاصل أعمدة
+      const mainSafe = inAlign ? escapeAmpInTextArguments(main) : main;
+      const processText = (p: string): string => {
+        // آخر خط دفاع: _ أو ^ متبقية في النص تُلف بـ $...$ ثم تُعالج الأجزاء من جديد
+        const wrapped = /(?<!\\)[_^]/.test(p) && !/\\(?:url|href|includegraphics|label|ref|input|include)\{/.test(p) ? wrapRemainingScripts(p) : p;
+        return wrapped
+          .split(/(?<!\\)\$/)
+          .map((q, k) => (k % 2 === 1 ? toInlineMathUnicode(q) : escapeAmp(MATH_UNICODE_PRESENT.test(q) ? textConvert(q) : q)))
+          .join("$");
+      };
+      const parts = mainSafe.split(/(?<!\\)\$/);
+      if ((parts.length - 1) % 2 !== 0) return escapeAmp(textConvert(mainSafe)) + comment;
+      return (
+        parts.map((p, i) => (i % 2 === 1 ? toInlineMathUnicode(p) : processText(p))).join("$").replace(/\$\$/g, "") + comment
+      );
+    })
+    .join("\n");
+}
+
+
 export function sanitizeLatexDocumentBody(latexSource: string): string {
   if (!latexSource) return "";
   const verbatimBlocks: string[] = [];
@@ -175,10 +390,17 @@ export function sanitizeLatexDocumentBody(latexSource: string): string {
       return `@@VERBATIM_BLOCK_${idx}@@`;
     }
   );
-  const sanitizedUnicode = withProtectedVerbatim
+  // لفّ العبارات الرياضية الشاردة في المتن فقط (الترويسة لا تُمس)
+  const bodyStartIdx = withProtectedVerbatim.indexOf("\\begin{document}");
+  const withWrappedMath =
+    bodyStartIdx >= 0
+      ? withProtectedVerbatim.slice(0, bodyStartIdx) + wrapStrayInlineMath(withProtectedVerbatim.slice(bodyStartIdx))
+      : wrapStrayInlineMath(withProtectedVerbatim);
+  const convertTextUnicode = (input: string): string =>
+    input
     .replace(/([A-Za-z]{2})\u20d7/g, "$\\overrightarrow{$1}$")
     .replace(/([a-zA-Z])\u20d7/g, "$\\vec{$1}$")
-    .replace(/√\(([^)]+)\)/g, "$\\sqrt{$1}$")
+    .replace(/√\(([^)]+)\)/g, (_m: string, inner: string) => "$\\sqrt{" + toInlineMathUnicode(inner) + "}$")
     .replace(/√([0-9a-zA-Z]+)/g, "$\\sqrt{$1}$")
     .replace(/ℝ/g, "$\\mathbb{R}$")
     .replace(/ℕ/g, "$\\mathbb{N}$")
@@ -221,6 +443,12 @@ export function sanitizeLatexDocumentBody(latexSource: string): string {
     .replace(/⁴/g, "$^4$")
     // دمج علامات الدولار المتتالية الناتجة عن استبدال رمزين متجاورين
     .replace(/\$\$/g, "");
+
+  const sanitizedUnicode =
+    bodyStartIdx >= 0
+      ? convertTextUnicode(withWrappedMath.slice(0, bodyStartIdx)) +
+        latexifyBodySegments(withWrappedMath.slice(bodyStartIdx), convertTextUnicode)
+      : latexifyBodySegments(withWrappedMath, convertTextUnicode);
 
   // حماية التعليقات الصريحة وتأمين الرمز % داخل متن الوثيقة حتى لا يعلق ما تبقى من السطر في LaTeX
   const docStartMarker = "\\begin{document}";
@@ -1640,12 +1868,14 @@ ${activeLatexPkgSnippet}${layoutTemplateLatexPreamble}${smartPageBreakLatexPream
 \\usepackage{geometry,array,multirow,booktabs,fancyhdr,xcolor}
 \\usepackage{fontspec}
 \\usepackage{polyglossia}
+% توافق bidi مع array في توزيعات TeX Live الحديثة (يمنع خطأ \\UseMathForPositioningText داخل الجداول)
+\\providecommand\\UseMathForPositioningText{}
 \\geometry{top=${resolvedTopCm}cm, bottom=${resolvedBottomCm}cm, left=${resolvedLeftCm}cm, right=${resolvedRightCm}cm}
 ${activeLatexPkgSnippet}${layoutTemplateLatexPreamble}${smartPageBreakLatexPreamble}
 ${
   docLang === "AR"
-    ? `\\setmainlanguage{arabic}\n\\setotherlanguage{french}\n\\newfontfamily\\arabicfont[Script=Arabic]{Amiri}\n\\newfontfamily\\maghribititlefont[Script=Arabic,LetterSpace=${xeLatexLetterSpace}]{${xeLatexFontFamilyName}}`
-    : `\\setmainlanguage{french}\n\\setotherlanguage{arabic}\n\\newfontfamily\\arabicfont[Script=Arabic]{Amiri}\n\\newfontfamily\\maghribititlefont[Script=Arabic,LetterSpace=${xeLatexLetterSpace}]{${xeLatexFontFamilyName}}`
+    ? `\\setmainlanguage{arabic}\n\\setotherlanguage{french}\n\\newfontfamily\\arabicfont[Script=Arabic]{Amiri}\n\\newfontfamily\\arabicfonttt[Script=Arabic]{Amiri}\n\\newfontfamily\\maghribititlefont[Script=Arabic,LetterSpace=${xeLatexLetterSpace}]{${xeLatexFontFamilyName}}`
+    : `\\setmainlanguage{french}\n\\setotherlanguage{arabic}\n\\newfontfamily\\arabicfont[Script=Arabic]{Amiri}\n\\newfontfamily\\arabicfonttt[Script=Arabic]{Amiri}\n\\newfontfamily\\maghribititlefont[Script=Arabic,LetterSpace=${xeLatexLetterSpace}]{${xeLatexFontFamilyName}}`
 }`;
 
   const renderLatexCartouche = (modelLabel?: "A" | "B") => {
@@ -1709,7 +1939,7 @@ ${
       includeTeacherLogo
         ? `\\fbox{\\footnotesize $\\sqrt{\\mathbf{MATHEMATICS}}$ \\textbf{Prof Kouziber}} \\\\ `
         : ""
-    }\\textbf{Matière : Mathématiques} \\\\ \\textbf{${prof}} \\\\ ${track.labelFr} \\tabularnewline
+    }\\textbf{Matière : Mathématiques} \\\\ \\textbf{${prof}} \\\\ ${latexAmp(track.labelFr)} \\tabularnewline
 \\hline
 ${
   isMission && params.includeCompetencies !== false
@@ -1853,7 +2083,15 @@ ${gradingStripLatex}
       isAr
         ? `نص الفرض المحروس (${dsKey} - ${sem}) — النموذج (${modelArabicLabel(m)})`
         : `Énoncé du Devoir Surveillé (${dsKey} - ${sem}) — Modèle ${m} ${
-            docLang === "BILINGUAL" ? `(Bilingue : ${bilingualLayout})` : ""
+            docLang === "BILINGUAL"
+              ? `(Bilingue : ${
+                  bilingualLayout === "SIDE_BY_SIDE"
+                    ? "côte à côte"
+                    : bilingualLayout === "QUESTION_BY_QUESTION"
+                    ? "question par question"
+                    : "deux versions"
+                })`
+              : ""
           }`
     }}
 ${qcmLatex}${
@@ -2207,7 +2445,7 @@ ${bodyLatex}${hwQrLatexBlock}${dmSerieSolutionsLatex}`;
 \\pagestyle{fancy}
 \\fancyhf{}
 \\lhead{\\small \\textbf{${school}} (${year})}
-\\chead{\\small \\textbf{${track.labelFr}}}
+\\chead{\\small \\textbf{${latexAmp(track.labelFr)}}}
 \\rhead{\\small \\textbf{${prof}}}
 \\renewcommand{\\headrulewidth}{0.4pt}
 
@@ -2570,8 +2808,8 @@ ${synthLatex}
 \\hline
 ${diag.qcmItems
   .map(
-    (item) =>
-      `\\textbf{${item.id.toUpperCase()}} (${item.correctCode}) & ${item.justificationFr} & ${item.commonErrorFr} & ${item.remediationPlanFr} \\\\ \\hline`
+    (item, itemIdx) =>
+      `\\textbf{QCM ${itemIdx + 1}} (${item.correctCode}) & ${item.justificationFr} & ${item.commonErrorFr} & ${item.remediationPlanFr} \\\\ \\hline`
   )
   .join("\n")}
 \\end{tabular}

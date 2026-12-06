@@ -4374,6 +4374,85 @@ try {
   assert(false, `Section 52 school calendar test crashed: ${e.message}`);
 }
 
+// --- 53. LaTeX export safety: stray math, ampersands, tables, readable snippets, corrected problem texts ---
+console.log("\n--- 53. Testing LaTeX export safety and corrected exercise texts ---");
+try {
+  const dg = await import("./src/utils/docGenerator.ts");
+  const { readableQuestionSnippet } = await import("./src/utils/evaluationGridExporter.ts");
+
+  // 1. Stray math outside $...$ is wrapped, existing math untouched, unbalanced pieces left to the √ rule
+  const wrapped = dg.wrapStrayInlineMath(
+    "\\begin{document}\n\\item ثم أنشئ منحناها (C_{f⁻¹}) و u_{n+1} = f(u_n)، أحسب lim_{x → 0^+} f(x) و $x_0$.\n\\end{document}"
+  );
+  assert(
+    wrapped.includes("$(C_{f^{-1}})$") && wrapped.includes("$u_{n+1}$") && wrapped.includes("$f(u_n)$،") &&
+      wrapped.includes("$\\lim_{x \\to  0^+}$") && wrapped.includes("$x_0$"),
+    "Stray subscripts/superscripts outside math are wrapped in $...$ (C_{f⁻¹}, u_{n+1}, lim_{x → 0^+})"
+  );
+
+  // 2. Context-aware unicode: √ with superscript inside math, & escaped in text, & kept in tabular, \textbf{.. & ..} escaped in tables
+  const conv = (t: string) => t.replace(/≤/g, "$\\le$").replace(/√\(([^)]+)\)/g, "$\\sqrt{$1}$");
+  const body = dg.latexifyBodySegments(
+    [
+      "Calculer $f(x) ≤ 2$ et Synthèse & bilan.",
+      "\\begin{tabular}{|c|c|}",
+      "\\textbf{Phase 1 : Situation & Activité} & B \\\\",
+      "\\end{tabular}",
+      "Le capital u_n après n années (5% par an).",
+    ].join("\n"),
+    conv
+  );
+  const lines = body.split("\n");
+  assert(
+    lines[0] === "Calculer $f(x) \\le  2$ et Synthèse \\& bilan." &&
+      lines[2] === "\\textbf{Phase 1 : Situation \\& Activité} & B \\\\" &&
+      lines[4].includes("$u_n$"),
+    `Unicode converted per context, & escaped outside alignment and inside \\textbf in tables, u_n after a raw % still wrapped (${lines[0]} | ${lines[2]})`
+  );
+
+  // 3. Every LaTeX document has balanced math and the TeX Live 2026 bidi/array fix
+  const t = CURRICULUM_DB["2BAC_PC"];
+  const src = dg.generateOfflineSourceCode({
+    track: t, sem: "S1", dsKey: "DS1", school: "S", prof: "P", year: "Y", academy: "A", direction: "D",
+    headerStyle: "OFFICIAL_AREF", includeStudentBox: true, includeGradeBox: true, examModel: "A", shuffleQuestions: false,
+    shuffleExercises: false, docLang: "BILINGUAL", bilingualLayout: "SIDE_BY_SIDE", exportFormat: "LATEX",
+    activeModule: "DS_142_08", n1: 40, n2: 40, n3: 20, fillBlanks: false, includeTICE: false, selectedLessonIdx: 0, diagDuration: "1h",
+  } as any);
+  const bodyPart = src.slice(src.indexOf("\\begin{document}"));
+  const strayScript = bodyPart
+    .split("\n")
+    .filter((l) => !/^\s*%/.test(l) && !/\\begin\{(equation|align)/.test(l))
+    .map((l) => l.replace(/%\s*\[SMART_PAGE_BREAK[^\n]*$/, "").split(/(?<!\\)\$/).filter((_, i) => i % 2 === 0).join(" "))
+    .filter((txt) => /(?<!\\)[_^]/.test(txt.replace(/\\[A-Za-z]+\{[^}]*\}/g, "")));
+  assert(
+    src.includes("\\providecommand\\UseMathForPositioningText{}") && !src.includes("SIDE_BY_SIDE)") && strayScript.length === 0,
+    `2BAC PC bilingual DS: bidi/array fix present, no internal layout code, no _ or ^ left outside math (${strayScript.slice(0, 1).join("")})`
+  );
+
+  // 4. Readable snippets in evaluation grids (no raw LaTeX)
+  const snip = readableQuestionSnippet("Soit $f$ la fonction définie par : $f(x) = \\frac{2x}{x^2 + 1}$. Déterminer son domaine.");
+  assert(!/[$\\]/.test(snip) && snip.includes("(2x)/(x² + 1)"), `Grid question snippet is readable: ${snip}`);
+
+  // 5. Corrected synthesis problem: true minimum of g, single sequence definition, function letter of the exercise
+  const tex = (code: string, model: "A" | "B") =>
+    dg.generateOfflineSourceCode({
+      track: CURRICULUM_DB[code], sem: "S1", dsKey: "DS1", school: "S", prof: "P", year: "Y", academy: "A", direction: "D",
+      headerStyle: "OFFICIAL_AREF", includeStudentBox: true, includeGradeBox: true, examModel: model, shuffleQuestions: false,
+      shuffleExercises: false, docLang: "AR", bilingualLayout: "SIDE_BY_SIDE", exportFormat: "LATEX",
+      activeModule: "DS_142_08", n1: 40, n2: 40, n3: 20, fillBlanks: false, includeTICE: false, selectedLessonIdx: 0, diagDuration: "1h",
+    } as any);
+  const a = tex("2BAC_PC", "A");
+  const b = tex("2BAC_PC", "B");
+  assert(
+    a.includes("g(1) = 3") && b.includes("9/2 - (3/2)ln(3/2)") && !/f\^\{-1\}\(u_n\)\$? أو/.test(a) && !a.includes("أو نعتبر المتتالية") &&
+      a.includes("$g(x) = m$"),
+    "Synthesis problem: minimum of g is g(√(k/2)) = 3k/2 − (k/2)ln(k/2), one sequence definition, discussion uses the exercise's own function g"
+  );
+} catch (e: any) {
+  assert(false, `Section 53 LaTeX export safety test crashed: ${e.message}`);
+}
+
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");

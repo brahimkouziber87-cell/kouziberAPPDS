@@ -1338,6 +1338,8 @@ ${itemsTex}
 \\usepackage{tikz, pgfplots}
 \\pgfplotsset{compat=1.18}
 \\usepackage{polyglossia}
+% توافق bidi مع array في توزيعات TeX Live الحديثة (يمنع خطأ \\UseMathForPositioningText داخل الجداول)
+\\providecommand\\UseMathForPositioningText{}
 ${
   isFr
     ? "\\setdefaultlanguage{french}\n\\setotherlanguage{arabic}"

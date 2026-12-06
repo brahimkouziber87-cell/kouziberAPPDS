@@ -2555,6 +2555,10 @@ export function getVariantQuestions(
       lesson.capacitiesFr[0] ||
       lesson.lessonFr;
     const nextNum = questionsAr.length + 1;
+    // اسم الدالة المدروسة فعلاً في التمرين (g أو h...) حتى لا يُسأل عن f في تمرين حول g
+    const existingText = `${questionsAr.join(" ")} ${questionsFr.join(" ")}`;
+    const fnLetter = (existingText.match(/(?<![A-Za-z'])([fghk])\s*\(\s*x\s*\)\s*=/) || ["", "f"])[1];
+    const inverseAlreadyAsked = /عكسية|réciproque|bijection/i.test(existingText);
     if (subCat === "هندسة فضائية" && /vectoriel|sphère|analytique|équation cartésienne/.test(capsFrLower)) {
       questionsAr.push(
         `${nextNum}. استثمار هندسي فضائي (المستوى N2): حدد إحداثيات النقطة M' مماثلة النقطة المدروسة بالنسبة للمستوى، ثم أحسب حجم رباعي الأوجه.`,
@@ -2613,19 +2617,23 @@ export function getVariantQuestions(
       /réciproque|bijection|suite/.test(capsFrLower)
     ) {
       questionsAr.push(
-        `${nextNum}. تأويل مبياني (المستوى N2): بين أن الدالة تقبل دالة عكسية f⁻¹ على مجال يطلب تحديده، ثم أنشئ منحناها (C_{f⁻¹}) في نفس المعلم المتعامد الممنظم.`,
-        `${nextNum + 1}. سؤال التوليف والمبادرة (المستوى N3): باعتبار المتتالية المعرفة بـ u_{n+1} = f(u_n)، أدرس رتابتها وتقاربها.`
+        inverseAlreadyAsked
+          ? `${nextNum}. تأويل مبياني (المستوى N2): أنشئ في نفس المعلم المتعامد الممنظم المنحنيين (C_${fnLetter}) و (C_{${fnLetter}⁻¹}) مع تعليل التماثل بالنسبة للمستقيم ذي المعادلة y = x.`
+          : `${nextNum}. تأويل مبياني (المستوى N2): بين أن الدالة ${fnLetter} تقبل دالة عكسية ${fnLetter}⁻¹ على مجال يطلب تحديده، ثم أنشئ منحناها (C_{${fnLetter}⁻¹}) في نفس المعلم المتعامد الممنظم.`,
+        `${nextNum + 1}. سؤال التوليف والمبادرة (المستوى N3): نعتبر المتتالية (u_n) المعرفة بحدها الأول u_0 من مجال تعريف ${fnLetter} وبالعلاقة u_{n+1} = ${fnLetter}(u_n). أدرس رتابة (u_n) وتقاربها.`
       );
       questionsFr.push(
-        `${nextNum}. Bijection & Courbe réciproque (Niveau N2) : Montrer que f réalise une bijection sur un intervalle J à préciser et construire (C_{f⁻¹}) dans le même repère.`,
-        `${nextNum + 1}. Problème de synthèse (Niveau N3) : Étudier la monotonie et la convergence de la suite récurrente définie par u_{n+1} = f(u_n).`
+        inverseAlreadyAsked
+          ? `${nextNum}. Courbe réciproque (Niveau N2) : Construire dans le même repère orthonormé (C_${fnLetter}) et (C_{${fnLetter}⁻¹}) en justifiant la symétrie par rapport à la droite y = x.`
+          : `${nextNum}. Bijection & Courbe réciproque (Niveau N2) : Montrer que ${fnLetter} réalise une bijection sur un intervalle J à préciser et construire (C_{${fnLetter}⁻¹}) dans le même repère.`,
+        `${nextNum + 1}. Problème de synthèse (Niveau N3) : Soit (u_n) la suite définie par u_0 appartenant au domaine de ${fnLetter} et u_{n+1} = ${fnLetter}(u_n). Étudier la monotonie et la convergence de (u_n).`
       );
     } else {
       questionsAr.push(
-        `سؤال التوليف والمناقشة المبيانية (المستوى N3): ناقش مبيانياً حسب قيم الوسيط الحقيقي $m$ عدد حلول المعادلة $f(x) = m$ في مجموعة التعريف.`
+        `سؤال التوليف والمناقشة المبيانية (المستوى N3): ناقش مبيانياً حسب قيم الوسيط الحقيقي $m$ عدد حلول المعادلة $${fnLetter}(x) = m$ في مجموعة التعريف.`
       );
       questionsFr.push(
-        `Synthèse & Discussion graphique (Niveau N3) : Discuter graphiquement suivant les valeurs du paramètre réel $m$ le nombre de solutions de l'équation $f(x) = m$.`
+        `Synthèse & Discussion graphique (Niveau N3) : Discuter graphiquement suivant les valeurs du paramètre réel $m$ le nombre de solutions de l'équation $${fnLetter}(x) = m$.`
       );
     }
   }
@@ -3599,6 +3607,10 @@ export function generateMoroccanSynthesisProblem(
 ): MoroccanSynthesisProblem {
   const isModelA = model === "A";
   const k = model === "A" ? "2" : model === "B" ? "3" : model === "C" ? "4" : "5";
+  // القيمة الدنيا للدالة g(x) = x² + k - k·ln(x): تُبلغ في x_0 = √(k/2) وتساوي 3k/2 - (k/2)·ln(k/2)
+  const gMinPoint = k === "2" ? "g(1)" : `g(√(${k}/2))`;
+  const gMinValue = ({ "2": "3", "3": "9/2 - (3/2)ln(3/2)", "4": "6 - 2ln(2)", "5": "15/2 - (5/2)ln(5/2)" } as Record<string, string>)[k];
+  const gMinApprox = (1.5 * Number(k) - (Number(k) / 2) * Math.log(Number(k) / 2)).toFixed(2);
 
   if (cycle === "TC" || cycle === "1BAC") {
     return {
@@ -3684,7 +3696,7 @@ export function generateMoroccanSynthesisProblem(
         questionsAr: [
           `نعتبر الدالة العددية g المعرفة على المجال ]0, +∞[ بما يلي: g(x) = x² + ${k} - ${k}ln(x).`,
           `1. أ) أحسب المشتقة g'(x) لكل x من ]0, +∞[، ثم أدرس إشارتها وضع جدول تغيرات الدالة g (حساب النهايات غير مطلوب). [1.0 ن · N1]`,
-          `1. ب) أحسب القيمة الحدية الدنيا g(√(${k}/2)) أو تحقق أن g(1) = ${Number(k) + 1} > 0، ثم استنتج أنه لكل x من ]0, +∞[ لدينا: g(x) > 0. [1.0 ن · N2]`,
+          `1. ب) استنتج أن القيمة الدنيا للدالة g على ]0, +∞[ هي ${gMinPoint} = ${gMinValue}، ثم بين أنه لكل x من ]0, +∞[ لدينا: g(x) > 0. [1.0 ن · N2]`,
         ],
         questionsFr: [
           `Soit g la fonction numérique définie sur ]0, +∞[ par : g(x) = x² + ${k} - ${k}ln(x).`,
@@ -3693,11 +3705,11 @@ export function generateMoroccanSynthesisProblem(
         ],
         correctionAr: [
           `1. أ) الدالة g قابلة للاشتقاق على ]0, +∞[ ولدينا g'(x) = 2x - ${k}/x = (2x² - ${k})/x. تنعدم في x_0 = √(${k}/2).`,
-          `1. ب) القيمة الدنيا موجبة قطعا لأن ${k} - (${k}/2)ln(${k}/2) > 0، ومنه لكل x > 0 لدينا g(x) > 0.`,
+          `1. ب) g تناقصية على ]0, x_0] وتزايدية على [x_0, +∞[، فقيمتها الدنيا ${gMinPoint} = ${gMinValue} ≈ ${gMinApprox} > 0، ومنه لكل x > 0 لدينا g(x) > 0.`,
         ],
         correctionFr: [
           `1. a) g est dérivable sur ]0, +∞[ et g'(x) = (2x² - ${k})/x, qui s'annule et change de signe en x_0 = √(${k}/2).`,
-          `1. b) Le minimum absolu de g sur ]0, +∞[ est strictement positif, donc (∀x > 0), g(x) > 0.`,
+          `1. b) g est décroissante sur ]0, x_0] et croissante sur [x_0, +∞[ : son minimum vaut ${gMinPoint} = ${gMinValue} ≈ ${gMinApprox} > 0, donc (∀x > 0), g(x) > 0.`,
         ],
       },
       {
@@ -3740,13 +3752,13 @@ export function generateMoroccanSynthesisProblem(
         partTitleFr: "Partie III : Étude d'une suite numérique récurrente (u_n) associée à la fonction f (2.5 pts)",
         partPoints: "2.5",
         questionsAr: [
-          `نعتبر المتتالية العددية (u_n) المعرفة بحدها الأول u_0 = ${isModelA ? "e" : "2"} وبالعلاقة الترجعية: u_{n+1} = f⁻¹(u_n) أو نعتبر المتتالية المعرفة بـ u_0 = 1 و u_{n+1} = √(u_n + ${k}) لكل n من N.`,
+          `نعتبر المتتالية العددية (u_n) المعرفة بحدها الأول u_0 = ${isModelA ? "e" : "2"} وبالعلاقة الترجعية: u_{n+1} = f⁻¹(u_n) لكل n من N.`,
           `1. أ) بين أن الدالة f تقبل دالة عكسية f⁻¹ معرفة على المجال J = R نحو ]0, +∞[، وأحسب (f⁻¹)'(1). [0.75 ن · N2]`,
           `1. ب) بالنسبة للمتتالية الترجعية المرتبطة، بين بالترجع أن 1 ≤ u_n ≤ e لكل n من N، ثم أدرس رتابة المتتالية (u_n). [1.0 ن · N3]`,
           `1. ج) استنتج أن المتتالية (u_n) متقاربة وحدد نهايتها المضبوطة L. [0.75 ن · N3]`,
         ],
         questionsFr: [
-          `On s'intéresse à la bijection réciproque f⁻¹ et à la suite récurrente (u_n) associée.`,
+          `On considère la suite (u_n) définie par u_0 = ${isModelA ? "e" : "2"} et, pour tout n ∈ ℕ, u_{n+1} = f⁻¹(u_n).`,
           `1. a) Montrer que f réalise une bijection de ]0, +∞[ sur J = ℝ et calculer le nombre dérivé (f⁻¹)'(1). [0.75 pt · N2]`,
           `1. b) Montrer par récurrence que pour tout n ∈ ℕ : 1 ≤ u_n ≤ e, puis étudier la monotonie de la suite (u_n). [1.0 pt · N3]`,
           `1. c) En déduire que la suite (u_n) est convergente et déterminer la valeur exacte de sa limite L. [0.75 pt · N3]`,
