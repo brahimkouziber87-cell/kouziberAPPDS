@@ -9,6 +9,7 @@ import {
   EducationSystem,
   ExamModel,
   ExportFormat,
+  normalizeExportFormat,
   HeaderStyle,
   LessonHeaderIconId,
   ModuleType,
@@ -154,6 +155,8 @@ export function loadInitialPrefs(): SavedPreferences {
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw);
     const merged: SavedPreferences = { ...DEFAULT_PREFS, ...parsed };
+    // أُزيلت صيغة Typst: التفضيلات القديمة تنتقل إلى LaTeX
+    merged.exportFormat = normalizeExportFormat(merged.exportFormat);
     // بالنسبة للجذوع المشتركة والأولى بكالوريا، تعتمد المذكرة 142-08 بنية التمارين المستقلة بأوزانها الرسمية (100% = 20/20 ن)
     if (
       merged.selectedTrackCode &&

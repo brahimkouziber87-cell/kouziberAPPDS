@@ -102,7 +102,7 @@ const MODULES: Array<{ module: ModuleType; extra?: Partial<GeneratorParams>; lab
   { module: "REPARTITION_CERTIF", label: "REPART" },
 ];
 const LANGS: DocLanguage[] = ["AR", "FR", "BILINGUAL"];
-const FORMATS: ExportFormat[] = ["LATEX", "TYPST"];
+const FORMATS: ExportFormat[] = ["LATEX"];
 
 const t0 = Date.now();
 for (const [code, track] of Object.entries(CURRICULUM_DB)) {

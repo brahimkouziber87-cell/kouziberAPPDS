@@ -1,6 +1,6 @@
 /**
  * تصدير ملفات LaTeX لكل المستويات ولكل أنواع الوثائق (للتجميع الفعلي بـ xelatex).
- * التشغيل: npx tsx scripts/export_all_latex.ts <outDir> [AR,FR,BILINGUAL] [LATEX|TYPST]
+ * التشغيل: npx tsx scripts/export_all_latex.ts <outDir> [AR,FR,BILINGUAL]
  */
 import { mkdirSync, writeFileSync } from "fs";
 import { CURRICULUM_DB, type ModuleType } from "../src/data/curriculum";
@@ -8,7 +8,7 @@ import { generateOfflineSourceCode } from "../src/utils/docGenerator";
 
 const outDir = process.argv[2];
 const langs = (process.argv[3] || "AR,FR,BILINGUAL").split(",");
-const fmt = process.argv[4] || "LATEX";
+
 mkdirSync(outDir, { recursive: true });
 const mods: Array<[ModuleType, any, string]> = [
   ["DS_142_08", { examModel: "BOTH" }, "DS"],
@@ -28,12 +28,12 @@ for (const [code, t] of Object.entries(CURRICULUM_DB)) {
       const src = generateOfflineSourceCode({
         track: t, sem, dsKey, school: "Lycée Test", prof: "Prof", year: "2026/2027", academy: "AREF", direction: "DP",
         headerStyle: "OFFICIAL_AREF", includeStudentBox: true, includeGradeBox: true, examModel: "A", shuffleQuestions: false,
-        shuffleExercises: false, docLang: lang as any, bilingualLayout: "SIDE_BY_SIDE", exportFormat: fmt as any, activeModule: m,
+        shuffleExercises: false, docLang: lang as any, bilingualLayout: "SIDE_BY_SIDE", exportFormat: "LATEX", activeModule: m,
         n1: 40, n2: 40, n3: 20, fillBlanks: false, includeTICE: false, selectedLessonIdx: 0, diagDuration: "1h",
         system: t.system === "MISSION_FRANCAISE" ? "MISSION_FRANCAISE" : "MAROC_NATIONAL",
         includeDetailedSolutions: true, showQuestionBareme: true, variationSeed: 1, ...x,
       } as any);
-      writeFileSync(`${outDir}/${code}__${label}__${lang}.${fmt === "TYPST" ? "typ" : "tex"}`, src);
+      writeFileSync(`${outDir}/${code}__${label}__${lang}.tex`, src);
       n++;
     }
   }

@@ -60,7 +60,7 @@ export async function generateDocumentWithClientGemini(params: {
   trackLabelFr: string;
   durationAr: string;
   durationFr: string;
-  exportFormat: "LATEX" | "TYPST";
+  exportFormat: "LATEX";
   examModel: string;
   activeModule: string;
   semester: string;

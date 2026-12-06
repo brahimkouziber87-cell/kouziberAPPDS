@@ -508,7 +508,7 @@ export const ImportedExamSimulatorPanel: React.FC<
                   ارفع ملف الفرض المحروس المستورد لتحليله ومحاكاته تلقائياً
                 </div>
                 <p className="text-[11px] text-slate-600 max-w-md">
-                  يدعم ملفات <strong>PDF</strong>، صور الفروض الممسوحة ضوئياً (<strong>PNG, JPG, WebP</strong>)، أو ملفات الكود والنصوص (<strong>.tex, .typ, .txt, .json</strong>)
+                  يدعم ملفات <strong>PDF</strong>، صور الفروض الممسوحة ضوئياً (<strong>PNG, JPG, WebP</strong>)، أو ملفات الكود والنصوص (<strong>.tex, .txt, .json</strong>)
                 </p>
               </div>
 
@@ -518,7 +518,7 @@ export const ImportedExamSimulatorPanel: React.FC<
                   <span>اختيار ملف الفرض من الجهاز</span>
                   <input
                     type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.tex,.typ,.txt,.md,.json"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.tex,.txt,.md,.json"
                     onChange={handleFileUpload}
                     className="hidden"
                   />

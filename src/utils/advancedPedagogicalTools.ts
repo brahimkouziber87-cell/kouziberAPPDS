@@ -443,46 +443,6 @@ export function generate2DSpecMatrixLatex(matrix: SpecMatrix2DSummary, lang: "FR
   return lines.join("\n");
 }
 
-export function generate2DSpecMatrixTypst(
-  matrix: SpecMatrix2DSummary,
-  isFr: boolean = false
-): string {
-  const formatCellTypst = (cell: SpecMatrixCell) => {
-    if (cell.questionsCount === 0) return "—";
-    const qPrefix = isFr ? "Q" : "س";
-    const qTags =
-      cell.questionIndices.length > 0
-        ? ` (${qPrefix}${cell.questionIndices.join(`، ${qPrefix}`)})`
-        : "";
-    return `${cell.questionsCount}${isFr ? "Q" : " أسئلة"}${qTags} · ${cell.points.toFixed(2)}`;
-  };
-
-  const t = matrix.totals;
-  const rowsTypst = matrix.rows
-    .map((r) => {
-      const title = isFr
-        ? `*Ex. ${r.lessonIndex} :* ${r.lessonTitleFr}`
-        : `*تمرين ${r.lessonIndex} :* ${r.lessonTitleAr}`;
-      return `  [${title}], [${formatCellTypst(r.n1)}], [${formatCellTypst(r.n2)}], [${formatCellTypst(r.n3)}], [${r.weightPercent}%], [*${r.totalPoints.toFixed(2)} / 20*],`;
-    })
-    .join("\n");
-
-  return `
-=== ${
-    isFr
-      ? `Tableau de Spécification Bidimensionnel 2D (Chapitres × N1/N2/N3 — Conformité : ${matrix.conformityScore}%)`
-      : `مصفوفة التخصيص ثنائية الأبعاد 2D (الدروس × المستويات المهارية N1/N2/N3 — المطابقة: ${matrix.conformityScore}%)`
-  }
-#table(
-  columns: (2.6fr, 1.5fr, 1.5fr, 1.5fr, 0.8fr, 1fr),
-  inset: 6pt,
-  align: horizon,
-  [*${isFr ? "Chapitre / Composante" : "المكون / الدرس"}*], [*N1 (${matrix.targetRatios.n1}%)*], [*N2 (${matrix.targetRatios.n2}%)*], [*N3 (${matrix.targetRatios.n3}%)*], [*${isFr ? "Poids" : "الوزن"}*], [*${isFr ? "Total" : "المجموع"}*],
-${rowsTypst}
-  [*${isFr ? `Total (${t.grandTotalQuestions}Q)` : `المجموع العام (${t.grandTotalQuestions} س)`}*], [*${t.n1Questions}Q · ${t.n1Points.toFixed(2)} (${t.n1Percent}%)*], [*${t.n2Questions}Q · ${t.n2Points.toFixed(2)} (${t.n2Percent}%)*], [*${t.n3Questions}Q · ${t.n3Points.toFixed(2)} (${t.n3Percent}%)*], [*100%*], [*${t.grandTotalPoints.toFixed(2)} / 20*]
-)`;
-}
-
 // ============================================================================
 // 2. محرك رسم منحنيات الدوال وجدول التغيرات الآلي بـ TikZ / PGFPlots (tkz-tab & C_f)
 // ============================================================================

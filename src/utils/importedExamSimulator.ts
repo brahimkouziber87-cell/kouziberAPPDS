@@ -2187,7 +2187,7 @@ export function detectExerciseCategory(text: string): {
 
 /**
  * محلل ذكي فوري (Client-Side Smart Parser) لنصوص الفروض المحروسة المستوردة
- * يدعم النصوص العربية والفرنسية وملفات LaTeX (.tex) و Typst (.typ) و Markdown
+ * يدعم النصوص العربية والفرنسية وملفات LaTeX (.tex) و Markdown
  */
 export function parseImportedExamText(
   rawText: string,

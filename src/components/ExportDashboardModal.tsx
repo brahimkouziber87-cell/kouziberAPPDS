@@ -59,13 +59,11 @@ interface ExportDashboardModalProps {
   includeAnswerWorkspace: boolean;
   includeDetailedSolutions: boolean;
   latexCode: string;
-  typstCode: string;
   exportHistory: ExportHistoryEntry[];
   onUpdateExportHistory: (next: ExportHistoryEntry[]) => void;
   onTriggerPrintPdf: () => void;
   onTriggerExportOverleafZip: () => Promise<void> | void;
   onTriggerDownloadLatex: () => void;
-  onTriggerDownloadTypst: () => void;
   onTriggerDownloadHtml: () => void;
   onTriggerDownloadEvalExcel: () => void;
   onOpenExportCenter?: () => void;
@@ -83,13 +81,11 @@ export const ExportDashboardModal: React.FC<ExportDashboardModalProps> = ({
   includeAnswerWorkspace,
   includeDetailedSolutions,
   latexCode,
-  typstCode,
   exportHistory,
   onUpdateExportHistory,
   onTriggerPrintPdf,
   onTriggerExportOverleafZip,
   onTriggerDownloadLatex,
-  onTriggerDownloadTypst,
   onTriggerDownloadHtml,
   onTriggerDownloadEvalExcel,
   onOpenExportCenter,
@@ -390,12 +386,8 @@ export const ExportDashboardModal: React.FC<ExportDashboardModalProps> = ({
       case "OVERLEAF_ZIP":
         handleGenerateNewOverleafBundle();
         break;
-      case "LATEX_TYPST":
-        if (item.fileName.endsWith(".typ")) {
-          onTriggerDownloadTypst();
-        } else {
-          onTriggerDownloadLatex();
-        }
+      case "LATEX":
+        onTriggerDownloadLatex();
         break;
       case "EXCEL_CSV":
         onTriggerDownloadEvalExcel();
@@ -1121,7 +1113,7 @@ export const ExportDashboardModal: React.FC<ExportDashboardModalProps> = ({
               >
                 {(
                   previewEntry.cachedContent ||
-                  (previewEntry.fileName.endsWith(".typ") ? typstCode : latexCode)
+                  latexCode
                 ).slice(0, 2600)}
               </pre>
             </div>
@@ -1158,7 +1150,7 @@ export const ExportDashboardModal: React.FC<ExportDashboardModalProps> = ({
                       { id: "ALL", label: "الكل" },
                       { id: "PDF", label: "PDF" },
                       { id: "OVERLEAF_ZIP", label: "Overleaf ZIP" },
-                      { id: "LATEX_TYPST", label: "LaTeX / Typst" },
+                      { id: "LATEX", label: "LaTeX" },
                       { id: "EXCEL_CSV", label: "Excel / مسار" },
                     ] as const
                   ).map((tab) => (

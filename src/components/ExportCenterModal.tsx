@@ -33,9 +33,9 @@ export interface ExportCenterModalProps {
   isOpen: boolean;
   onClose: () => void;
   onPrintPreview: (solutionsOnly?: boolean) => void;
-  onDownloadFile: (overrideFmt?: "PDF" | "LATEX" | "TYPST") => void;
-  exportFormat: "PDF" | "LATEX" | "TYPST";
-  setExportFormat: (fmt: "PDF" | "LATEX" | "TYPST") => void;
+  onDownloadFile: (overrideFmt?: "PDF" | "LATEX") => void;
+  exportFormat: "PDF" | "LATEX";
+  setExportFormat: (fmt: "PDF" | "LATEX") => void;
   pageOrientation: "PORTRAIT" | "LANDSCAPE";
   setPageOrientation: (o: "PORTRAIT" | "LANDSCAPE") => void;
   documentFileTag: string;
@@ -62,7 +62,7 @@ export interface ExportCenterModalProps {
   onOpenLmsExport?: () => void;
   onFileExported?: (
     fileName: string,
-    category: "PDF" | "OVERLEAF_ZIP" | "LATEX_TYPST" | "EXCEL_CSV" | "HTML_JSON",
+    category: "PDF" | "OVERLEAF_ZIP" | "LATEX" | "EXCEL_CSV" | "HTML_JSON",
     formatLabel: string,
     fileSizeKb: number
   ) => void;
@@ -1115,49 +1115,7 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
             </div>
           </div>
 
-          {/* 4. تصدير كود Typst الحديث (.typ) */}
-          <div
-            onClick={() => {
-              if (generatingStatus.active) return;
-              setExportFormat("TYPST");
-              onDownloadFile("TYPST");
-              onClose();
-            }}
-            className={`p-4 rounded-2xl border border-slate-300 bg-white transition shadow-2xs flex items-center justify-between gap-4 group ${
-              generatingStatus.active
-                ? "opacity-60 cursor-not-allowed"
-                : "hover:border-teal-400 hover:bg-teal-50/30 cursor-pointer"
-            }`}
-          >
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-teal-800 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <h4 className="font-black text-sm text-slate-950">
-                    تصدير كود Typst الحديث السريع (.typ)
-                  </h4>
-                  <span className="text-[10px] font-mono text-teal-800 bg-teal-100 font-bold px-2 py-0.5 rounded">
-                    Typst 0.12+
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600">
-                  صيغة التصفيف الحديثة السريعة التي تجمع سرعة التنفيذ مع جمالية المعادلات الرياضية.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={generatingStatus.active}
-              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-teal-100 text-teal-950 font-black text-xs shrink-0 transition disabled:opacity-50"
-            >
-              تحميل .typ
-            </button>
-          </div>
-
-          {/* 5. تصدير ملف HTML مستقل أوفلاين (.html) */}
+          {/* 4. تصدير ملف HTML مستقل أوفلاين (.html) */}
           <div
             onClick={() => !generatingStatus.active && handleExportHTML()}
             className={`p-4 rounded-2xl border border-slate-300 bg-white transition shadow-2xs flex items-center justify-between gap-4 group ${
@@ -1194,7 +1152,7 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
             </button>
           </div>
 
-          {/* 6. تصدير واستيراد إعدادات الفرض المحروس بصيغة JSON (.json) */}
+          {/* 5. تصدير واستيراد إعدادات الفرض المحروس بصيغة JSON (.json) */}
           {onOpenJsonConfigModal && (
             <div
               onClick={() => {

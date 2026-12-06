@@ -535,7 +535,6 @@ export interface SmartPageBreakOptimizationPlan {
   pagesSummary: OptimizedPageSummary[];
   cssRules: string;
   latexPreambleSnippet: string;
-  typstPreambleSnippet: string;
 }
 
 export interface PageBreakLessonInput {
@@ -801,7 +800,6 @@ export function computeOptimizedPageBreakPlan(
     pagesSummary,
     cssRules: generateSmartPageBreakCssRules(config),
     latexPreambleSnippet: generateSmartPageBreakLatexCommands(config),
-    typstPreambleSnippet: generateSmartPageBreakTypstCommands(config),
   };
 }
 
@@ -969,32 +967,6 @@ export function generateSmartPageBreakLatexCommands(config: SmartPageBreakConfig
     lines.push(
       `\\renewcommand{\\arraystretch}{1.25} % حماية تباعد أسطر الجداول وجداول التغيرات`
     );
-  }
-  return lines.join("\n");
-}
-
-/**
- * توليد قواعد Typst المكافئة لمنع انقسام المعادلات والجداول وضبط الهوامش والتباعد العمودي
- */
-export function generateSmartPageBreakTypstCommands(config: SmartPageBreakConfig): string {
-  if (!config.enabled) return "";
-  const paper = config.paperFormat === "LETTER" ? "us-letter" : "a4";
-  const topMm = config.marginTopMm ?? 14;
-  const bottomMm = config.marginBottomMm ?? 14;
-  const leftMm = config.marginLeftMm ?? 15;
-  const rightMm = config.marginRightMm ?? 15;
-  const paragraphGapMm = config.paragraphGapMm ?? 2.5;
-
-  const lines: string[] = [
-    `// --- Smart Page-Break, Custom Margins & Vertical Density Rules (${config.paperFormat}) ---`,
-    `#set page(paper: "${paper}", margin: (top: ${topMm}mm, bottom: ${bottomMm}mm, left: ${leftMm}mm, right: ${rightMm}mm))`,
-    `#set par(spacing: ${paragraphGapMm}mm)`,
-  ];
-  if (config.lockDisplayEquations) {
-    lines.push(`#show math.equation.where(block: true): set block(breakable: false)`);
-  }
-  if (config.lockTableRowsAndSignTables) {
-    lines.push(`#show figure: set block(breakable: false)`);
   }
   return lines.join("\n");
 }

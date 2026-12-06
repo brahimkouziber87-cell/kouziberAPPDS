@@ -632,7 +632,6 @@ export interface FullAnswerWorkspaceSpec {
   recommendedLines: number;
   heightPx: number;
   heightCmLatex: string;
-  heightCmTypst: string;
   taskBadgeAr: string;
   taskBadgeFr: string;
   methodStepsAr: string[];
@@ -809,17 +808,15 @@ export function analyzeFullAnswerWorkspaceRequirement(params: {
   // كل سطر كراسة يعادل 26px + المساحة المخصصة للهياكل المدمجة (معلم أو جدول تغيرات)
   const heightPx = Math.max(136, recommendedLines * 26 + extraScaffoldPx);
 
-  // تحويل الارتفاع إلى سنتيمترات دقيقة لملفات LaTeX و Typst لضمان تطابق الورقة المطبوعة
+  // تحويل الارتفاع إلى سنتيمترات دقيقة لملفات LaTeX لضمان تطابق الورقة المطبوعة
   const cmVal = Math.max(3.2, Math.min(11.5, Number((heightPx / 36).toFixed(1))));
   const heightCmLatex = `${cmVal}cm`;
-  const heightCmTypst = `${cmVal}cm`;
 
   return {
     taskType,
     recommendedLines,
     heightPx,
     heightCmLatex,
-    heightCmTypst,
     taskBadgeAr,
     taskBadgeFr,
     methodStepsAr,

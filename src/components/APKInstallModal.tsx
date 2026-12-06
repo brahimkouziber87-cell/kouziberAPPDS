@@ -248,7 +248,7 @@ export const APKInstallModal: React.FC<APKInstallModalProps> = ({ isOpen, onClos
               <p className="text-xs text-slate-600 leading-relaxed">
                 يعمل التطبيق على سطح المكتب بنافذة مستقلة كاملة (بدون شريط عنوان المتصفح بفضل ميزة{" "}
                 <code className="bg-white px-1 rounded border border-slate-200">window-controls-overlay</code>)
-                مع أيقونة مباشرة على سطح المكتب وشريط المهام (Taskbar)، ويعمل 100% بدون إنترنت لتوليد الفروض وتصدير PDF و LaTeX و Typst.
+                مع أيقونة مباشرة على سطح المكتب وشريط المهام (Taskbar)، ويعمل 100% بدون إنترنت لتوليد الفروض وتصدير PDF و LaTeX.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                 <div className="bg-white p-2.5 rounded-xl border border-slate-200">

@@ -25,7 +25,7 @@ export interface LmsExportModalProps {
   onNotify?: (type: "success" | "error" | "info", msg: string) => void;
   onFileExported?: (
     fileName: string,
-    category: "PDF" | "OVERLEAF_ZIP" | "LATEX_TYPST" | "EXCEL_CSV" | "HTML_JSON",
+    category: "PDF" | "OVERLEAF_ZIP" | "LATEX" | "EXCEL_CSV" | "HTML_JSON",
     formatLabel: string,
     fileSizeKb: number
   ) => void;

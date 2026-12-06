@@ -3,7 +3,7 @@ import { ExamModel, ModuleType, SemesterType, TrackData } from "../data/curricul
 export type ExportFileCategory =
   | "PDF"
   | "OVERLEAF_ZIP"
-  | "LATEX_TYPST"
+  | "LATEX"
   | "EXCEL_CSV"
   | "HTML_JSON";
 
@@ -108,7 +108,7 @@ export function getInitialSeededExportHistory(
       id: "exp_latex_source",
       fileName: `${trackCode}_DS_142_08_${sem}_main.tex`,
       formatLabel: "LaTeX (.tex)",
-      category: "LATEX_TYPST",
+      category: "LATEX",
       trackCode,
       trackLabelAr,
       semester: sem,
@@ -152,7 +152,15 @@ export function loadExportHistory(
     }
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      // سجلات قديمة: كانت فئة LaTeX تسمى LATEX_TYPST، وملفات .typ لم تعد مدعومة
+      return parsed
+        .filter((e: ExportHistoryEntry) => !String(e?.fileName || "").endsWith(".typ"))
+        .map(
+          (e: Omit<ExportHistoryEntry, "category"> & { category: string }): ExportHistoryEntry => ({
+            ...e,
+            category: (e.category === "LATEX_TYPST" ? "LATEX" : e.category) as ExportFileCategory,
+          })
+        );
     }
     const seeded = getInitialSeededExportHistory(track, sem);
     localStorage.setItem(EXPORT_HISTORY_STORAGE_KEY, JSON.stringify(seeded));

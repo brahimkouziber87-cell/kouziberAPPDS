@@ -20,7 +20,6 @@ export interface PythonAlgorithmPreset {
   expectedOutputAr: string;
   expectedOutputFr: string;
   latexCode: string;
-  typstCode: string;
 }
 
 export const PYTHON_ALGORITHMS_BANK: PythonAlgorithmPreset[] = [
@@ -81,16 +80,6 @@ def seuil_suite(epsilon: float) -> int:
     return n
 \\end{lstlisting}
 \\end{tcolorbox}`,
-    typstCode: `#block(
-  fill: rgb("f8fafc"),
-  inset: 10pt,
-  radius: 6pt,
-  stroke: rgb("2563eb"),
-  [
-    *Algorithme Python : Recherche de seuil*
-    #raw(lang: "python", "def seuil_suite(epsilon):\\n    n = 0\\n    u = 5.0\\n    while abs(u - 2.0) >= epsilon:\\n        u = 0.8 * u + 0.4\\n        n += 1\\n    return n")
-  ]
-)`,
   },
   {
     id: "dichotomie_racine",
@@ -157,16 +146,6 @@ def dichotomie(a, b, epsilon):
     return a, b, nb
 \\end{lstlisting}
 \\end{tcolorbox}`,
-    typstCode: `#block(
-  fill: rgb("f8fafc"),
-  inset: 10pt,
-  radius: 6pt,
-  stroke: rgb("059669"),
-  [
-    *Algorithme Python : Dichotomie*
-    #raw(lang: "python", "def dichotomie(a, b, eps):\\n    while (b - a) > eps:\\n        m = (a + b) / 2\\n        if f(a) * f(m) <= 0:\\n            b = m\\n        else:\\n            a = m\\n    return a, b")
-  ]
-)`,
   },
   {
     id: "monte_carlo_pi",
@@ -230,16 +209,6 @@ def estimation_pi(n):
     return 4.0 * (succes / n)
 \\end{lstlisting}
 \\end{tcolorbox}`,
-    typstCode: `#block(
-  fill: rgb("f8fafc"),
-  inset: 10pt,
-  radius: 6pt,
-  stroke: rgb("7c3aed"),
-  [
-    *Simulation de Monte-Carlo (Estimation de $pi$)*
-    #raw(lang: "python", "import random\\ndef estimation_pi(n):\\n    succes = sum(1 for _ in range(n) if random.random()**2 + random.random()**2 <= 1.0)\\n    return 4.0 * succes / n")
-  ]
-)`,
   },
   {
     id: "methode_rectangles_integrale",
@@ -302,16 +271,6 @@ def methode_rectangles(a, b, n):
     return gauche * h, droite * h
 \\end{lstlisting}
 \\end{tcolorbox}`,
-    typstCode: `#block(
-  fill: rgb("f8fafc"),
-  inset: 10pt,
-  radius: 6pt,
-  stroke: rgb("0891b2"),
-  [
-    *Calcul d'Intégrale (Méthode des Rectangles)*
-    #raw(lang: "python", "def methode_rectangles(a, b, n):\\n    h = (b - a) / n\\n    g = sum(f(a + k*h) for k in range(n)) * h\\n    d = sum(f(a + (k+1)*h) for k in range(n)) * h\\n    return g, d")
-  ]
-)`,
   },
   {
     id: "arithmetique_pgcd_euclide",
@@ -376,16 +335,6 @@ def euclide_etendu(a, b):
     return r0, u0, v0
 \\end{lstlisting}
 \\end{tcolorbox}`,
-    typstCode: `#block(
-  fill: rgb("f8fafc"),
-  inset: 10pt,
-  radius: 6pt,
-  stroke: rgb("d97706"),
-  [
-    *Algorithme d'Euclide Étendu (Arithmétique)*
-    #raw(lang: "python", "def euclide_etendu(a, b):\\n    r0, r1, u0, u1, v0, v1 = a, b, 1, 0, 0, 1\\n    while r1 != 0:\\n        q = r0 // r1\\n        r0, r1 = r1, r0 - q*r1\\n        u0, u1 = u1, u0 - q*u1\\n        v0, v1 = v1, v0 - q*v1\\n    return r0, u0, v0")
-  ]
-)`,
   },
 ];
 

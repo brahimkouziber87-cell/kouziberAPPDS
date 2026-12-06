@@ -3649,7 +3649,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
               <div className="bg-slate-900 text-slate-100 rounded-lg p-2 font-mono text-[9.5px] leading-relaxed">
                 <div className="text-amber-300 font-bold mb-0.5">
-                  LaTeX / Typst Sync:
+                  LaTeX Sync:
                 </div>
                 <div className="truncate">
                   \geometry&#123;top={(activeMarginModelSpec.topMm / 10).toFixed(1)}cm,

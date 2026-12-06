@@ -969,7 +969,7 @@ try {
     `Exercise Solution QR Engine generates valid solution URL and crisp vector SVG matrix`
   );
 
-  // 4. Offline LaTeX & Typst Code Export with Print Template & Exercise QR
+  // 4. Offline LaTeX Code Export with Print Template & Exercise QR
   const exportedLatex = generateOfflineSourceCode({
     track: pcTrack,
     sem: "S1",
@@ -1720,7 +1720,7 @@ try {
       latestList = recordExportHistoryEntry({
         fileName: `doc_${i}.tex`,
         formatLabel: "LaTeX",
-        category: "LATEX_TYPST",
+        category: "LATEX",
         trackCode: "2BAC_SM",
         trackLabelAr: "2BAC SM",
         semester: "S1",
@@ -2473,7 +2473,7 @@ try {
     `Phase 4 (Pro Series & Homework): built 3-Tier Differentiated Series (N1/N2/N3) and 4 Anti-Plagiarism Homework Groups (A/B/C/D) with 20/20 Inspector Rubric`
   );
 
-  // Phase 5: Global Sub-Question Propagation (LaTeX/Typst + Correction) & 5-in-1 Complete Unit Dossier
+  // Phase 5: Global Sub-Question Propagation (LaTeX + Correction) & 5-in-1 Complete Unit Dossier
   const alignedCorr = generateSubQuestionAlignedCorrection({
     lesson: complexLesson,
     exerciseIndex: 0,
@@ -2521,7 +2521,7 @@ try {
       unitDossier.components["5_supervisedExamSectionDS"].decomposedSubQuestionsCount >
         unitDossier.components["5_supervisedExamSectionDS"].mainQuestionsCount &&
       unitDossier.components["4_parameterizedHomeworkDM"].groupsCount === 4,
-    `Phase 5 (Sub-Question Propagation & 5-in-1 Unit Dossier): propagated (أ، ب، ج) to LaTeX/Typst & Correction breakdown and bundled 5-in-1 Unit Dossier (${unitDossier.dossierId})`
+    `Phase 5 (Sub-Question Propagation & 5-in-1 Unit Dossier): propagated (أ، ب، ج) to LaTeX & Correction breakdown and bundled 5-in-1 Unit Dossier (${unitDossier.dossierId})`
   );
 } catch (e: any) {
   assert(false, `Section 33 test crashed: ${e.message}`);
@@ -3781,21 +3781,13 @@ try {
   }
   assert(generic === 0 && repeated === 0 && sameAB === 0, `National DS trial: 0 generic questions, 0 repeated exercises per semester, 0 identical A/B papers (got ${generic}/${repeated}/${sameAB})`);
 
-  // e) KaTeX rendering of quotient ring (\mathbb{Z}/n\mathbb{Z}) & Typst conversion of subscripts/bars/mid/pmod
+  // e) KaTeX rendering of quotient ring (\mathbb{Z}/n\mathbb{Z})
   const { normalizeMathSyntax, renderSingleLatexFormula } = await import("./src/components/MathRenderer.tsx");
-  const { convertLatexMathSegmentToTypst } = await import("./src/utils/docGenerator.ts");
   const zModNorm = normalizeMathSyntax("(\\mathbb{Z}/7\\mathbb{Z}, +, \\times)");
   const zModHtml = renderSingleLatexFormula("(\\mathbb{Z}/7\\mathbb{Z}, +, \\times)", false);
-  const typConverted = convertLatexMathSegmentToTypst("\\bar{x} = \\frac{1}{N} \\sum_{i=1}^{n} n_i x_i^2 \\mid n\\theta \\equiv 0 \\pmod{2\\pi}");
   assert(
-    !zModNorm.includes("\\frac") &&
-      !zModHtml.includes("katex-error") &&
-      typConverted.includes("overline(x)") &&
-      typConverted.includes("sum_(i=1)^(n)") &&
-      typConverted.includes("(mod 2pi") &&
-      !typConverted.includes("(()()") &&
-      !/\\[a-zA-Z]+/.test(typConverted),
-    "KaTeX renders (\\mathbb{Z}/7\\mathbb{Z}, +, \\times) without \\frac corruption and Typst converts \\bar, _{...}, \\mid, and \\pmod cleanly"
+    !zModNorm.includes("\\frac") && !zModHtml.includes("katex-error"),
+    "KaTeX renders (\\mathbb{Z}/7\\mathbb{Z}, +, \\times) without \\frac corruption"
   );
 } catch (e: any) {
   assert(false, `Section 45 DS trial test crashed: ${e.message}`);

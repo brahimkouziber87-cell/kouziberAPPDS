@@ -83,6 +83,7 @@ import {
   EducationSystem,
   ExamModel,
   ExportFormat,
+  normalizeExportFormat,
   GEOGEBRA_PRESET_LIBRARY,
   generateMoroccanSynthesisProblem,
   GeoGebraResource,
@@ -1459,7 +1460,7 @@ function AppWorkspace() {
 
     setIsUploadingDrive(true);
     try {
-      const ext = exportFormat === "TYPST" ? "typ" : "tex";
+      const ext = "tex";
       const docTag =
         activeModule === "DM_SERIE"
           ? dmSubType === "DEVOIR_MAISON"
@@ -1706,7 +1707,7 @@ function AppWorkspace() {
       if (pedagogicalPreferences) {
         if (pedagogicalPreferences.docLang) setDocLang(pedagogicalPreferences.docLang as DocLanguage);
         if (pedagogicalPreferences.bilingualLayout) setBilingualLayout(pedagogicalPreferences.bilingualLayout as BilingualLayout);
-        if (pedagogicalPreferences.exportFormat) setExportFormat(pedagogicalPreferences.exportFormat as ExportFormat);
+        if (pedagogicalPreferences.exportFormat) setExportFormat(normalizeExportFormat(pedagogicalPreferences.exportFormat));
         if (pedagogicalPreferences.docFontFamily) setDocFontFamily(pedagogicalPreferences.docFontFamily as DocFontFamily);
         if (pedagogicalPreferences.docFontSize) setDocFontSize(pedagogicalPreferences.docFontSize as DocFontSize);
         if (pedagogicalPreferences.latexPackageTheme) setLatexPackageTheme(pedagogicalPreferences.latexPackageTheme as LatexPackageTheme);
@@ -4819,7 +4820,7 @@ function AppWorkspace() {
       const durationAr = currentTrack.durationAr || "ساعتان (2h)";
       const durationFr = currentTrack.durationFr || "2 heures";
       const latexSource =
-        exportFormat === "TYPST" || !generatedCode
+        !generatedCode || exportFormat !== "LATEX"
           ? buildSourceCodeForFormat("LATEX")
           : generatedCode;
       const zipBlob = await generateOverleafZipBundle({
@@ -5790,7 +5791,7 @@ function AppWorkspace() {
 
       setDocLang(blueprint.appearanceAndExport.docLang);
       setBilingualLayout(blueprint.appearanceAndExport.bilingualLayout);
-      setExportFormat(blueprint.appearanceAndExport.exportFormat);
+      setExportFormat(normalizeExportFormat(blueprint.appearanceAndExport.exportFormat));
       setPageOrientation(blueprint.appearanceAndExport.pageOrientation);
       setDocFontFamily(blueprint.appearanceAndExport.docFontFamily);
       setDocFontSize(blueprint.appearanceAndExport.docFontSize);
@@ -6548,7 +6549,7 @@ function AppWorkspace() {
   };
 
   const handleDownloadFile = (
-    overrideFmt?: "PDF" | "LATEX" | "TYPST" | React.MouseEvent
+    overrideFmt?: "PDF" | "LATEX" | React.MouseEvent
   ) => {
     const activeFmt =
       typeof overrideFmt === "string" ? overrideFmt : exportFormat;
@@ -6556,7 +6557,7 @@ function AppWorkspace() {
       handleExportPDF();
       return;
     }
-    const ext = activeFmt === "LATEX" ? "tex" : "typ";
+    const ext = "tex";
     const fName = `${getDocumentFileTag()}.${ext}`;
     const sourceToSave =
       activeFmt === exportFormat && generatedCode
@@ -6572,15 +6573,15 @@ function AppWorkspace() {
 
     const updatedHist = recordExportHistoryEntry({
       fileName: fName,
-      formatLabel: ext === "tex" ? "LaTeX (.tex)" : "Typst (.typ)",
-      category: "LATEX_TYPST",
+      formatLabel: "LaTeX (.tex)",
+      category: "LATEX",
       trackCode: currentTrack.code,
       trackLabelAr: currentTrack.labelAr,
       semester,
       moduleType: activeModule,
       modelCode: examModel,
       fileSizeKb: Number((blob.size / 1024).toFixed(1)) || 24.5,
-      dpiOrCompiler: ext === "tex" ? "UTF-8 · XeLaTeX" : "Typst 0.12",
+      dpiOrCompiler: "UTF-8 · XeLaTeX",
       includeAnswerWorkspace,
       includeDetailedSolutions,
       cachedContent: sourceToSave,
@@ -7403,7 +7404,7 @@ function AppWorkspace() {
         />
       )}
 
-      {/* مركز تصدير الوثائق والملفات متعدد الصيغ (PDF، LaTeX، Typst، HTML المستقل، JSON، وحزمة Overleaf ZIP) */}
+      {/* مركز تصدير الوثائق والملفات متعدد الصيغ (PDF، LaTeX، HTML المستقل، JSON، وحزمة Overleaf ZIP) */}
       {isExportCenterOpen && (
         <ExportCenterModal
           isOpen={isExportCenterOpen}
@@ -7429,7 +7430,7 @@ function AppWorkspace() {
           academy={academy}
           direction={direction}
           generatedLatexCode={
-            exportFormat === "TYPST" || !generatedCode
+            !generatedCode || exportFormat !== "LATEX"
               ? buildSourceCodeForFormat("LATEX")
               : generatedCode
           }
@@ -7464,9 +7465,7 @@ function AppWorkspace() {
               includeAnswerWorkspace,
               includeDetailedSolutions,
               cachedContent:
-                category === "OVERLEAF_ZIP" && exportFormat === "TYPST"
-                  ? buildSourceCodeForFormat("LATEX")
-                  : generatedCode,
+                generatedCode,
             });
             setExportHistory(updated);
           }}
@@ -7540,21 +7539,15 @@ function AppWorkspace() {
           includeAnswerWorkspace={includeAnswerWorkspace}
           includeDetailedSolutions={includeDetailedSolutions}
           latexCode={
-            exportFormat === "TYPST" || !generatedCode
+            !generatedCode || exportFormat !== "LATEX"
               ? buildSourceCodeForFormat("LATEX")
               : generatedCode
-          }
-          typstCode={
-            exportFormat === "TYPST" && generatedCode
-              ? generatedCode
-              : buildSourceCodeForFormat("TYPST")
           }
           exportHistory={exportHistory}
           onUpdateExportHistory={setExportHistory}
           onTriggerPrintPdf={() => handlePrint(false)}
           onTriggerExportOverleafZip={handleDirectExportOverleafZip}
           onTriggerDownloadLatex={() => handleDownloadFile("LATEX")}
-          onTriggerDownloadTypst={() => handleDownloadFile("TYPST")}
           onTriggerDownloadHtml={() => {
             exportStandaloneHTML(
               "printable-document-sheet",
@@ -14518,7 +14511,7 @@ function AppWorkspace() {
                 >
                   <Code2 className="w-3.5 h-3.5 text-indigo-700" />
                   <span>
-                    الكود المصدري ({exportFormat === "TYPST" ? "Typst" : "LaTeX"})
+                    الكود المصدري (LaTeX)
                   </span>
                 </button>
                 <button
@@ -14927,7 +14920,7 @@ function AppWorkspace() {
                   className="bg-slate-900 hover:bg-slate-800 text-cyan-200 text-xs font-black px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>تحميل ({exportFormat === "LATEX" ? ".tex" : ".typ"})</span>
+                  <span>تحميل (.tex)</span>
                 </button>
               )}
             </div>
@@ -15825,7 +15818,7 @@ function AppWorkspace() {
                     <span className="flex items-center gap-1.5 text-xs font-black text-white">
                       <Code2 className="w-4 h-4 text-cyan-400" />
                       <span>
-                        محرر الكود المصدري التفاعلي ({exportFormat === "TYPST" ? "Typst" : "LaTeX .tex"})
+                        محرر الكود المصدري التفاعلي (LaTeX .tex)
                       </span>
                     </span>
 
@@ -15967,7 +15960,7 @@ function AppWorkspace() {
                   onChange={(e) => setGeneratedCode(e.target.value)}
                   spellCheck={false}
                   dir="ltr"
-                  aria-label="محرر الكود المصدري LaTeX و Typst"
+                  aria-label="محرر الكود المصدري LaTeX"
                   className={`w-full bg-slate-950 text-emerald-100 p-5 overflow-y-auto overflow-x-auto text-xs leading-relaxed font-mono no-print border border-slate-800 focus:outline-none focus:border-cyan-500 resize-y ${
                     viewMode === "SPLIT"
                       ? "rounded-b-xl min-h-[680px] max-h-[820px]"
@@ -16656,7 +16649,6 @@ function AppWorkspace() {
               expectedOutputAr: algo.output,
               expectedOutputFr: algo.output,
               latexCode: `\\begin{verbatim}\n${algo.code}\n\\end{verbatim}`,
-              typstCode: `\`\`\`python\n${algo.code}\n\`\`\``,
             };
             handleInsertPythonAlgorithm(newPreset);
           }}

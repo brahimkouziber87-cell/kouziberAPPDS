@@ -28,7 +28,6 @@ import {
 import {
   build2DSpecificationMatrix,
   generate2DSpecMatrixLatex,
-  generate2DSpecMatrixTypst,
   SpecMatrixCell,
   SpecMatrixRow,
 } from "../utils/advancedPedagogicalTools";
@@ -351,7 +350,7 @@ export const SpecMatrix2DInspectorCard: React.FC<SpecMatrix2DInspectorCardProps>
       onApplyAdaptiveWeightsAndExercises,
     }) => {
       const [copiedFormat, setCopiedFormat] = useState<
-        "LATEX" | "TYPST" | "AEFE_LATEX" | "AEFE_TYPST" | null
+        "LATEX" | "AEFE_LATEX" | null
       >(null);
       const [activeSubTab, setActiveSubTab] =
         useState<SpecMatrix2DSubTab>(initialSubTab);
@@ -1012,7 +1011,7 @@ export const SpecMatrix2DInspectorCard: React.FC<SpecMatrix2DInspectorCardProps>
         );
       };
 
-      const handleCopyAefeCode = (format: "AEFE_LATEX" | "AEFE_TYPST") => {
+      const handleCopyAefeCode = (format: "AEFE_LATEX") => {
         const lines: string[] = [];
         if (format === "AEFE_LATEX") {
           lines.push(
@@ -1046,37 +1045,6 @@ export const SpecMatrix2DInspectorCard: React.FC<SpecMatrix2DInspectorCardProps>
           });
           lines.push("\\end{tabular}");
           lines.push("\\end{table}");
-        } else {
-          lines.push(
-            "// Matrice de Spécification AEFE (6 Compétences) & Comparaison des Poids"
-          );
-          lines.push("#table(");
-          lines.push(
-            "  columns: (2fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr, 0.9fr),"
-          );
-          lines.push("  align: (left, center, center, center, center, center, center, center, center, center),");
-          lines.push(
-            "  [*Chapitre*], [*Chercher*], [*Modéliser*], [*Représenter*], [*Raisonner*], [*Calculer*], [*Communiquer*], [*Poids 142-08*], [*Poids AEFE*], [*Delta*],"
-          );
-          aefeMatrixData.enrichedRows.forEach((er) => {
-            const sign = er.weightDelta > 0 ? `+${er.weightDelta}%` : `${er.weightDelta}%`;
-            lines.push(
-              `  [Ex.${er.row.lessonIndex} ${er.row.lessonTitleFr}], [${er.cells.CHERCHER.points.toFixed(
-                2
-              )}], [${er.cells.MODELISER.points.toFixed(
-                2
-              )}], [${er.cells.REPRESENTER.points.toFixed(
-                2
-              )}], [${er.cells.RAISONNER.points.toFixed(
-                2
-              )}], [${er.cells.CALCULER.points.toFixed(
-                2
-              )}], [${er.cells.COMMUNIQUER.points.toFixed(2)}], [${
-                er.currentWeightPercent
-              }%], [${er.aefeWeightPercent}%], [${sign}],`
-            );
-          });
-          lines.push(")");
         }
         navigator.clipboard.writeText(lines.join("\n"));
         setCopiedFormat(format);
@@ -1084,11 +1052,8 @@ export const SpecMatrix2DInspectorCard: React.FC<SpecMatrix2DInspectorCardProps>
         copyTimerRef.current = window.setTimeout(() => setCopiedFormat(null), 2000);
       };
 
-      const handleCopyCode = (format: "LATEX" | "TYPST") => {
-        const snippet =
-          format === "LATEX"
-            ? generate2DSpecMatrixLatex(spec2D)
-            : generate2DSpecMatrixTypst(spec2D, isFr);
+      const handleCopyCode = (format: "LATEX") => {
+        const snippet = generate2DSpecMatrixLatex(spec2D, isFr ? "FR" : "AR");
         navigator.clipboard.writeText(snippet);
         setCopiedFormat(format);
         if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
@@ -2301,23 +2266,6 @@ export const SpecMatrix2DInspectorCard: React.FC<SpecMatrix2DInspectorCardProps>
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopyAefeCode("AEFE_TYPST")}
-                      className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition flex items-center gap-1 cursor-pointer"
-                    >
-                      {copiedFormat === "AEFE_TYPST" ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-emerald-800">تم نسخ Typst</span>
-                        </>
-                      ) : (
-                        <>
-                          <FileCode2 className="w-3.5 h-3.5 text-indigo-700" />
-                          <span>Typst (AEFE)</span>
-                        </>
-                      )}
-                    </button>
                   </div>
                 </div>
               </div>

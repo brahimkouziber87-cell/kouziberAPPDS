@@ -406,7 +406,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
           2) التوزيع السنوي · الجذاذات · ملخصات الدروس · التشخيص
           3) لوحة الرموز والعمليات الرياضية (∫∑ الرموز)
           4) لائحة المختبرات (لصناعة ورسم مكونات الوثيقة الرياضية)
-          5) لائحة Overleaf (LaTeX / Typst / حزم المشاريع)
+          5) لائحة Overleaf (LaTeX / حزم المشاريع)
           6) لائحة مركز الطبع (PDF A4 / A5 مطوي للمؤسسات / الطباعة المجمعة)
          ===================================================================== */}
       <header
@@ -1521,7 +1521,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                   ? "bg-slate-800 text-amber-300 border-amber-500/80 shadow-md"
                   : "bg-slate-900/90 hover:bg-slate-800 text-slate-100 border-slate-700/90"
               }`}
-              title="لائحة Overleaf ومشاريع LaTeX و Typst وأرشيف الوثائق"
+              title="لائحة Overleaf ومشاريع LaTeX وأرشيف الوثائق"
             >
               <FolderOpen className="w-3 h-3 text-amber-400 shrink-0" />
               <span>Overleaf</span>
@@ -1597,14 +1597,14 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                   >
                     <div className="flex items-center gap-2">
                       <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
-                      <span>مركز الاستخراج المتعدد (LaTeX / Typst)</span>
+                      <span>مركز الاستخراج المتعدد (LaTeX)</span>
                     </div>
                     <span className="text-[10px] font-mono text-cyan-300">
                       TikZ
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-2 gap-1.5 px-1 py-1">
+                  <div className="grid grid-cols-1 gap-1.5 px-1 py-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -1619,21 +1619,6 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                     >
                       <Code2 className="w-3.5 h-3.5 shrink-0" />
                       <span>كود LaTeX</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChangeExportFormat("TYPST");
-                        setOpenMenu(null);
-                      }}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
-                        exportFormat === "TYPST"
-                          ? "bg-cyan-400 text-slate-950 border-cyan-300 font-black"
-                          : "bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                      }`}
-                    >
-                      <Code2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>كود Typst</span>
                     </button>
                   </div>
 
@@ -2078,17 +2063,6 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                   }`}
                 >
                   LaTeX
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeExportFormat("TYPST")}
-                  className={`h-5 px-1.5 rounded font-bold transition whitespace-nowrap cursor-pointer ${
-                    exportFormat === "TYPST"
-                      ? "bg-white text-slate-950 shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Typst
                 </button>
               </div>
             </div>

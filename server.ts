@@ -2499,9 +2499,9 @@ function buildRichLessonExercises(
 }
 
 /**
- * Generates compilable LaTeX or Typst source code on the server when AI generation is requested
+ * Generates compilable LaTeX source code on the server when AI generation is requested
  */
-function buildServerSideLatexOrTypstDocument(
+function buildServerSideLatexDocument(
   body: Record<string, any>,
   generationSeed: number = 0
 ): string {
@@ -2514,7 +2514,6 @@ function buildServerSideLatexOrTypstDocument(
     trackLabelAr = "الثانية باكالوريا علوم فيزيائية",
     trackLabelFr = "2ème Bac Sciences Physiques",
     durationFr = "2 heures",
-    exportFormat = "LATEX",
     sem = "S1",
     dsKey = "DS1",
     examModel = "A",
@@ -2525,63 +2524,6 @@ function buildServerSideLatexOrTypstDocument(
   } = body;
 
   const richExercises = buildRichLessonExercises(lessons, examModel, generationSeed);
-
-  if (exportFormat === "TYPST") {
-    return `// =========================================================================
-// وثيقة رسمية مولدة عبر المحرك الرياضي الأكاديمي (Typst 0.12) — Seed #${generationSeed}
-// المؤسسة: ${school} | الأستاذ: ${prof} | السنة: ${year}
-// المسلك: ${trackLabelFr} (${trackLabelAr})
-// =========================================================================
-
-#set page(paper: "a4", margin: (x: 1.5cm, y: 1.5cm))
-#set text(font: "New Computer Modern", size: 11pt, lang: "fr")
-
-#rect(width: 100%, stroke: 1.2pt + rgb("#0f172a"), radius: 6pt, inset: 10pt)[
-  #grid(
-    columns: (1fr, 1.3fr, 1fr),
-    align: (left, center, right),
-    [
-      *${school}* \\
-      Prof : ${prof} \\
-      Année : ${year}
-    ],
-    [
-      #text(size: 13pt, weight: "bold")[DEVOIR SURVEILLÉ ${dsKey} (${sem})] \\
-      *${trackLabelFr}* \\
-      _Modèle ${examModel} — Durée : ${durationFr}_
-    ],
-    [
-      *Note 142-08* \\
-      N1: ${n1}% | N2: ${n2}% | N3: ${n3}% \\
-      Barème : *20 / 20 pts*
-    ]
-  )
-]
-
-#v(8pt)
-
-${richExercises
-  .map((ex, idx) => {
-    const pts = ex.points.toFixed(1);
-    return `== Exercice ${idx + 1} : ${ex.lessonFr} (${pts} points)
-#block(fill: rgb("#f8fafc"), stroke: 0.6pt + rgb("#cbd5e1"), inset: 10pt, radius: 4pt, width: 100%)[
-${ex.questionsFr.map((q, qIdx) => `  + *Question ${qIdx + 1} :* ${q}`).join("\n")}
-]
-#v(6pt)`;
-  })
-  .join("\n\n")}
-
-#pagebreak()
-= Corrigé Type et Barème Détaillé (Note 142-08 — 20/20)
-
-${richExercises
-  .map((ex, idx) => {
-    return `== Corrigé de l'Exercice ${idx + 1} (${ex.lessonFr})
-${ex.solutionsFr.map((s, sIdx) => `+ *Réponse ${sIdx + 1} :* ${s}`).join("\n")}`;
-  })
-  .join("\n\n")}
-`;
-  }
 
   return `% =========================================================================
 % كود مصدري احترافي قابل للترجمة المباشرة عبر XeLaTeX / Overleaf — Seed #${generationSeed}
@@ -2732,7 +2674,7 @@ async function startServer() {
         },
         {
           route: "/api/generate-document",
-          nameAr: "توليد الكود المصدري الكامل (LaTeX / Typst Generator)",
+          nameAr: "توليد الكود المصدري الكامل (LaTeX Generator)",
           status: "READY",
           mode: geminiConfigured ? "GEMINI_CLOUD + TEMPLATE_ENGINE" : "DETERMINISTIC_TEMPLATE_ENGINE",
         },
@@ -2817,7 +2759,7 @@ async function startServer() {
         resolveGeminiModel(modelChoice);
 
       const formatLabel =
-        exportFormat === "LATEX" ? "LaTeX / XeLaTeX (.tex)" : "Typst (.typ)";
+        "LaTeX / XeLaTeX (.tex)";
       const isMission = system === "MISSION_FRANCAISE";
       const isDM = dmSubType !== "SERIE_TD";
 
@@ -3074,7 +3016,7 @@ ${customTopicNote ? `- توجيهات إضافية من الأستاذ: ${custom
         }
       }
 
-      const fallbackCode = buildServerSideLatexOrTypstDocument(
+      const fallbackCode = buildServerSideLatexDocument(
         req.body || {},
         generationSeed
       );
@@ -3091,7 +3033,7 @@ ${customTopicNote ? `- توجيهات إضافية من الأستاذ: ${custom
         ),
       });
     } catch (error: unknown) {
-      const fallbackCode = buildServerSideLatexOrTypstDocument(
+      const fallbackCode = buildServerSideLatexDocument(
         req.body || {},
         generationSeed
       );

@@ -10,6 +10,7 @@ import {
   EducationSystem,
   ExamModel,
   ExportFormat,
+  normalizeExportFormat,
   GeoGebraResource,
   HeaderStyle,
   InsertedFigure,
@@ -839,7 +840,7 @@ export function validateAndNormalizeExamConfigJSON(
         obj.bilingualLayout ||
         "SIDE_BY_SIDE",
       exportFormat:
-        obj.appearanceAndExport?.exportFormat || obj.exportFormat || "PDF",
+        normalizeExportFormat(obj.appearanceAndExport?.exportFormat || obj.exportFormat),
       pageOrientation:
         obj.appearanceAndExport?.pageOrientation ||
         obj.pageOrientation ||

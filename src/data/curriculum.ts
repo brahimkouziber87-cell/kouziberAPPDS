@@ -4,7 +4,10 @@ export type EducationSystem = "MAROC_NATIONAL" | "MISSION_FRANCAISE";
 export type CycleType = "ALL" | "TC" | "1BAC" | "2BAC" | "2NDE" | "1ERE_SPE" | "TERM_SPE" | "TERM_EXP" | "TERM_COMPL";
 export type DocLanguage = "FR" | "AR" | "BILINGUAL";
 export type BilingualLayout = "SIDE_BY_SIDE" | "QUESTION_BY_QUESTION" | "TWO_VERSIONS";
-export type ExportFormat = "LATEX" | "TYPST" | "PDF";
+export type ExportFormat = "LATEX" | "PDF";
+/** يحوّل أي صيغة محفوظة (ومنها Typst المحذوفة) إلى صيغة مدعومة */
+export const normalizeExportFormat = (value: unknown): ExportFormat =>
+  value === "LATEX" || value === "TYPST" ? "LATEX" : "PDF";
 export type DocFontFamily =
   | "ACADEMIC_SERIF"
   | "MODERN_SANS"
@@ -908,7 +911,6 @@ export interface LessonHeaderIconOption {
   shortFr: string;
   mathSymbol: string;
   latexPrefix: string;
-  typstPrefix: string;
   badgeColorClass: string;
   accentHex: string;
 }
@@ -922,7 +924,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Auto",
     mathSymbol: "✨",
     latexPrefix: "",
-    typstPrefix: "",
     badgeColorClass: "bg-slate-100 text-slate-800 border-slate-300",
     accentHex: "#334155",
   },
@@ -934,7 +935,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Fonction f(x)",
     mathSymbol: "f(x)",
     latexPrefix: "$[f(x)]$",
-    typstPrefix: "[$f(x)$]",
     badgeColorClass: "bg-indigo-50 text-indigo-950 border-indigo-300",
     accentHex: "#1d4ed8",
   },
@@ -946,7 +946,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Suite (uₙ)",
     mathSymbol: "(uₙ)",
     latexPrefix: "$[(u_n)]$",
-    typstPrefix: "[$(u_n)$]",
     badgeColorClass: "bg-blue-50 text-blue-950 border-blue-300",
     accentHex: "#0369a1",
   },
@@ -958,7 +957,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Géométrie △",
     mathSymbol: "△",
     latexPrefix: "$[\\triangle]$",
-    typstPrefix: "[△]",
     badgeColorClass: "bg-emerald-50 text-emerald-950 border-emerald-300",
     accentHex: "#047857",
   },
@@ -970,7 +968,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Complexes ℂ",
     mathSymbol: "ℂ",
     latexPrefix: "$[\\mathbb{C}]$",
-    typstPrefix: "[ℂ]",
     badgeColorClass: "bg-purple-50 text-purple-950 border-purple-300",
     accentHex: "#6d28d9",
   },
@@ -982,7 +979,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Probas P(A)",
     mathSymbol: "P(A)",
     latexPrefix: "$[P(A)]$",
-    typstPrefix: "[$P(A)$]",
     badgeColorClass: "bg-rose-50 text-rose-950 border-rose-300",
     accentHex: "#be123c",
   },
@@ -994,7 +990,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Intégrale ∫",
     mathSymbol: "∫",
     latexPrefix: "$[\\int]$",
-    typstPrefix: "[$integral$]",
     badgeColorClass: "bg-violet-50 text-violet-950 border-violet-300",
     accentHex: "#4c1d95",
   },
@@ -1006,7 +1001,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Algèbre ∑",
     mathSymbol: "∑",
     latexPrefix: "$[\\sum]$",
-    typstPrefix: "[$sum$]",
     badgeColorClass: "bg-amber-50 text-amber-950 border-amber-300",
     accentHex: "#b45309",
   },
@@ -1018,7 +1012,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Logique ∀∃",
     mathSymbol: "∀∃",
     latexPrefix: "$[\\forall\\exists]$",
-    typstPrefix: "[∀∃]",
     badgeColorClass: "bg-orange-50 text-orange-950 border-orange-300",
     accentHex: "#c2410c",
   },
@@ -1030,7 +1023,6 @@ export const LESSON_HEADER_ICON_OPTIONS: LessonHeaderIconOption[] = [
     shortFr: "Aucune",
     mathSymbol: "∅",
     latexPrefix: "",
-    typstPrefix: "",
     badgeColorClass: "bg-slate-50 text-slate-500 border-slate-200",
     accentHex: "#64748b",
   },

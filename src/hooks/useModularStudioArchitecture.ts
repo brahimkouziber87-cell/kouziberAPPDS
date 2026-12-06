@@ -3,7 +3,7 @@
  * يفصل منطق إدارة الحالة والتنسيق إلى 4 نطاقات هندسية مستقلة:
  * 1) useCurriculumAndLessonsDomain (إدارة المسالك، الفصول، الأوزان، والأسئلة الفرعية)
  * 2) useDocumentTypographyDomain (إدارة الخطوط المرفوعة .ttf/.otf، الترويسات، والتخطيط)
- * 3) usePrintAndExportOrchestratorDomain (إدارة تصدير PDF، LaTeX، Typst، وجسر LessonLogEngine)
+ * 3) usePrintAndExportOrchestratorDomain (إدارة تصدير PDF، LaTeX، وجسر LessonLogEngine)
  * 4) computeModularArchitectureDiagnostics (فحص سلامة وتكامل جميع الوحدات البيداغوجية)
  */
 

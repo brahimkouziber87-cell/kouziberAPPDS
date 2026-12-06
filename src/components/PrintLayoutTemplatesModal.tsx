@@ -79,7 +79,7 @@ export const PrintLayoutTemplatesModal: React.FC<PrintLayoutTemplatesModalProps>
     smartPageBreakConfig || DEFAULT_SMART_PAGE_BREAK_CONFIG
   );
   const [showCodeSnippetPreview, setShowCodeSnippetPreview] = useState<
-    "NONE" | "CSS" | "LATEX" | "TYPST"
+    "NONE" | "CSS" | "LATEX"
   >("NONE");
   const [autoOptimizeFeedback, setAutoOptimizeFeedback] = useState<string | null>(null);
   const [simulateUnprotectedCollision, setSimulateUnprotectedCollision] =
@@ -1867,7 +1867,7 @@ export const PrintLayoutTemplatesModal: React.FC<PrintLayoutTemplatesModalProps>
                       {isFr ? "Inspecter le code généré :" : "معاينة قواعد الكود المولّدة :"}
                     </span>
                     <div className="flex items-center gap-1">
-                      {(["NONE", "CSS", "LATEX", "TYPST"] as const).map((mode) => (
+                      {(["NONE", "CSS", "LATEX"] as const).map((mode) => (
                         <button
                           key={mode}
                           type="button"
@@ -1891,9 +1891,7 @@ export const PrintLayoutTemplatesModal: React.FC<PrintLayoutTemplatesModalProps>
                     >
                       {showCodeSnippetPreview === "CSS"
                         ? optimizationPlan.cssRules
-                        : showCodeSnippetPreview === "LATEX"
-                        ? optimizationPlan.latexPreambleSnippet
-                        : optimizationPlan.typstPreambleSnippet}
+                        : optimizationPlan.latexPreambleSnippet}
                     </pre>
                   )}
                 </div>

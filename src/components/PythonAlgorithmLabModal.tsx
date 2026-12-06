@@ -33,7 +33,7 @@ export const PythonAlgorithmLabModal: React.FC<PythonAlgorithmLabModalProps> = (
   const [selectedPresetId, setSelectedPresetId] = useState<string>(
     PYTHON_ALGORITHMS_BANK[0].id
   );
-  const [activeTab, setActiveTab] = useState<"CODE" | "SIMULATION" | "QUESTIONS" | "LATEX_TYPST">("CODE");
+  const [activeTab, setActiveTab] = useState<"CODE" | "SIMULATION" | "QUESTIONS" | "LATEX">("CODE");
   const [inputsMap, setInputsMap] = useState<Record<string, number | string>>(
     PYTHON_ALGORITHMS_BANK[0].sampleInputs
   );
@@ -180,7 +180,7 @@ export const PythonAlgorithmLabModal: React.FC<PythonAlgorithmLabModalProps> = (
             </p>
           </div>
 
-          {/* تبويبات العرض (كود بايثون، المحاكاة والتجريب، أسئلة التلاميذ، LaTeX و Typst) */}
+          {/* تبويبات العرض (كود بايثون، المحاكاة والتجريب، أسئلة التلاميذ، LaTeX) */}
           <div className="flex border-b border-slate-200 gap-2 text-xs font-bold">
             <button
               type="button"
@@ -223,15 +223,15 @@ export const PythonAlgorithmLabModal: React.FC<PythonAlgorithmLabModalProps> = (
 
             <button
               type="button"
-              onClick={() => setActiveTab("LATEX_TYPST")}
+              onClick={() => setActiveTab("LATEX")}
               className={`pb-2 px-3 border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "LATEX_TYPST"
+                activeTab === "LATEX"
                   ? "border-emerald-600 text-emerald-700 font-black"
                   : "border-transparent text-slate-600 hover:text-slate-900"
               }`}
             >
               <FileCode className="w-4 h-4" />
-              <span>أكواد LaTeX و Typst الجاهزة</span>
+              <span>كود LaTeX الجاهز</span>
             </button>
           </div>
 
@@ -365,8 +365,8 @@ export const PythonAlgorithmLabModal: React.FC<PythonAlgorithmLabModalProps> = (
             </div>
           )}
 
-          {/* محتوى التبويب الرابع: كود LaTeX و Typst */}
-          {activeTab === "LATEX_TYPST" && (
+          {/* محتوى التبويب الرابع: كود LaTeX */}
+          {activeTab === "LATEX" && (
             <div className="space-y-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
@@ -383,24 +383,6 @@ export const PythonAlgorithmLabModal: React.FC<PythonAlgorithmLabModalProps> = (
                 </div>
                 <div className="bg-slate-900 text-indigo-300 p-3 rounded-2xl font-mono text-xs overflow-x-auto" dir="ltr">
                   <pre>{currentPreset.latexCode}</pre>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-teal-900 font-mono">
-                    Typst 0.12+ (raw code block)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyCode(currentPreset.typstCode)}
-                    className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 font-bold text-xs transition cursor-pointer"
-                  >
-                    نسخ كود Typst
-                  </button>
-                </div>
-                <div className="bg-slate-900 text-teal-300 p-3 rounded-2xl font-mono text-xs overflow-x-auto" dir="ltr">
-                  <pre>{currentPreset.typstCode}</pre>
                 </div>
               </div>
             </div>
