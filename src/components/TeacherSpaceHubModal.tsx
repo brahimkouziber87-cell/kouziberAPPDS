@@ -1,3 +1,4 @@
+import { buildPlanning14208PrintHtml, printHtmlDocument } from "../utils/planning14208Print";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Award,
@@ -49,6 +50,7 @@ import {
   TeacherModePrintConfig,
 } from "../utils/teacherSpaceOuzrourEngine";
 import { MathText } from "./MathRenderer";
+import { ThreeLevelSummaryPanel } from "./ThreeLevelSummaryPanel";
 
 export type TeacherSpaceTabId =
   | "CHAPTERS_MATRIX"
@@ -74,6 +76,9 @@ export interface TeacherSpaceHubModalProps {
     direction: string;
     customHeaderNote?: string;
     includeLogoWatermark?: boolean;
+    watermarkText?: string;
+    twoColumns?: boolean;
+    includeCorrection?: boolean;
   }) => void;
   onLaunchDocumentAction: (payload: {
     activeModule: ModuleType;
@@ -235,15 +240,18 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
     teacherConfig.includeExerciseSessionHours,
   ]);
 
+  const chapterExercisesAll = useMemo(
+    () => (activeChapterRow ? buildChapterGraduatedExercisesCatalog(activeChapterRow) : []),
+    [activeChapterRow]
+  );
   const chapterExercisesCatalog = useMemo(() => {
-    if (!activeChapterRow) return [];
-    const all = buildChapterGraduatedExercisesCatalog(activeChapterRow);
+    const all = chapterExercisesAll;
     return all.filter((ex) => {
       if (onlyBacStyleExercises && !ex.isNationalBacStyle) return false;
       if (starFilter !== "ALL" && ex.starLevel !== starFilter) return false;
       return true;
     });
-  }, [activeChapterRow, onlyBacStyleExercises, starFilter]);
+  }, [chapterExercisesAll, onlyBacStyleExercises, starFilter]);
 
   const planning14208Slots = useMemo(
     () => buildOfficial14208PlanningSchedule(currentTrack),
@@ -277,7 +285,9 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
       direction: teacherConfig.cityAr || directionName,
       customHeaderNote:
         teacherConfig.printVersion === "TEACHER" ? classesNote : undefined,
-      includeLogoWatermark: Boolean(teacherConfig.watermarkText.trim()),
+      watermarkText: teacherConfig.watermarkText.trim(),
+      twoColumns: teacherConfig.twoColumns,
+      includeCorrection: teacherConfig.printVersion === "TEACHER" && teacherConfig.includeCorrection,
     });
     setSavedBannerVisible(true);
     window.setTimeout(() => setSavedBannerVisible(false), 2600);
@@ -608,7 +618,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                         <th className="py-2.5 px-3">عنوان الفصل والقدرات المنتظرة</th>
                         <th className="py-2.5 px-3 text-center">جذاذة التخطيط (A4)</th>
                         <th className="py-2.5 px-3 text-center">الدرس التكيفي (N1/N2/N3)</th>
-                        <th className="py-2.5 px-3 text-center">السلسلة المصححة (17 تمريناً)</th>
+                        <th className="py-2.5 px-3 text-center">السلسلة المتدرجة ★ ← ★★★★</th>
                         <th className="py-2.5 px-3 text-center">تخصيص الساعات</th>
                       </tr>
                     </thead>
@@ -720,9 +730,9 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                                     setActiveTab("EXERCISES_BANK_442");
                                   }}
                                   className="h-7 px-2.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-black text-[11px] cursor-pointer transition"
-                                  title="استعراض التمارين الـ 17 المصنفة من ★ إلى ★★★★ مع التذكير بالدرس والتصحيح خطوة بخطوة"
+                                  title="استعراض تمارين الدرس المصنفة من ★ إلى ★★★★ مع عناصر الإجابة"
                                 >
-                                  17 تمريناً ★
+                                  تمارين ★ ← ★★★★
                                 </button>
                                 <button
                                   type="button"
@@ -906,6 +916,19 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                   </button>
                 </div>
               </div>
+
+              <ThreeLevelSummaryPanel
+                lesson={activeChapterRow.lesson}
+                track={currentTrack}
+                lang={coursePreviewLang}
+                profile={{
+                  prof: coursePreviewLang === "FR" ? teacherConfig.profFr || teacherConfig.profAr : teacherConfig.profAr || profName,
+                  school: coursePreviewLang === "FR" ? teacherConfig.schoolFr || teacherConfig.schoolAr : teacherConfig.schoolAr || schoolName,
+                  city: coursePreviewLang === "FR" ? teacherConfig.cityFr : teacherConfig.cityAr,
+                  year: teacherConfig.academicYear || year,
+                  watermarkText: teacherConfig.watermarkText,
+                }}
+              />
 
               {courseSubMode === "DISCOVERY_ACTIVITIES_SHEET" ? (
                 /* ورقة الأنشطة البنائية والتطبيقات الفورية مع الإحالة على تمارين السلسلة */
@@ -1193,7 +1216,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                   >
                     {chaptersMatrix.map((c, i) => (
                       <option key={c.chapterNumber} value={i}>
-                        {c.chapterNumber}. {c.lesson.lessonAr} (17 تمريناً مصححاً)
+                        {c.chapterNumber}. {c.lesson.lessonAr}
                       </option>
                     ))}
                   </select>
@@ -1201,11 +1224,11 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                   <div className="flex flex-wrap items-center gap-1">
                     {(
                       [
-                        { id: "ALL", label: "كل المستويات (17)" },
-                        { id: 1, label: "★ تطبيق مباشر (5)" },
-                        { id: 2, label: "★★ اعتيادي (5)" },
-                        { id: 3, label: "★★★ استدلال (4)" },
-                        { id: 4, label: "★★★★ نمط الوطني (3)" },
+                        { id: "ALL", label: `كل المستويات (${chapterExercisesAll.length})` },
+                        { id: 1, label: `★ N1 تطبيق مباشر (${chapterExercisesAll.filter((e) => e.starLevel === 1).length})` },
+                        { id: 2, label: `★★ N1 عدة خطوات (${chapterExercisesAll.filter((e) => e.starLevel === 2).length})` },
+                        { id: 3, label: `★★★ N2 وضعية مألوفة (${chapterExercisesAll.filter((e) => e.starLevel === 3).length})` },
+                        { id: 4, label: `★★★★ N3 وضعية غير مألوفة (${chapterExercisesAll.filter((e) => e.starLevel === 4).length})` },
                       ] as const
                     ).map((st) => (
                       <button
@@ -1232,16 +1255,16 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                     type="button"
                     onClick={() =>
                       setExpandedExerciseNums((prev) =>
-                        prev.length >= 17
+                        prev.length >= chapterExercisesAll.length
                           ? []
-                          : Array.from({ length: 17 }, (_, idx) => idx + 1)
+                          : chapterExercisesAll.map((e) => e.exerciseNumber)
                       )
                     }
                     className="h-7.5 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer"
                   >
-                    {expandedExerciseNums.length >= 17
+                    {expandedExerciseNums.length >= chapterExercisesAll.length
                       ? "طي جميع التصحيحات"
-                      : "فتح جميع التصحيحات والتذكيرات (17)"}
+                      : `فتح جميع التمارين وعناصر الإجابة (${chapterExercisesAll.length})`}
                   </button>
 
                   <button
@@ -1287,7 +1310,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-mono font-black">
-                            {"★".repeat(ex.starLevel)}
+                            {"★".repeat(ex.starLevel)} {ex.cognitiveBadge}
                           </span>
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-bold">
                             {ex.questionCount} أسئلة
@@ -1335,18 +1358,32 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                       {isExpanded && (
                         <div className="pt-2 border-t border-slate-100 space-y-2">
                           <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/80 text-slate-800">
-                            <span className="font-black text-amber-950">💡 تذكير بالدرس: </span>
+                            <span className="font-black text-amber-950">💡 </span>
                             <MathText text={ex.lessonReminderAr} />
                           </div>
                           <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900">
-                            <span className="font-black text-slate-950">📝 سؤال نموذجي من التمرين: </span>
-                            <MathText text={ex.sampleQuestionAr} />
+                            <div className="font-black text-slate-950 mb-1">📝 نص التمرين:</div>
+                            <ol className="list-decimal pr-5 space-y-1">
+                              {ex.questionsAr.map((q, qi) => (
+                                <li key={qi}>
+                                  <MathText text={q} />
+                                </li>
+                              ))}
+                            </ol>
                           </div>
-                          <div className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200 text-slate-800 whitespace-pre-line">
-                            <div className="font-black text-emerald-950 mb-1">
-                              ✅ التصحيح المفصل خطوة بخطوة:
-                            </div>
-                            <MathText text={ex.stepByStepSolutionAr} />
+                          <div className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200 text-slate-800">
+                            <div className="font-black text-emerald-950 mb-1">✅ عناصر الإجابة:</div>
+                            {ex.hasSolutions ? (
+                              <ol className="list-decimal pr-5 space-y-1">
+                                {ex.solutionsAr.map((sol, si) => (
+                                  <li key={si} className="whitespace-pre-line">
+                                    <MathText text={sol} />
+                                  </li>
+                                ))}
+                              </ol>
+                            ) : (
+                              <MathText text={ex.stepByStepSolutionAr} />
+                            )}
                           </div>
                         </div>
                       )}
@@ -1980,8 +2017,36 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                     الجدولة الرسمية للمراقبة المستمرة — {currentTrack.labelAr} (المذكرة الوزارية رقم 142-08):
                   </span>
                   <span className="text-slate-600 mr-2">
-                    توزيع الفروض المنزلية (DM) والفروض المحروسة (DS) مع أسابيع الإنجاز والتصحيح ونسب الأهمية لكل فصل.
+                    كل فرض منزلي يسبق فرضه المحروس، بأسابيع الإعطاء والإنجاز والتصحيح ونسب الأهمية كما في جدول الشعبة.
                   </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {(["AR", "FR"] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() =>
+                        printHtmlDocument(
+                          buildPlanning14208PrintHtml({
+                            track: currentTrack,
+                            slots: planning14208Slots,
+                            lang,
+                            profile: {
+                              prof: lang === "FR" ? teacherConfig.profFr || teacherConfig.profAr : teacherConfig.profAr || profName,
+                              school: lang === "FR" ? teacherConfig.schoolFr || teacherConfig.schoolAr : teacherConfig.schoolAr || schoolName,
+                              city: lang === "FR" ? teacherConfig.cityFr : teacherConfig.cityAr,
+                              year: teacherConfig.academicYear || year,
+                              classes: teacherConfig.selectedClasses,
+                              watermarkText: teacherConfig.watermarkText,
+                            },
+                          })
+                        )
+                      }
+                      className="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black cursor-pointer transition"
+                    >
+                      {lang === "AR" ? "طباعة الرزنامة (A4 أفقي)" : "Imprimer le calendrier (FR)"}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -2023,6 +2088,11 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                               <span className="text-[11px] font-mono font-bold text-slate-500">
                                 {slot.durationAr}
                               </span>
+                            </div>
+
+                            <div className="text-[11px] text-teal-900 font-bold">
+                              مكونات الفرض (المذكرة 142-08):{" "}
+                              {slot.componentsAr.map((c) => `${c.labelAr} ${c.weightPercent}%`).join(" · ")}
                             </div>
 
                             <div className="text-xs text-slate-700 flex flex-wrap items-center gap-x-2 gap-y-1">

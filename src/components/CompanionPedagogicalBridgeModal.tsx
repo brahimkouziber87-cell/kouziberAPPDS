@@ -73,7 +73,7 @@ export const CompanionPedagogicalBridgeModal: React.FC<
   onApplyImportedBrief,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    "IMPORT_BRIEF" | "EXPORT_DOC" | "ENGINE_SCRIPT"
+    "IMPORT_BRIEF" | "EXPORT_DOC"
   >("IMPORT_BRIEF");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -275,9 +275,6 @@ export const CompanionPedagogicalBridgeModal: React.FC<
                 <span>
                   جسر التكامل البيداغوجي مع تطبيق التتبع والتدبير ودفتر النصوص
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/40">
-                  /public/core/lesson-log-engine.js
-                </span>
               </h2>
               <p className="text-xs text-slate-400">
                 1) استيراد البطاقة التشخيصية للقسم (buildCompanionAppPedagogicalBrief) · 2) تصدير الوثيقة المنتجة للمكتبة الرقمية ودفتر النصوص (normalizeImportedCompanionDocument)
@@ -326,18 +323,6 @@ export const CompanionPedagogicalBridgeModal: React.FC<
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("ENGINE_SCRIPT")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
-              activeTab === "ENGINE_SCRIPT"
-                ? "bg-amber-600 text-white shadow"
-                : "bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800"
-            }`}
-          >
-            <Code2 className="w-3.5 h-3.5" />
-            <span>3. ملف المحرك المشترك (/public/core/lesson-log-engine.js)</span>
-          </button>
         </div>
 
         {/* Body */}
@@ -620,52 +605,6 @@ export const CompanionPedagogicalBridgeModal: React.FC<
             </div>
           )}
 
-          {activeTab === "ENGINE_SCRIPT" && (
-            <div className="space-y-3">
-              <div className="bg-amber-950/30 border border-amber-500/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-xs font-extrabold text-amber-300">
-                    ملف المحرك المشترك: /public/core/lesson-log-engine.js
-                  </h3>
-                  <p className="text-[11px] text-slate-300 mt-0.5">
-                    متاح مباشرة عبر الرابط <code className="text-amber-200">/core/lesson-log-engine.js</code> ويضم الدالتين الرسميتين <code className="text-amber-200">LessonLogEngine.buildCompanionAppPedagogicalBrief</code> و <code className="text-amber-200">LessonLogEngine.normalizeImportedCompanionDocument</code>.
-                  </p>
-                </div>
-                <a
-                  href="/core/lesson-log-engine.js"
-                  download="lesson-log-engine.js"
-                  className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 shadow"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>تنزيل lesson-log-engine.js</span>
-                </a>
-              </div>
-
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
-                <div className="text-xs font-bold text-slate-300">
-                  مثال الربط المباشر في تطبيق التدبير ودفتر النصوص (API Usage):
-                </div>
-                <pre
-                  dir="ltr"
-                  className="text-[11px] font-mono text-cyan-300 overflow-x-auto leading-relaxed bg-slate-900/90 p-3 rounded-lg border border-slate-800"
-                >{`// 1. تصدير البطاقة التشخيصية للقسم نحو تطبيق إنتاج الوثائق:
-const briefJson = LessonLogEngine.buildCompanionAppPedagogicalBrief({
-  trackCode: "${track.code}",
-  semester: "${semester}",
-  examKey: "${dsKey}",
-  classAverage: 9.4,
-  passRatePercent: 45.0,
-  strugglingCount: 11,
-  completedLessons: [{ lessonAr: "${lessons[0]?.lessonAr || "الاتصال والاشتقاق"}", completedHours: 12 }]
-});
-
-// 2. استيراد الوثيقة المنتجة وإدراجها تلقائياً في المكتبة الرقمية ودفتر النصوص:
-const normalized = LessonLogEngine.normalizeImportedCompanionDocument(exportedStudioDoc);
-// -> normalized.digitalLibraryEntry (المكتبة التربوية الرقمية)
-// -> normalized.cahierDeTexteLogEntry (دفتر النصوص الرقمي)`}</pre>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

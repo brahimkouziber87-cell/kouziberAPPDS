@@ -9,6 +9,20 @@ import {
   Sparkles,
 } from "lucide-react";
 import { LessonItem, TrackData } from "../data/curriculum";
+import { ManagementBridgePanel } from "./ManagementBridgePanel";
+import { loadStoredClassRoster, ManagementClassRoster } from "../utils/managementBridgeContract";
+
+/** لائحة فارغة النقط انطلاقاً من لائحة القسم المستوردة من تطبيق التدبير */
+function rosterToEmptyScoreRecords(roster: ManagementClassRoster, lessons: LessonItem[]): StudentScoreRecord[] {
+  return roster.students.map((st, i) => ({
+    id: st.massar || `r${i + 1}`,
+    massarCode: st.massar,
+    fullName: st.name,
+    exerciseScores: lessons.map(() => 0),
+    totalScore: 0,
+    appreciation: "—",
+  }));
+}
 
 export interface StudentScoreRecord {
   id: string;
@@ -47,6 +61,8 @@ export const MassarGradebookModal: React.FC<MassarGradebookModalProps> = ({
 
   // Default Moroccan class roster template (30 students)
   const [students, setStudents] = useState<StudentScoreRecord[]>(() => {
+    const storedRoster = loadStoredClassRoster();
+    if (storedRoster) return rosterToEmptyScoreRecords(storedRoster, lessons);
     const defaultRoster = [
       { id: "1", massarCode: "G134567891", fullName: "أمين التازي (Amine TAZI)", base: 16.5 },
       { id: "2", massarCode: "G134567892", fullName: "سلمى الإدريسي (Salma IDRISSI)", base: 18.0 },
@@ -247,6 +263,19 @@ export const MassarGradebookModal: React.FC<MassarGradebookModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-950/60">
           {activeTab === "ROSTER_SCORES" ? (
             <div className="space-y-3">
+              <ManagementBridgePanel
+                source="GRADEBOOK"
+                isFr={isFr}
+                defaultExamKey={dsNumber}
+                marks={students.map((st) => ({
+                  massar: st.massarCode,
+                  name: st.fullName,
+                  mark: st.totalScore,
+                }))}
+                onRosterChange={(next) => {
+                  if (next) setStudents(rosterToEmptyScoreRecords(next, lessons));
+                }}
+              />
               <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
                 <table className="w-full text-xs text-start">
                   <thead className="bg-slate-950 text-slate-300 border-b border-slate-800 text-[11px] font-bold">

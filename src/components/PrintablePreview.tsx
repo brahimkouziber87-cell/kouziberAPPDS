@@ -216,6 +216,10 @@ interface PrintablePreviewProps {
   includeTeacherLogo?: boolean;
   logoVariant?: TeacherLogoVariant;
   includeLogoWatermark?: boolean;
+  /** نص العلامة المائية من ملف الأستاذ (اسم المؤسسة أو الأستاذ) */
+  watermarkText?: string;
+  /** الوضع المتقدم: شريط نماذج الهوامش وحزم LaTeX والأدوات المبتكرة فوق الورقة */
+  showAdvancedTools?: boolean;
   customLogoUrl?: string | null;
   customDocTitle?: string;
   customDocSubtitle?: string;
@@ -751,6 +755,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
   includeTeacherLogo = true,
   logoVariant = "ROYAL_GOLD",
   includeLogoWatermark = false,
+  watermarkText = "",
   customLogoUrl = null,
   customDocTitle = "",
   customDocSubtitle = "",
@@ -871,6 +876,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
   onToggleSheetViewMode,
   evalGridCustomConfig,
   readingModeConfig = DEFAULT_READING_MODE_CONFIG,
+  showAdvancedTools = true,
   subQuestionDecompositionMode = "STRUCTURED_ABC_ALL",
   onChangeSubQuestionDecompositionMode,
   customDiagnosticPaper = null,
@@ -1343,6 +1349,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
   );
   const ficheLesson = allLessons[selectedLessonIdx] || allLessons[0];
   const isFr = docLang === "FR" || isMission;
+  // شريط الأدوات المتقدمة جزء من واجهة الأستاذ (عربية)، فلا يتبع لغة الوثيقة
+  const toolbarFr = false;
   const isAr = docLang === "AR" && !isMission;
   const isBi = docLang === "BILINGUAL" && !isMission;
   const isDM = dmSubType === "DEVOIR_MAISON";
@@ -3394,8 +3402,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
         }
       `}</style>
 
-      {/* شريط تجويد المعاينة الحية وحزم LaTeX الاحترافية + مختبر WolframAlpha (يُخفى تلقائياً في وضع القراءة) */}
-      {!readingModeConfig.enabled && (
+      {/* شريط تجويد المعاينة الحية وحزم LaTeX الاحترافية + مختبر WolframAlpha (يُخفى تلقائياً في وضع القراءة وفي الوضع المبسّط) */}
+      {!readingModeConfig.enabled && showAdvancedTools && (
       <div className="no-print bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3 shadow-xs space-y-2.5">
         {/* شريط التبديل الفوري بين نماذج عرض الوثيقة والضبط التلقائي للهوامش (نموذج الفرض المحروس مقابل نموذج سلسلة التمارين وغيرها) */}
         <div className="bg-gradient-to-l from-indigo-50/90 via-slate-50 to-emerald-50/70 border border-indigo-200/80 rounded-xl p-2.5 space-y-2">
@@ -3407,10 +3415,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
               <div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-[11.5px] font-black text-slate-900">
-                    نماذج العرض والضبط التلقائي للهوامش (A4 Auto-Margins):
+                    نماذج العرض والضبط التلقائي للهوامش (A4):
                   </span>
                   <span className="px-2 py-0.5 rounded-md bg-indigo-950 text-amber-300 font-mono text-[10px] font-bold">
-                    {isFr ? activeMarginModelSpec.shortBadgeFr : activeMarginModelSpec.shortBadgeAr}
+                    {toolbarFr ? activeMarginModelSpec.shortBadgeFr : activeMarginModelSpec.shortBadgeAr}
                   </span>
                   {effectiveMarginOverride ? (
                     <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9.5px] font-extrabold">
@@ -3423,7 +3431,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                   )}
                 </div>
                 <p className="text-[10px] text-slate-600 font-medium mt-0.5">
-                  {isFr ? activeMarginModelSpec.descriptionFr : activeMarginModelSpec.descriptionAr}
+                  {toolbarFr ? activeMarginModelSpec.descriptionFr : activeMarginModelSpec.descriptionAr}
                 </p>
               </div>
             </div>
@@ -3484,7 +3492,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                     key={model.id}
                     type="button"
                     onClick={() => handleSelectDocumentViewModel(model)}
-                    title={isFr ? model.descriptionFr : model.descriptionAr}
+                    title={toolbarFr ? model.descriptionFr : model.descriptionAr}
                     className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all cursor-pointer flex items-center gap-1.5 ${
                       isSelected
                         ? model.id === "SERIE_TD_COMPACT"
@@ -3510,7 +3518,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           : "bg-violet-600"
                       }`}
                     />
-                    <span>{isFr ? model.labelFr : model.labelAr}</span>
+                    <span>{toolbarFr ? model.labelFr : model.labelAr}</span>
                     <span
                       className={`font-mono text-[9.5px] px-1.5 py-0.2 rounded ${
                         isSelected
@@ -3697,7 +3705,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                 title="ضبط الهوامش والمسافات تلقائياً لمنع تجاوز الصفحات وتأمين هوامش طباعة A4 مثالية"
               >
                 <Sparkles className="w-3 h-3" />
-                <span>ضبط تلقائي لصفحات A4 (Auto-Fit)</span>
+                <span>ضبط تلقائي لصفحات A4</span>
               </button>
 
               {autoFitCompactionScale < 1 && (
@@ -3745,7 +3753,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                   key={pkg.id}
                   type="button"
                   onClick={() => onChangeLatexPackageTheme?.(pkg.id)}
-                  title={isFr ? pkg.descriptionFr : pkg.descriptionAr}
+                  title={toolbarFr ? pkg.descriptionFr : pkg.descriptionAr}
                   className={`px-2.5 py-1 rounded-xl font-mono text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1 ${
                     isActive
                       ? "bg-indigo-950 text-amber-300 border-indigo-900 shadow-xs ring-1 ring-indigo-400"
@@ -3772,7 +3780,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                       ? "bg-white text-indigo-950 shadow-2xs font-black"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
-                  title={isFr ? surf.labelFr : surf.labelAr}
+                  title={toolbarFr ? surf.labelFr : surf.labelAr}
                 >
                   {surf.id === "PLAIN_WHITE"
                     ? "أبيض A4"
@@ -3798,7 +3806,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                 title="تخطيط الطباعة الحي (Print Layout): عرض فواصل الصفحات والهوامش الحية بالوقت الفعلي حسب مقاس PDF المختار (A4 / US Letter / Custom)"
               >
                 <Ruler className={`w-3.5 h-3.5 shrink-0 ${isPrintLayoutActive ? "text-amber-300" : "text-teal-700"}`} />
-                <span>تخطيط الطباعة · Print Layout</span>
+                <span>تخطيط الطباعة</span>
                 <span
                   className={`text-[9.5px] font-mono tabular-nums px-1.5 py-0.2 rounded ${
                     isPrintLayoutActive
@@ -3958,7 +3966,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                   : "ℹ️ فرض خفيف"}
               </span>
               <span className="text-[10.5px] text-slate-300 hidden xl:inline">
-                {isFr ? examTimeBalance.adviceFr : examTimeBalance.adviceAr}
+                {toolbarFr ? examTimeBalance.adviceFr : examTimeBalance.adviceAr}
               </span>
             </div>
           </div>
@@ -4000,10 +4008,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                       />
                     </div>
                     <div className="font-extrabold text-[11px] text-slate-900">
-                      {isFr ? preset.titleFr : preset.titleAr}
+                      {toolbarFr ? preset.titleFr : preset.titleAr}
                     </div>
                     <p className="text-[10px] text-slate-600 line-clamp-2">
-                      {isFr ? preset.captionFr : preset.captionAr}
+                      {toolbarFr ? preset.captionFr : preset.captionAr}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 pt-1">
@@ -4014,7 +4022,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           id: `bac_svg_${preset.id}_${Date.now()}`,
                           titleAr: preset.titleAr,
                           titleFr: preset.titleFr,
-                          caption: isFr ? preset.captionFr : preset.captionAr,
+                          caption: toolbarFr ? preset.captionFr : preset.captionAr,
                           dataUrl: preset.svgDataUrl,
                           widthPercent: 72,
                           alignment: "center",
@@ -4033,7 +4041,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           id: `bac_svg_prob_${preset.id}_${Date.now()}`,
                           titleAr: preset.titleAr,
                           titleFr: preset.titleFr,
-                          caption: isFr ? preset.captionFr : preset.captionAr,
+                          caption: toolbarFr ? preset.captionFr : preset.captionAr,
                           dataUrl: preset.svgDataUrl,
                           widthPercent: 75,
                           alignment: "center",
@@ -4138,9 +4146,9 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80">
           <span className="text-slate-700 font-semibold">
             <strong className="text-indigo-950">
-              {isFr ? selectedLatexPkg.labelFr : selectedLatexPkg.labelAr}:
+              {toolbarFr ? selectedLatexPkg.labelFr : selectedLatexPkg.labelAr}:
             </strong>{" "}
-            {isFr ? selectedLatexPkg.descriptionFr : selectedLatexPkg.descriptionAr}
+            {toolbarFr ? selectedLatexPkg.descriptionFr : selectedLatexPkg.descriptionAr}
           </span>
           <code
             dir="ltr"
@@ -4170,7 +4178,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           palette: pal.id,
                         })
                       }
-                      title={isFr ? pal.labelFr : pal.labelAr}
+                      title={toolbarFr ? pal.labelFr : pal.labelAr}
                       className={`px-2 py-0.5 rounded text-[10.5px] font-bold transition flex items-center gap-1 cursor-pointer ${
                         active
                           ? "bg-slate-900 text-white shadow-2xs"
@@ -4205,7 +4213,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           shading: sh.id,
                         })
                       }
-                      title={isFr ? sh.labelFr : sh.labelAr}
+                      title={toolbarFr ? sh.labelFr : sh.labelAr}
                       className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold transition cursor-pointer ${
                         active
                           ? "bg-indigo-900 text-amber-300"
@@ -4230,7 +4238,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
               >
                 {TCOLORBOX_FRAME_OPTIONS.map((fr) => (
                   <option key={fr.id} value={fr.id}>
-                    {isFr ? fr.labelFr : fr.labelAr}
+                    {toolbarFr ? fr.labelFr : fr.labelAr}
                   </option>
                 ))}
               </select>
@@ -4351,7 +4359,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                       style={{ backgroundColor: detected.accentColorHex }}
                     />
                     <span>
-                      ت{lIdx + 1}: {isFr ? detected.shortLabelFr : detected.shortLabelAr}
+                      ت{lIdx + 1}: {toolbarFr ? detected.shortLabelFr : detected.shortLabelAr}
                     </span>
                   </span>
                 );
@@ -4458,10 +4466,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                 type="button"
                 onClick={onOpenPrintLayoutTemplatesModal}
                 className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 text-cyan-200 border border-indigo-600 font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs hover:from-indigo-800 hover:to-indigo-900"
-                title={isFr ? "Bibliothèque de gabarits et structures de mise en page (7 formats)" : "مكتبة قوالب وهياكل الطباعة للوثائق الرياضية (7 هياكل)"}
+                title={toolbarFr ? "Bibliothèque de gabarits et structures de mise en page (7 formats)" : "مكتبة قوالب وهياكل الطباعة للوثائق الرياضية (7 هياكل)"}
               >
                 <LayoutTemplate className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{isFr ? activePrintTemplate.shortBadgeFr : activePrintTemplate.shortBadgeAr}</span>
+                <span>{toolbarFr ? activePrintTemplate.shortBadgeFr : activePrintTemplate.shortBadgeAr}</span>
               </button>
             )}
 
@@ -4470,10 +4478,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                 type="button"
                 onClick={onOpenExerciseSolutionQrModal}
                 className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-950 to-slate-900 text-amber-200 border border-amber-600/70 font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs hover:from-amber-900 hover:to-slate-800"
-                title={isFr ? "Générer et personnaliser les QR codes de solutions" : "توليد وتخصيص رموز QR لحلول التمارين الفردية وإدراجها في الطباعة"}
+                title={toolbarFr ? "Générer et personnaliser les QR codes de solutions" : "توليد وتخصيص رموز QR لحلول التمارين الفردية وإدراجها في الطباعة"}
               >
                 <QrCode className="w-3.5 h-3.5 text-amber-400" />
-                <span>{isFr ? "QR Solutions" : "رموز QR للحلول"}</span>
+                <span>{toolbarFr ? "QR Solutions" : "رموز QR للحلول"}</span>
                 {exerciseSolutionQrs && (
                   <span className="bg-amber-400 text-slate-950 text-[10px] px-1.5 py-0.2 rounded-full font-mono font-black">
                     {Object.values(exerciseSolutionQrs).filter((c) => c.enabled).length}
@@ -4489,7 +4497,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
               onClick={() => onOpenSevenStrategicProposals("ARCHITECTURE_STORE")}
               className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-[10px] font-bold border border-slate-300 cursor-pointer"
             >
-              ⚡ 7 Strategic Innovations Hub
+              ⚡ الأدوات المبتكرة السبع
             </button>
           )}
         </div>
@@ -4543,7 +4551,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-500/20 text-teal-200 border border-teal-500/40 font-mono font-black text-[10.5px]">
               <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
-              <span>Print Layout · تخطيط الطباعة الحي</span>
+              <span>تخطيط الطباعة الحي</span>
             </span>
             <code
               dir="ltr"
@@ -4626,7 +4634,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                   : "bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
               }`}
             >
-              {isPrintLayoutActive ? "إغلاق تخطيط الطباعة (Print Layout)" : "تفعيل تخطيط الطباعة الكامل"}
+              {isPrintLayoutActive ? "إغلاق تخطيط الطباعة" : "تفعيل تخطيط الطباعة الكامل"}
             </button>
 
             {onToggleSheetViewMode && (
@@ -4809,10 +4817,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                 >
                   <div className="flex items-center justify-between gap-2 text-[9.5px] font-sans font-extrabold">
                     <span className="bg-emerald-950/90 text-emerald-100 border border-emerald-500/50 px-2 py-0.5 rounded-full shadow-xs">
-                      ✂️ {isFr ? line.badgeLabelFr : line.badgeLabelAr}
+                      ✂️ {toolbarFr ? line.badgeLabelFr : line.badgeLabelAr}
                     </span>
                     <span className="bg-white/95 text-slate-900 border border-emerald-400/70 px-2 py-0.5 rounded-full font-mono text-[9px] shadow-xs">
-                      🛡️ {isFr ? line.subLabelFr : line.subLabelAr}
+                      🛡️ {toolbarFr ? line.subLabelFr : line.subLabelAr}
                     </span>
                   </div>
                 </div>
@@ -4998,6 +5006,18 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
         </div>
       )}
 
+      {/* العلامة المائية النصية من ملف الأستاذ */}
+      {watermarkText.trim() && (
+        <div
+          aria-hidden="true"
+          data-testid="teacher-text-watermark"
+          className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0 overflow-hidden"
+        >
+          <span className="text-[64px] font-black text-slate-900 opacity-[0.05] -rotate-[25deg] whitespace-nowrap">
+            {watermarkText}
+          </span>
+        </div>
+      )}
       {/* العلامة المائية الاختيارية لشعار الأستاذ في خلفية الورقة */}
       {includeLogoWatermark && (
         <div

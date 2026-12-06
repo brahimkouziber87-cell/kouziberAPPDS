@@ -241,7 +241,7 @@ export function computeModularArchitectureDiagnostics(
     },
     {
       componentId: "BRIDGE_LESSON_LOG_ENGINE",
-      componentNameAr: "جسر التكامل البيداغوجي الثنائي الاتجاه (/public/core/lesson-log-engine.js)",
+      componentNameAr: "جسر التكامل البيداغوجي الثنائي الاتجاه (PEDAGOGICAL_COMPANION_BRIDGE_V1)",
       roadmapPhase: "BRIDGE",
       isHealthy:
         bridgeBrief.schema === "lesson-log-companion-brief-v1" &&

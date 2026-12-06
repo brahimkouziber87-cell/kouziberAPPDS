@@ -8,6 +8,9 @@ import {
   SemesterType,
   TrackData,
 } from "../data/curriculum";
+import { getNote14208Annex, normalizedComponentWeights } from "../data/note14208Annexes";
+import { buildGraduatedSeries, STAR_LEVELS } from "./graduatedSeriesEngine";
+import { getDetailedCourseSections } from "./threeLevelLessonSummary";
 
 export interface ChapterMatrixRow {
   chapterNumber: string;
@@ -40,6 +43,11 @@ export interface Planning14208Slot {
   timingFr: string;
   durationAr: string;
   durationFr: string;
+  /** أسبوع الإعطاء (DM) أو الإنجاز (DS) وأسبوع التصحيح حسب ملحق المذكرة */
+  weekStart: number;
+  weekCorrected: number;
+  /** مكونات الفرض ونسب أهميتها كما في جدول الشعبة */
+  componentsAr: Array<{ labelAr: string; labelFr: string; weightPercent: number }>;
   chapters: Array<{
     chapterNumber: string;
     lessonAr: string;
@@ -95,6 +103,16 @@ export interface TeacherModePrintConfig {
 }
 
 export const TEACHER_MODE_STORAGE_KEY = "pedagogical_studio_teacher_mode_v1";
+
+/** ملف الأستاذ المحفوظ مرة واحدة (أو null إن لم يُحفظ بعد). */
+export function loadTeacherModeConfig(): Partial<TeacherModePrintConfig> | null {
+  try {
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(TEACHER_MODE_STORAGE_KEY) : null;
+    return raw ? (JSON.parse(raw) as Partial<TeacherModePrintConfig>) : null;
+  } catch {
+    return null;
+  }
+}
 
 export const DEFAULT_MOROCCAN_CLASS_BADGES: Array<{
   code: string;
@@ -191,43 +209,32 @@ export function computeTeacherSpaceGlobalStats(): {
 export function buildOfficial14208PlanningSchedule(track: TrackData): Planning14208Slot[] {
   const slots: Planning14208Slot[] = [];
   let chapterCounter = 1;
+  const annex = getNote14208Annex(track.code);
 
-  const weekTimings: Record<number, { dmAr: string; dmFr: string; dsAr: string; dsFr: string }> = {
-    1: {
-      dmAr: "الأسبوع 2 ← التصحيح في الأسبوع 4",
-      dmFr: "Semaine 2 → Correction Semaine 4",
-      dsAr: "الأسبوع 5 ← التصحيح في الأسبوع 6",
-      dsFr: "Semaine 5 → Correction Semaine 6",
-    },
-    2: {
-      dmAr: "الأسبوع 7 ← التصحيح في الأسبوع 9",
-      dmFr: "Semaine 7 → Correction Semaine 9",
-      dsAr: "الأسبوع 11 ← التصحيح في الأسبوع 12",
-      dsFr: "Semaine 11 → Correction Semaine 12",
-    },
-    3: {
-      dmAr: "الأسبوع 12 ← التصحيح في الأسبوع 14",
-      dmFr: "Semaine 12 → Correction Semaine 14",
-      dsAr: "الأسبوع 15 ← التصحيح في الأسبوع 16",
-      dsFr: "Semaine 15 → Correction Semaine 16",
-    },
-    4: {
-      dmAr: "الأسبوع 14 ← التصحيح في الأسبوع 15",
-      dmFr: "Semaine 14 → Correction Semaine 15",
-      dsAr: "الأسبوع 16 ← التصحيح في الأسبوع 17",
-      dsFr: "Semaine 16 → Correction Semaine 17",
-    },
+  // الأسابيع العامة تُستعمل فقط للمسالك غير الواردة في ملاحق المذكرة
+  const fallbackWeeks: Record<number, { dm: [number, number]; ds: [number, number] }> = {
+    1: { dm: [2, 4], ds: [5, 6] },
+    2: { dm: [7, 9], ds: [10, 11] },
+    3: { dm: [12, 14], ds: [15, 16] },
+    4: { dm: [13, 14], ds: [15, 16] },
   };
 
-  const isLettres = track.code.includes("LETTRES") || track.code === "TCLSH";
-  const dsDurationAr = isLettres ? "ساعة واحدة (1h)" : "ساعتان (2h)";
-  const dsDurationFr = isLettres ? "1 heure" : "2 heures";
+  const oneHour = annex ? annex.durationHours === 1 : track.code.includes("LETTRES") || track.code === "TCLSH";
+  const dsDurationAr = oneHour ? "ساعة واحدة (1h)" : "ساعتان (2h)";
+  const dsDurationFr = oneHour ? "1 heure" : "2 heures";
 
   for (const sem of ["S1", "S2"] as const) {
     const dsEntries = Object.entries(track.semesters[sem] || {});
     dsEntries.forEach(([dsKey, lessons], idx) => {
       const dsNum = idx + 1;
-      const timing = weekTimings[dsNum] || weekTimings[3];
+      const spec = annex?.[sem]?.[idx];
+      const weeks = spec
+        ? { dm: [spec.dm.given, spec.dm.corrected] as [number, number], ds: [spec.ds.week, spec.ds.corrected] as [number, number] }
+        : fallbackWeeks[dsNum] || fallbackWeeks[3];
+      const componentWeights = spec ? normalizedComponentWeights(spec) : [];
+      const componentsAr = spec
+        ? spec.components.map((c, i) => ({ labelAr: c.ar, labelFr: c.fr, weightPercent: componentWeights[i] }))
+        : lessons.map((l) => ({ labelAr: l.lessonAr, labelFr: l.lessonFr, weightPercent: l.weight }));
       const totalW = lessons.reduce((acc, l) => acc + (l.weight || 50), 0) || 100;
       const mappedChapters = lessons.map((l) => {
         const chNum = String(chapterCounter++).padStart(2, "0");
@@ -248,10 +255,13 @@ export function buildOfficial14208PlanningSchedule(track: TrackData): Planning14
         dsKey,
         titleAr: `فرض منزلي رقم ${dsNum}`,
         titleFr: `Devoir Maison N°${dsNum}`,
-        timingAr: timing.dmAr,
-        timingFr: timing.dmFr,
-        durationAr: "بحث منزلي (أسبوعان)",
-        durationFr: "Travail à domicile (2 semaines)",
+        timingAr: `يُعطى في الأسبوع ${weeks.dm[0]} ← التصحيح في الأسبوع ${weeks.dm[1]}`,
+        timingFr: `Donné semaine ${weeks.dm[0]} → Correction semaine ${weeks.dm[1]}`,
+        durationAr: "عمل منزلي",
+        durationFr: "Travail à domicile",
+        weekStart: weeks.dm[0],
+        weekCorrected: weeks.dm[1],
+        componentsAr,
         chapters: mappedChapters,
       });
 
@@ -263,10 +273,13 @@ export function buildOfficial14208PlanningSchedule(track: TrackData): Planning14
         dsKey,
         titleAr: `فرض محروس رقم ${dsNum}`,
         titleFr: `Devoir Surveillé N°${dsNum}`,
-        timingAr: timing.dsAr,
-        timingFr: timing.dsFr,
+        timingAr: `يُنجز في الأسبوع ${weeks.ds[0]} ← التصحيح في الأسبوع ${weeks.ds[1]}`,
+        timingFr: `Réalisé semaine ${weeks.ds[0]} → Correction semaine ${weeks.ds[1]}`,
         durationAr: dsDurationAr,
         durationFr: dsDurationFr,
+        weekStart: weeks.ds[0],
+        weekCorrected: weeks.ds[1],
+        componentsAr,
         chapters: mappedChapters,
       });
     });
@@ -497,17 +510,19 @@ export function buildNationalBacExamsCatalog(): NationalBacExamItem[] {
 export function mapStarFilterToCognitiveDistribution(
   starFilter: "ALL" | 1 | 2 | 3 | 4
 ): { n1: number; n2: number; n3: number; labelAr: string } {
+  // ★ و★★ = N1، ★★★ = N2، ★★★★ = N3 (STAR_LEVELS في graduatedSeriesEngine)
+  const lbl = (k: 1 | 2 | 3 | 4) => `${STAR_LEVELS[k].stars} ${STAR_LEVELS[k].labelAr} (${STAR_LEVELS[k].level})`;
   switch (starFilter) {
     case 1:
-      return { n1: 75, n2: 20, n3: 5, labelAr: "★ تطبيقات مباشرة للدرس (N1)" };
+      return { n1: 85, n2: 15, n3: 0, labelAr: lbl(1) };
     case 2:
-      return { n1: 50, n2: 40, n3: 10, labelAr: "★★ تمارين اعتيادية متدرجة (N1/N2)" };
+      return { n1: 70, n2: 25, n3: 5, labelAr: lbl(2) };
     case 3:
-      return { n1: 25, n2: 55, n3: 20, labelAr: "★★★ تمارين استدلال وتوليف (N2)" };
+      return { n1: 25, n2: 60, n3: 15, labelAr: lbl(3) };
     case 4:
-      return { n1: 15, n2: 35, n3: 50, labelAr: "★★★★ مسائل التحدي والوطنيات (N3)" };
+      return { n1: 15, n2: 35, n3: 50, labelAr: lbl(4) };
     default:
-      return { n1: 45, n2: 35, n3: 20, labelAr: "جميع المستويات (★ ← ★★★★)" };
+      return { n1: 45, n2: 40, n3: 15, labelAr: "جميع المستويات (★ ← ★★★★)" };
   }
 }
 
@@ -671,7 +686,17 @@ export function buildAdaptiveCourseBlocks(
 
   const romans = ["I", "II", "III", "IV", "V", "VI"];
 
+  // المحتوى الحقيقي للدرس (تعاريف، مبرهنات، أمثلة محلولة) عند توفره في ficheGenerator
+  const track = CURRICULUM_DB[row.trackCode];
+  const realCourse = track ? getDetailedCourseSections(lesson, track) : [];
+  const realDefs = realCourse.flatMap((c) => c.definitions);
+  const realThs = realCourse.flatMap((c) => c.theorems);
+  const realExs = realCourse.flatMap((c) => c.solvedExamples);
+
   return capsAr.map((capAr, idx) => {
+    const realDef = realDefs[idx];
+    const realTh = realThs[idx];
+    const realEx = realExs[idx];
     const capFr = capsFr[idx] || capsFr[0] || capAr;
     const qAr = questionsAr[idx % questionsAr.length] || questionsAr[0];
     const qFr = questionsFr[idx % questionsFr.length] || questionsFr[0];
@@ -691,13 +716,27 @@ export function buildAdaptiveCourseBlocks(
         solutionAr: `حل النشاط ${idx + 1}: بتعويض القيم العددية ومقارنة الطرفين، نلاحظ ثبات العلاقة، ومنه نستخلص الصياغة الرياضية الدقيقة للتعريف والخاصية الموالية.`,
         solutionFr: `Corrigé de l'activité ${idx + 1} : En évaluant les expressions et en comparant les deux membres, on observe l'invariance de la relation, ce qui conduit à la définition formelle ci-dessous.`,
       },
-      definitionBlock: {
+      definitionBlock: realDef
+        ? {
+            titleAr: `تعريف ${idx + 1}: ${realDef.termAr}`,
+            titleFr: `Définition ${idx + 1} : ${realDef.termFr}`,
+            contentAr: realDef.notationMath ? `${realDef.contentAr} ${realDef.notationMath}` : realDef.contentAr,
+            contentFr: realDef.notationMath ? `${realDef.contentFr} ${realDef.notationMath}` : realDef.contentFr,
+          }
+        : {
         titleAr: `تعريف ${idx + 1} (${lesson.lessonAr})`,
         titleFr: `Définition ${idx + 1} (${lesson.lessonFr})`,
         contentAr: `في إطار « ${lesson.lessonAr} »، نُعرّف المفهوم المرتبط بالقدرة (${capAr}) بالشروط الرياضية اللازمة والكافية التي تضمن وجوده ووحدانيته في مجموعة الدراسة.`,
         contentFr: `Dans le cadre du chapitre « ${lesson.lessonFr} », la notion associée à la capacité (${capFr}) est définie par les conditions nécessaires et suffisantes sur le domaine d'étude.`,
       },
-      propertyBlock: {
+      propertyBlock: realTh
+        ? {
+            titleAr: `خاصية ${idx + 1}: ${realTh.nameAr}`,
+            titleFr: `Propriété ${idx + 1} : ${realTh.nameFr}`,
+            contentAr: realTh.statementAr,
+            contentFr: realTh.statementFr,
+          }
+        : {
         titleAr: `خاصية أساسية ${idx + 1}`,
         titleFr: `Propriété fondamentale ${idx + 1}`,
         contentAr: `كل عنصر يحقق شروط التعريف السابق في « ${lesson.lessonAr} » يحقق العلاقة الاستنتاجية المباشرة التي تسمح بـ: ${capAr}.`,
@@ -715,7 +754,14 @@ export function buildAdaptiveCourseBlocks(
           `3. Conclure rigoureusement en encadrant le résultat final.`,
         ],
       },
-      solvedExampleBlock: {
+      solvedExampleBlock: realEx
+        ? {
+            questionAr: realEx.statementAr,
+            questionFr: realEx.statementFr,
+            solutionAr: realEx.solutionStepsAr.join("\n"),
+            solutionFr: realEx.solutionStepsFr.join("\n"),
+          }
+        : {
         questionAr: qAr,
         questionFr: qFr,
         solutionAr: `بتطبيق خطوات « الطريقة » أعلاه على المعطيات الواردة في السؤال: نتحقق من الشروط الأولية، ثم نعوض في الخاصية ${idx + 1} ونختزل العبارات لنحصل على النتيجة المطلوبة بدقة.`,
@@ -733,6 +779,7 @@ export interface GraduatedChapterExerciseCard {
   titleFr: string;
   questionCount: number;
   hasInteractiveGraphTag: boolean;
+  /** ★★★★ = وضعية غير مألوفة (N3) */
   isNationalBacStyle: boolean;
   tdBadgeAr?: string;
   lessonReminderAr: string;
@@ -741,102 +788,65 @@ export interface GraduatedChapterExerciseCard {
   sampleQuestionFr: string;
   stepByStepSolutionAr: string;
   stepByStepSolutionFr: string;
+  /** أسئلة التمرين الحقيقية كاملة */
+  questionsAr: string[];
+  questionsFr: string[];
+  /** عناصر الإجابة لكل سؤال (فارغة إن لم تتوفر) */
+  solutionsAr: string[];
+  solutionsFr: string[];
+  hasSolutions: boolean;
+  /** رقم التمرين الذي يُكمله (نفس المعطيات) */
+  continuesExercise?: number;
+  levelLabelAr: string;
 }
 
+export const GRADUATED_BANK_MAX = 17;
+
 /**
- * يبني بنك التمارين الـ 17 المصححة خطوة بخطوة لأي فصل في المسالك الـ 19،
- * مصنفة في 4 مستويات (★ تطبيق مباشر، ★★ اعتيادي، ★★★ استدلال، ★★★★ نمط الامتحان الوطني)
- * مع تذكير بالدرس وتصحيح مفصل ووسم المنحنى التفاعلي.
+ * بنك تمارين الفصل المتدرج بالنجوم (★ ← ★★★★)، مبني من تمارين الدرس الحقيقية (الصيغ A وB وC وD)
+ * عبر buildGraduatedSeries: ★ و★★ = N1، ★★★ = N2، ★★★★ = N3. لا يُكرر أي سؤال ولا يُضاف تمرين عام،
+ * فقد يقل عدد التمارين عن 17 إذا لم تتوفر تمارين كافية للدرس.
  */
 export function buildChapterGraduatedExercisesCatalog(
   row: ChapterMatrixRow
 ): GraduatedChapterExerciseCard[] {
   const { lesson } = row;
-  const capsAr =
-    lesson.capacitiesAr && lesson.capacitiesAr.length > 0
-      ? lesson.capacitiesAr
-      : [`تطبيق خاصيات ${lesson.lessonAr}`];
-  const capsFr =
-    lesson.capacitiesFr && lesson.capacitiesFr.length > 0
-      ? lesson.capacitiesFr
-      : [`Application des propriétés de ${lesson.lessonFr}`];
-  const variantQs = getVariantQuestions(lesson, "A", false, 0);
-  const qsAr =
-    variantQs.questionsAr.length > 0
-      ? variantQs.questionsAr
-      : [`أنجز المطلوب باستعمال خاصيات ${lesson.lessonAr}.`];
-  const qsFr =
-    variantQs.questionsFr.length > 0
-      ? variantQs.questionsFr
-      : [`Résoudre la question en utilisant les propriétés de ${lesson.lessonFr}.`];
-
   const isGraphChapter =
     /fonction|limite|dériv|suite|logarithm|exponent|intégral|دوال|نهايات|اشتقاق|متتاليات|لوغاريتم|أسي|تكامل/i.test(
       `${lesson.lessonFr} ${lesson.lessonAr}`
     );
+  const series = buildGraduatedSeries([lesson], GRADUATED_BANK_MAX);
+  const numbered = (qs: string[]) => qs.map((q, i) => `${i + 1}) ${q}`).join("\n");
 
-  return Array.from({ length: 17 }, (_, idx) => {
-    const num = idx + 1;
-    const starLevel: 1 | 2 | 3 | 4 =
-      num <= 5 ? 1 : num <= 10 ? 2 : num <= 14 ? 3 : 4;
-    const cognitiveBadge: "N1" | "N2" | "N3" =
-      starLevel === 1 ? "N1" : starLevel <= 3 ? "N2" : "N3";
-
-    const capAr = capsAr[idx % capsAr.length];
-    const capFr = capsFr[idx % capsFr.length] || capAr;
-    const baseQAr = qsAr[idx % qsAr.length];
-    const baseQFr = qsFr[idx % qsFr.length] || baseQAr;
-
-    const categoryPrefixAr =
-      starLevel === 1
-        ? "تطبيق مباشر"
-        : starLevel === 2
-        ? "تمرين تطبيقي متدرج"
-        : starLevel === 3
-        ? "تمرين استدلال وتوليف"
-        : "مسألة توليفية على نمط الامتحان الوطني";
-
-    const categoryPrefixFr =
-      starLevel === 1
-        ? "Application directe"
-        : starLevel === 2
-        ? "Exercice d'entraînement gradué"
-        : starLevel === 3
-        ? "Exercice de raisonnement & synthèse"
-        : "Problème de synthèse type Examen National";
-
-    const questionCount =
-      starLevel === 1
-        ? 2 + (num % 3)
-        : starLevel === 2
-        ? 4 + (num % 3)
-        : starLevel === 3
-        ? 5 + (num % 3)
-        : 7 + (num % 3);
-
+  return series.map((ex) => {
+    const def = STAR_LEVELS[ex.star];
+    const suffixAr = ex.continuesExercise ? ` — تتمة التمرين ${ex.continuesExercise}` : ex.path > 1 ? " — تمرين مماثل بقيم أخرى" : "";
+    const suffixFr = ex.continuesExercise ? ` — suite de l'exercice ${ex.continuesExercise}` : ex.path > 1 ? " — exercice analogue" : "";
+    const missingAr = "عناصر الإجابة غير متوفرة لهذا التمرين في البنك.";
+    const missingFr = "Éléments de réponse non disponibles pour cet exercice.";
     return {
-      exerciseNumber: num,
-      starLevel,
-      cognitiveBadge,
-      titleAr: `${categoryPrefixAr} ${num}: ${capAr}`,
-      titleFr: `${categoryPrefixFr} ${num} : ${capFr}`,
-      questionCount,
-      hasInteractiveGraphTag: isGraphChapter && (num === 6 || num === 7 || num === 13 || num >= 15),
-      isNationalBacStyle: starLevel === 4,
-      tdBadgeAr:
-        num === 9
-          ? "مسألة من الأعمال الموجهة 1"
-          : num === 10
-          ? "مسألة من الأعمال الموجهة 2"
-          : starLevel === 4
-          ? "نمط الامتحان الوطني"
-          : undefined,
-      lessonReminderAr: `تذكير بالدرس (${lesson.lessonAr}): لإنجاز هذا التمرين، نعتمد على الخاصية المرتبطة بـ « ${capAr} » مع التحقق المسبق من شروط التطبيق ومجموعة التعريف.`,
-      lessonReminderFr: `Rappel de cours (${lesson.lessonFr}) : Pour traiter cet exercice, on mobilise la propriété relative à « ${capFr} » après vérification des hypothèses.`,
-      sampleQuestionAr: baseQAr,
-      sampleQuestionFr: baseQFr,
-      stepByStepSolutionAr: `الخطوة 1: نحدد المعطيات وشروط التعريف المرتبطة بـ « ${capAr} ».\nالخطوة 2: نطبق الخاصية المناسبة من الدرس مع تفصيل مراحل الحساب والتبسيط.\nالخطوة 3: نصوغ النتيجة النهائية مؤطرة بوضوح (${cognitiveBadge} · ${"★".repeat(starLevel)}).`,
-      stepByStepSolutionFr: `Étape 1 : Identifier les hypothèses et le domaine liés à « ${capFr} ».\nÉtape 2 : Appliquer la propriété du cours en détaillant chaque transformation.\nÉtape 3 : Encadrer la conclusion finale (${cognitiveBadge} · ${"★".repeat(starLevel)}).`,
+      exerciseNumber: ex.number,
+      starLevel: ex.star,
+      cognitiveBadge: ex.level,
+      titleAr: `${def.labelAr}${suffixAr}`,
+      titleFr: `${def.labelFr}${suffixFr}`,
+      questionCount: ex.questionsAr.length,
+      hasInteractiveGraphTag: isGraphChapter && ex.star >= 3,
+      isNationalBacStyle: ex.star === 4,
+      tdBadgeAr: ex.star === 4 ? "وضعية غير مألوفة (N3)" : undefined,
+      lessonReminderAr: `القدرة المستهدفة: ${ex.capacityAr}`,
+      lessonReminderFr: `Capacité visée : ${ex.capacityFr}`,
+      sampleQuestionAr: numbered(ex.questionsAr),
+      sampleQuestionFr: numbered(ex.questionsFr),
+      stepByStepSolutionAr: ex.hasSolutions ? numbered(ex.solutionsAr) : missingAr,
+      stepByStepSolutionFr: ex.hasSolutions ? numbered(ex.solutionsFr.map((x, i) => x || ex.solutionsAr[i])) : missingFr,
+      questionsAr: ex.questionsAr,
+      questionsFr: ex.questionsFr,
+      solutionsAr: ex.solutionsAr,
+      solutionsFr: ex.solutionsFr,
+      hasSolutions: ex.hasSolutions,
+      continuesExercise: ex.continuesExercise,
+      levelLabelAr: `${def.stars} ${def.level} · ${def.labelAr}`,
     };
   });
 }
@@ -1052,13 +1062,13 @@ export function buildOfficialOp2007FicheDePlanification(
     ],
     evaluationAndSupportAr: {
       diagnosticAr: `تقويم تشخيصي قصير (10 دقائق) في بداية الفصل لرصد المكتسبات القبلية اللازمة لدرس « ${lesson.lessonAr} ».`,
-      homeworkAr: `الفرض المنزلي رقم ${dsNum} (DM N°${dsNum}): يُسلّم للتلاميذ قبل أسبوعين من الفرض المحروس رقم ${dsNum} ويُصحّح جماعياً.`,
+      homeworkAr: `الفرض المنزلي رقم ${dsNum} (DM N°${dsNum}): يُعطى ويُصحَّح جماعياً قبل الفرض المحروس رقم ${dsNum}، في الأسابيع المحددة في جدول الشعبة (المذكرة 142-08).`,
       remediationTdAr: `حصة الدعم والأعمال الموجهة: المسألتان التوجيهيتان (التمرينان 9 و10 من السلسلة رقم ${row.chapterNumber}) + مسائل نمط الوطني (15–17).`,
       toolsAndExtensionsAr: `سلسلة التمارين رقم ${row.chapterNumber} (17 تمريناً من ★ إلى ★★★★) · الآلة الحاسبة العلمية وبرمجية GeoGebra للتحقق المبياني.`,
     },
     evaluationAndSupportFr: {
       diagnosticFr: `Évaluation diagnostique rapide en début de chapitre sur les prérequis de « ${lesson.lessonFr} ».`,
-      homeworkFr: `Devoir Maison N°${dsNum} : distribué deux semaines avant le Devoir Surveillé N°${dsNum} et corrigé en classe.`,
+      homeworkFr: `Devoir Maison N°${dsNum} : donné et corrigé en classe avant le Devoir Surveillé N°${dsNum}, aux semaines fixées par le tableau de la filière (Note 142-08).`,
       remediationTdFr: `Soutien & Travaux Dirigés : problèmes guidés (exercices 9 et 10 de la série ${row.chapterNumber}) + problèmes type Bac (15–17).`,
       toolsAndExtensionsFr: `Série d'exercices N°${row.chapterNumber} (17 exercices gradués ★ à ★★★★) · Calculatrice scientifique et GeoGebra.`,
     },

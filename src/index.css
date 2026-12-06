@@ -899,3 +899,17 @@ html {
 ::selection {
   background: rgba(37, 99, 235, 0.22);
 }
+
+/* مقروئية الواجهة: حد أدنى 12px لنصوص الواجهة على الشاشة، دون المساس بورقة الوثيقة ولا بالطباعة */
+@media screen {
+  .text-\[8px\]:not(#printable-document-sheet *):not(.print-sheet *),
+  .text-\[8\.5px\]:not(#printable-document-sheet *):not(.print-sheet *),
+  .text-\[9px\]:not(#printable-document-sheet *):not(.print-sheet *),
+  .text-\[9\.5px\]:not(#printable-document-sheet *):not(.print-sheet *),
+  .text-\[10px\]:not(#printable-document-sheet *):not(.print-sheet *),
+  .text-\[10\.5px\]:not(#printable-document-sheet *):not(.print-sheet *),
+  .text-\[11px\]:not(#printable-document-sheet *):not(.print-sheet *),
+  .text-\[11\.5px\]:not(#printable-document-sheet *):not(.print-sheet *) {
+    font-size: 12px;
+  }
+}

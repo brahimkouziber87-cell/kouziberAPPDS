@@ -319,17 +319,17 @@ export const TCOLORBOX_FRAME_OPTIONS: Array<{
 }> = [
   {
     id: "ROUNDED_SHADOW",
-    labelAr: "زوايا دائرية مع ظل أكاديمي (Rounded + Shadow)",
+    labelAr: "زوايا دائرية مع ظل أكاديمي",
     labelFr: "Coins arrondis & ombre portée",
   },
   {
     id: "SHARP_DOUBLE",
-    labelAr: "إطار هندسي مزدوج حاد (Double Boxrule)",
+    labelAr: "إطار هندسي مزدوج حاد",
     labelFr: "Cadre double strict",
   },
   {
     id: "LEFT_ACCENT",
-    labelAr: "شريط جانبي عريض للمسائل (Bandeau Latéral)",
+    labelAr: "شريط جانبي عريض للمسائل",
     labelFr: "Bandeau latéral renforcé",
   },
 ];

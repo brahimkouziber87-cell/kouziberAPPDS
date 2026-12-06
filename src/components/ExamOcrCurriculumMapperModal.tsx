@@ -58,6 +58,13 @@ import {
   AlgebraicChainVerificationResult,
   verifyAlgebraicStepEquivalenceChain,
 } from "../utils/mathjsValidator";
+import { ManagementBridgePanel, ManagementBridgeMark } from "./ManagementBridgePanel";
+import {
+  loadStoredClassRoster,
+  ManagementClassRoster,
+  matchRosterStudent,
+  toMarkOver20,
+} from "../utils/managementBridgeContract";
 
 export interface ExamOcrScanResult {
   extractedRawText: string;
@@ -200,6 +207,9 @@ export const ExamOcrCurriculumMapperModal: React.FC<
 
   // حالة المصحح التلقائي لأوراق التلاميذ الممسوحة ضوئياً وإنتاج وثيقة التصحيح
   const [studentCopyCode, setStudentCopyCode] = useState("COPIE-2BAC-01");
+  // لائحة القسم المستوردة من تطبيق التدبير، ونقط الأوراق المصححة في هذه الجلسة (للتصدير)
+  const [bridgeRoster, setBridgeRoster] = useState<ManagementClassRoster | null>(() => loadStoredClassRoster());
+  const [gradedCopiesMarks, setGradedCopiesMarks] = useState<ManagementBridgeMark[]>([]);
   const [gradingReport, setGradingReport] =
     useState<OcrStudentGradingReport | null>(null);
   const [gradingModelUsed, setGradingModelUsed] = useState<string>("");
@@ -573,6 +583,24 @@ export const ExamOcrCurriculumMapperModal: React.FC<
       const sanitizedReportRes = validateAndSanitizeGradingReport(data.report);
       setMathSyntaxSummary(sanitizedReportRes.summary);
       setGradingReport(sanitizedReportRes.sanitizedReport);
+      {
+        const copyCode = String(customCopyCode || studentCopyCode || "").trim();
+        const matched = bridgeRoster
+          ? matchRosterStudent(bridgeRoster.students, { massar: copyCode, name: copyCode })
+          : null;
+        const entry: ManagementBridgeMark = {
+          massar: matched?.massar,
+          name: matched?.name || copyCode,
+          mark: toMarkOver20(
+            Number(sanitizedReportRes.sanitizedReport.totalAwardedPoints),
+            Number(sanitizedReportRes.sanitizedReport.totalMaxPoints) || 20
+          ),
+        };
+        setGradedCopiesMarks((prev) => [
+          entry,
+          ...prev.filter((p) => (entry.massar ? p.massar !== entry.massar : p.name !== entry.name)),
+        ]);
+      }
       setGradingModelUsed(data.modelUsed || "Gemini 3.8 Flash Auto-Grader");
       onNotify?.(
         "success",
@@ -1403,6 +1431,12 @@ export const ExamOcrCurriculumMapperModal: React.FC<
              ===================================================================== */}
           {studioMode === "STUDENT_PAPER_AUTO_GRADER" && (
             <div className="space-y-4">
+              <ManagementBridgePanel
+                source="OCR_GRADER"
+                marks={gradedCopiesMarks}
+                onNotify={onNotify}
+                onRosterChange={setBridgeRoster}
+              />
               {/* منطقة رفع ورقة التلميذ الممسوحة أو اختبار ورقة جاهزة */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
                 <div className="md:col-span-7 bg-slate-950/90 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-4 flex flex-col justify-center items-center text-center transition group relative">
@@ -1446,6 +1480,23 @@ export const ExamOcrCurriculumMapperModal: React.FC<
                       className="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1 text-xs font-mono text-cyan-300 w-36 text-left"
                     />
                   </div>
+                  {bridgeRoster && bridgeRoster.students.length > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-slate-300">التلميذ (لائحة القسم):</label>
+                      <select
+                        value={bridgeRoster.students.find((st) => (st.massar || st.name) === studentCopyCode) ? studentCopyCode : ""}
+                        onChange={(e) => e.target.value && setStudentCopyCode(e.target.value)}
+                        className="bg-slate-900 border border-slate-700 rounded-xl px-2 py-1 text-xs text-cyan-200 w-48"
+                      >
+                        <option value="">— اختر التلميذ —</option>
+                        {bridgeRoster.students.map((st) => (
+                          <option key={st.massar || st.name} value={st.massar || st.name}>
+                            {st.orderNum ? `${st.orderNum}. ` : ""}{st.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div className="space-y-1.5">
                     <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1.5">

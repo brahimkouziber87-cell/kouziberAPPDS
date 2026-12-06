@@ -46,6 +46,8 @@ import {
   Star,
   Split,
   GraduationCap,
+  CalendarDays,
+  FilePlus2,
 } from "lucide-react";
 import {
   BilingualLayout,
@@ -181,6 +183,8 @@ export interface TopNavigationHeaderProps {
 
   // New Quality Features & Dual Mode
   uiMode?: "ESSENTIAL" | "EXPERT";
+  onOpenClassDashboard?: () => void;
+  onOpenNewExamWizard?: () => void;
   onToggleUiMode?: () => void;
   onOpenCommandPalette?: () => void;
   onOpenClassroomProjection?: () => void;
@@ -288,6 +292,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
   onOpenWeeklyTimetable,
   onOpenLessonPresentation,
   onOpenGeoGebraLibrary,
+  onOpenMassarGradebook,
   onOpenVoiceCommandStudio,
   isVoiceListening,
   showA4LivePageBreaks,
@@ -295,6 +300,8 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
   economicTwoUpPrintMode,
   onToggleEconomicTwoUpPrintMode,
   uiMode = "EXPERT",
+  onOpenClassDashboard,
+  onOpenNewExamWizard,
   onToggleUiMode,
   onOpenCommandPalette,
   onOpenEvalGridTemplatesLibrary,
@@ -500,13 +507,41 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
           </div>
         </div>
 
+        {/* Zone 1.4: لوحة القسم والفرض الجديد (ظاهران دائماً، حتى على الهاتف) */}
+        <div className="flex items-center gap-1 shrink-0">
+          {onOpenClassDashboard && (
+            <button
+              type="button"
+              onClick={onOpenClassDashboard}
+              className="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-[12px] font-black flex items-center gap-1 cursor-pointer"
+              title="لوحة القسم: الأسبوع الحالي والفرض القادم حسب الرزنامة"
+              data-testid="open-class-dashboard"
+            >
+              <CalendarDays className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span className="hidden sm:inline">لوحة القسم</span>
+            </button>
+          )}
+          {onOpenNewExamWizard && (
+            <button
+              type="button"
+              onClick={onOpenNewExamWizard}
+              className="h-8 px-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[12px] font-black flex items-center gap-1 cursor-pointer"
+              title="فرض جديد في 3 خطوات من ملاحق المذكرة 142-08"
+              data-testid="open-new-exam-wizard"
+            >
+              <FilePlus2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">فرض جديد</span>
+            </button>
+          )}
+        </div>
+
         {/* Zone 1.5: أزرار لوحة الأوامر السريعة ونمط الواجهة */}
-        <div className="hidden sm:flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           {onOpenCommandPalette && (
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              className="flex items-center gap-1 h-7 px-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700/80 transition-all text-[10.5px] font-semibold cursor-pointer shadow-xs"
+              className="hidden sm:flex items-center gap-1 h-7 px-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700/80 transition-all text-[10.5px] font-semibold cursor-pointer shadow-xs"
               title="لوحة الأوامر السريعة الشاملة (Ctrl+K / ⌘K)"
             >
               <Search className="w-3 h-3 text-cyan-400 shrink-0" />
@@ -528,12 +563,12 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
               }`}
               title={
                 uiMode === "ESSENTIAL"
-                  ? "التبديل إلى نمط الاستوديو الخبير المتقدم"
-                  : "التبديل إلى النمط السريع المبسط (3 نقرات فقط)"
+                  ? "الوضع المبسّط مفعّل: اضغط لإظهار الأدوات المتقدمة (محاكي الخطوط، الهوامش، حزم LaTeX)"
+                  : "الوضع المتقدم مفعّل: اضغط للعودة إلى الوضع المبسّط"
               }
             >
               <Zap className={`w-3 h-3 shrink-0 ${uiMode === "ESSENTIAL" ? "text-slate-950" : "text-amber-400"}`} />
-              <span>{uiMode === "ESSENTIAL" ? "3 نقرات" : "متقدم"}</span>
+              <span>{uiMode === "ESSENTIAL" ? "مبسّط" : "متقدم"}</span>
             </button>
           )}
         </div>
@@ -2118,13 +2153,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                   onClick: onOpenVoiceCommandStudio,
                   isActive: !!isVoiceListening,
                 },
-                onOpenGeoGebraLibrary && {
-                  id: "geogebra",
-                  label: "مكتبة GeoGebra",
-                  description: "قوالب تفاعلية وإدراج الأشكال الهندسية في التمارين",
-                  icon: Compass,
-                  iconClassName: "text-cyan-600",
-                  onClick: onOpenGeoGebraLibrary,
+                onOpenMassarGradebook && {
+                  id: "massar-gradebook",
+                  label: "دفتر نقط الفرض (مسار)",
+                  description: "إدخال نقط التمارين وتصديرها نحو تطبيق التدبير",
+                  icon: FileSpreadsheet,
+                  iconClassName: "text-emerald-600",
+                  onClick: onOpenMassarGradebook,
                 },
                 onOpenWeeklyTimetable && {
                   id: "timetable",
@@ -2134,30 +2169,6 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                   iconClassName: "text-indigo-600",
                   onClick: onOpenWeeklyTimetable,
                 },
-                onOpenEvalGridTemplatesLibrary && {
-                  id: "grids",
-                  label: "شبكات التقويم 142-08",
-                  description: "قوالب شبكات التقويم المتوافقة مع المذكرة وتعديلها",
-                  icon: Table2,
-                  iconClassName: "text-emerald-600",
-                  onClick: onOpenEvalGridTemplatesLibrary,
-                },
-                onOpenDidacticChecklist && {
-                  id: "checklist",
-                  label: "بطاقة التأشير الديداكتيكي",
-                  description: "مراقبة مطابقة الوثيقة للمذكرة 142-08",
-                  icon: FileCheck2,
-                  iconClassName: "text-cyan-700",
-                  onClick: onOpenDidacticChecklist,
-                },
-                onOpenCustomExamComposer && {
-                  id: "composer",
-                  label: "امتحان هجين",
-                  description: "تأليف امتحان تركيبي بدمج تمارين عدة دروس",
-                  icon: Layers,
-                  iconClassName: "text-sky-600",
-                  onClick: onOpenCustomExamComposer,
-                },
                 onOpenDualExamComparison && {
                   id: "compare",
                   label: "مقارنة فرضين",
@@ -2165,22 +2176,6 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                   icon: Split,
                   iconClassName: "text-indigo-600",
                   onClick: onOpenDualExamComparison,
-                },
-                onOpenAsymptoteVisualizer && {
-                  id: "asymptotes",
-                  label: "مستكشف المنحنيات C_f",
-                  description: "المقاربات والفروع اللانهائية وتمثيل الدوال",
-                  icon: TrendingUp,
-                  iconClassName: "text-sky-700",
-                  onClick: onOpenAsymptoteVisualizer,
-                },
-                onOpenOcrScanner && {
-                  id: "ocr",
-                  label: "التصحيح بالمسح الضوئي (OCR)",
-                  description: "تصحيح أوراق التلاميذ الممسوحة مع تحسين جودة الصورة",
-                  icon: ScanLine,
-                  iconClassName: "text-emerald-700",
-                  onClick: onOpenOcrScanner,
                 },
                 onOpenLmsExport && {
                   id: "lms",
@@ -2204,7 +2199,8 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
               )}
             />
 
-            <div className="flex flex-wrap items-center gap-1 p-0.5 bg-slate-50/90 rounded-lg border border-slate-200/80">
+            {/* على الهاتف: المراجعة والمطابقة في شريط الحالة أسفل الورقة، والإعدادات في الشريط السريع */}
+            <div className="hidden sm:flex flex-wrap items-center gap-1 p-0.5 bg-slate-50/90 rounded-lg border border-slate-200/80">
 
               <button
                 type="button"

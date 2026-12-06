@@ -24,6 +24,63 @@ import {
 } from "./parametricCorrections";
 
 /**
+ * يوزع نقط التمرين على الأسئلة بمضاعفات 0.25 بحيث يساوي المجموع نقطة التمرين بالضبط.
+ * النقط المخصصة يدوياً (customBaremes) تُحترم، ويوزَّع الباقي على الأسئلة الأخرى،
+ * ويُمنح الربع الزائد للأسئلة الأخيرة (أسئلة التوليف عادةً).
+ */
+export function distributeQuarterPoints(
+  totalPoints: number,
+  count: number,
+  customBaremes?: (number | undefined)[]
+): number[] {
+  const n = Math.max(1, count);
+  const totalUnits = Math.max(0, Math.round(totalPoints * 4));
+  const units: (number | undefined)[] = Array.from({ length: n }, (_, i) => {
+    const custom = customBaremes?.[i];
+    return typeof custom === "number" && Number.isFinite(custom) && custom >= 0
+      ? Math.round(custom * 4)
+      : undefined;
+  });
+  const freeIdx = units.map((u, i) => (u === undefined ? i : -1)).filter((i) => i >= 0);
+  if (freeIdx.length > 0) {
+    const fixedUnits = units.reduce<number>((acc, u) => acc + (u ?? 0), 0);
+    const remaining = Math.max(0, totalUnits - fixedUnits);
+    const base = Math.floor(remaining / freeIdx.length);
+    let extra = remaining - base * freeIdx.length;
+    for (const i of freeIdx) units[i] = base;
+    for (let k = freeIdx.length - 1; k >= 0 && extra > 0; k--, extra--) {
+      units[freeIdx[k]] = (units[freeIdx[k]] as number) + 1;
+    }
+    // كل سؤال يستحق ربع نقطة على الأقل؛ عند الحاجة نأخذ الربع من السؤال الأغنى.
+    for (const i of freeIdx) {
+      if (units[i] === 0) {
+        const donor = freeIdx.reduce((best, j) => ((units[j] as number) > (units[best] as number) ? j : best), freeIdx[0]);
+        if ((units[donor] as number) > 1) {
+          units[donor] = (units[donor] as number) - 1;
+          units[i] = 1;
+        }
+      }
+    }
+  }
+  return units.map((u) => (u ?? 0) / 4);
+}
+
+/**
+ * يقسم نقطة السؤال إلى (الخاصية ~35% · الاستدلال ~40% · النتيجة الباقي) بمضاعفات 0.25،
+ * ومجموع الأجزاء يساوي نقطة السؤال بالضبط.
+ */
+export function splitQuarterBreakdown(points: number): [number, number, number] {
+  const units = Math.max(0, Math.round(points * 4));
+  if (units <= 1) return [0, 0, units / 4];
+  if (units === 2) return [0, 0.25, 0.25];
+  const statement = Math.max(1, Math.round(units * 0.35));
+  const reasoning = Math.max(1, Math.round(units * 0.4));
+  const result = Math.max(1, units - statement - reasoning);
+  const overflow = statement + reasoning + result - units;
+  return [statement / 4, (reasoning - overflow) / 4, result / 4];
+}
+
+/**
  * يحاول بناء عناصر إجابة مطابقة حرفياً لمعطيات التمرين المعروض (النموذج والمتغير العددي).
  * يعيد null إذا لم يكن التمرين من التمارين النموذجية المعروفة.
  */
@@ -133,13 +190,21 @@ export function generateExerciseCorrection(
       activeCustomSolFr?.length || 0
     );
     const totalPtsNum = (weight * 20) / 100;
-    const defaultPerQ = Math.max(0.25, Math.round((totalPtsNum / Math.max(1, count)) * 4) / 4);
+    const questionPoints = distributeQuarterPoints(totalPtsNum, count, lesson.customQuestionBaremes);
 
     for (let i = 0; i < count; i++) {
-      const qPts =
-        lesson.customQuestionBaremes && lesson.customQuestionBaremes[i] !== undefined
-          ? lesson.customQuestionBaremes[i]
-          : defaultPerQ;
+      const qPts = questionPoints[i];
+      const [statementPts, reasoningPts, resultPts] = splitQuarterBreakdown(qPts);
+      const breakdownAr = [
+        [statementPts, "صياغة القاعدة أو الخاصية الرياضية المناسبة"],
+        [reasoningPts, "سلامة المراحل الحسابية والاستدلال المنطقي"],
+        [resultPts, "تأطير النتيجة النهائية ومطابقتها للمطلوب"],
+      ] as const;
+      const breakdownFr = [
+        [statementPts, "Énoncé de la propriété ou méthode adéquate"],
+        [reasoningPts, "Exactitude des calculs et enchaînement logique"],
+        [resultPts, "Formulation et encadrement du résultat final"],
+      ] as const;
       const sAr =
         activeCustomSolAr?.[i] ||
         activeCustomSolFr?.[i] ||
@@ -155,16 +220,12 @@ export function generateExerciseCorrection(
         solutionTextAr: sAr,
         solutionTextFr: sFr,
         bareme: `${Number(qPts).toFixed(2).replace(/\.00$/, ".0").replace(/(\.\d)0$/, "$1")} pt`,
-        baremeBreakdownAr: [
-          `${(qPts * 0.35).toFixed(2)} ن : صياغة القاعدة أو الخاصية الرياضية المناسبة`,
-          `${(qPts * 0.4).toFixed(2)} ن : سلامة المراحل الحسابية والاستدلال المنطقي`,
-          `${(qPts * 0.25).toFixed(2)} ن : تأطير النتيجة النهائية ومطابقتها للمطلوب`,
-        ],
-        baremeBreakdownFr: [
-          `${(qPts * 0.35).toFixed(2)} pt : Énoncé de la propriété ou méthode adéquate`,
-          `${(qPts * 0.4).toFixed(2)} pt : Exactitude des calculs et enchaînement logique`,
-          `${(qPts * 0.25).toFixed(2)} pt : Formulation et encadrement du résultat final`,
-        ],
+        baremeBreakdownAr: breakdownAr
+          .filter(([pts]) => pts > 0)
+          .map(([pts, label]) => `${pts.toFixed(2)} ن : ${label}`),
+        baremeBreakdownFr: breakdownFr
+          .filter(([pts]) => pts > 0)
+          .map(([pts, label]) => `${pts.toFixed(2)} pt : ${label}`),
         pedagogicalNoteAr: lesson.isImportedSimulation
           ? "محاكاة فرض مستورد: تقبل كل طريقة مكافئة تؤدي إلى نفس النتيجة مع احترام تدرج سلم التنقيط."
           : undefined,
@@ -641,7 +702,12 @@ export function generateSerieBlockCorrection(
     let solAr = "";
     let solFr = "";
 
-    if (subCat === "هندسة فضائية" || titleFr.includes("espace")) {
+    // عناصر الإجابة الحقيقية للتمرين (السلاسل المتدرجة بالنجوم) لها الأولوية على القوالب العامة
+    const realAr = block.solutionsAr?.[qIdx]?.trim();
+    if (realAr) {
+      solAr = realAr;
+      solFr = block.solutionsFr?.[qIdx]?.trim() || realAr;
+    } else if (subCat === "هندسة فضائية" || titleFr.includes("espace")) {
       if (qIdx === 0) {
         solAr = `شرط تماس المستوى $(P_m)$ مع الفلكة $(S)$ :
 نحسب مسافة المركز $\\Omega$ عن المستوى $(P_m)$ :

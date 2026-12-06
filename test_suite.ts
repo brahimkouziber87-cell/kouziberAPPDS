@@ -129,8 +129,7 @@ import {
   normalizeImportedCompanionDocument,
   buildCompanionDocumentExportPayload,
 } from './src/utils/companionPedagogicalBridge.ts';
-import { createRequire } from 'module';
-import { generateSubQuestionAlignedCorrection, generateExerciseCorrection } from './src/utils/correctionGenerator.ts';
+import { generateSubQuestionAlignedCorrection, generateExerciseCorrection, distributeQuarterPoints } from './src/utils/correctionGenerator.ts';
 import { getQuestionBaremesAndLevels, SPACE_SPHERE_VARIANTS } from './src/data/curriculum.ts';
 import {
   buildNationalExamenBlanc20PtsDossier,
@@ -789,8 +788,8 @@ try {
   const customSerieBlocks = generateCustomCountSerieExercises(s2Lessons, 6, "A");
   assert(
     customSerieBlocks.length === 6 &&
-      !customSerieBlocks[0].questionsAr[0].includes("أحسب وبسط التعابير الرياضية الأساسية المرتبطة بـ") &&
-      customSerieBlocks.every((b) => b.questionsAr.length >= 3 && b.questionsFr.length >= 3),
+      !customSerieBlocks.some((b) => b.questionsAr.some((q) => q.includes("أحسب وبسط التعابير الرياضية الأساسية المرتبطة بـ"))) &&
+      customSerieBlocks.every((b) => b.questionsAr.length >= 1 && b.questionsFr.length === b.questionsAr.length && !!b.level),
     "Custom-count Serie exercises (N1, N2, N3) use real mathematical questions from lesson variants A & B instead of generic meta-placeholders"
   );
 
@@ -2528,7 +2527,7 @@ try {
   assert(false, `Section 33 test crashed: ${e.message}`);
 }
 
-console.log("\n--- 34. Testing Companion Pedagogical Bridge (/public/core/lesson-log-engine.js & companionPedagogicalBridge.ts) ---");
+console.log("\n--- 34. Testing Companion Pedagogical Bridge (companionPedagogicalBridge.ts) ---");
 try {
   // 1. Test buildCompanionAppPedagogicalBrief for struggling class (<10 average, high struggling <8)
   const strugglingBrief = buildCompanionAppPedagogicalBrief({
@@ -2591,29 +2590,6 @@ try {
     `Mechanism 2 (LessonLogEngine.normalizeImportedCompanionDocument): normalized ${normPreview.digitalLibraryEntry.kindLabelAr} into Digital Library (${normPreview.digitalLibraryEntry.id}) & Cahier de Texte (${normPreview.cahierDeTexteLogEntry.allocatedHours})`
   );
 
-  // 4. Verify standalone /public/core/lesson-log-engine.js CommonJS execution
-  const requireCjs = createRequire(import.meta.url);
-  const cjsEngine = requireCjs("./public/core/lesson-log-engine.js");
-  const cjsBrief = cjsEngine.buildCompanionAppPedagogicalBrief({
-    trackCode: "2BAC_SM",
-    semester: "S2",
-    classAverage: 14.2,
-    passRatePercent: 85,
-    strugglingCount: 1,
-    totalStudents: 28,
-  });
-  const cjsNormalized = cjsEngine.normalizeImportedCompanionDocument(exportedBridgeDoc);
-
-  assert(
-    typeof cjsEngine.buildCompanionAppPedagogicalBrief === "function" &&
-      typeof cjsEngine.normalizeImportedCompanionDocument === "function" &&
-      cjsBrief.classIdentity.coefficient === 9 &&
-      cjsBrief.automatedPedagogicalRecommendation.recommendationCategory === "SYNTHESIS_SERIES_OR_DS" &&
-      cjsNormalized.isValid === true &&
-      cjsNormalized.cahierDeTexteLogEntry.allocatedHours === "2h",
-    `Standalone /public/core/lesson-log-engine.js verified: 2BAC_SM coef=${cjsBrief.classIdentity.coefficient}, recommendation=${cjsBrief.automatedPedagogicalRecommendation.recommendationCategory}, cahierDeTexteLogEntry ready`
-  );
-
   // 5. Verify all 7 document kinds (including COMPLETE_UNIT_DOSSIER, STANDALONE_SUMMARY, REPARTITION_CERTIF) & round-trip alias compatibility
   const normDossier = normalizeImportedCompanionDocument({
     documentType: "COMPLETE_UNIT_DOSSIER",
@@ -2621,7 +2597,7 @@ try {
     semester: "S2",
     lessons: track2BacPc.semesters.S1.DS1,
   });
-  const normSummary = cjsEngine.normalizeImportedCompanionDocument({
+  const normSummary = normalizeImportedCompanionDocument({
     documentType: "STANDALONE_SUMMARY",
     trackCode: "TERM_SPE_FR",
     semester: "S1",
@@ -3327,9 +3303,9 @@ try {
   assert(
     MOROCCAN_NOTE_14208_OFFICIAL_CATALOG.length === 22 &&
       allCatalogConsistent &&
-      NOTE_14208_MANDATORY_REGULATORY_RULES.length === 4 &&
+      NOTE_14208_MANDATORY_REGULATORY_RULES.length === 7 &&
       lettres2BacStd.officialDurationAr.includes("مراقبة مستمرة فقط"),
-    `MOROCCAN_NOTE_14208_OFFICIAL_CATALOG validates all 22 official Moroccan high school tracks (annualDsCount = S1+S2, annualDsHours = count×duration, 4 mandatory rules, 2BAC_LETTRES continuous assessment only)`
+    `MOROCCAN_NOTE_14208_OFFICIAL_CATALOG validates all 22 official Moroccan high school tracks (annualDsCount = S1+S2, annualDsHours = count×duration, 7 mandatory rules, 2BAC_LETTRES continuous assessment only)`
   );
 
   const mixedBilingualSegments = parseMixedMathText(
@@ -3354,7 +3330,7 @@ try {
     (["S1", "S2"] as const).every((sem) =>
       (Object.values(trackObj.semesters[sem]) as LessonItem[][]).every(
         (dsList: LessonItem[]) =>
-          dsList.length >= 2 &&
+          dsList.length >= 1 &&
           dsList.reduce((acc: number, item: LessonItem) => acc + item.weight, 0) === 100 &&
           dsList.every((item: LessonItem) => (item.capacitiesAr?.length ?? 0) >= 1)
       )
@@ -3364,7 +3340,7 @@ try {
     checkMultiLessonDsWeights(tctTrack) &&
       checkMultiLessonDsWeights(svtTrack) &&
       checkMultiLessonDsWeights(steTrack) &&
-      CURRICULUM_DB["2BAC_ECO_TGC"].semesters.S1.DS2.length >= 2 &&
+      CURRICULUM_DB["2BAC_ECO_TGC"].semesters.S1.DS3.length >= 2 &&
       CURRICULUM_DB["1BAC_STE_STM"].semesters.S1.DS1.length >= 2 &&
       CURRICULUM_DB["1BAC_STE_STM"].semesters.S1.DS2.length >= 2 &&
       CURRICULUM_DB["1BAC_STE_STM"].semesters.S1.DS3.length >= 2 &&
@@ -3700,6 +3676,40 @@ try {
   });
   assert(sumsOk, "Correction barème breakdown sums exactly to the points printed on the exam for each question");
 
+  // f-bis) fallback path (lesson with custom sample solutions, no barème): quarter points, exact totals
+  const isQuarter = (x: number) => Math.abs(x * 4 - Math.round(x * 4)) < 1e-9;
+  const fallbackCases: [number, number][] = [[50, 3], [60, 7], [40, 6], [25, 3], [15, 5], [10, 6]];
+  const fallbackOk = fallbackCases.every(([w, c]) => {
+    const qs = Array.from({ length: c }, (_, i) => `Question ${i + 1}`);
+    const corr = generateExerciseCorrection(
+      { lessonAr: "درس", lessonFr: "Leçon", weight: w, hours: "6h", capacitiesAr: [], capacitiesFr: [], sampleSolutionFr: qs, sampleSolutionAr: qs } as any,
+      0,
+      "A",
+      qs,
+      qs
+    );
+    const pts = corr.solutions.map((s) => Number(s.bareme.replace(/[^\d.]/g, "")));
+    const parts = corr.solutions.map((s) =>
+      [s.baremeBreakdownAr, s.baremeBreakdownFr].map((lines) =>
+        lines.map((l) => Number((l.match(/^\s*(\d+(?:\.\d+)?)/) || [])[1]))
+      )
+    );
+    const sum = pts.reduce((a, p) => a + p, 0);
+    return (
+      Math.abs(sum - (w * 20) / 100) < 1e-9 &&
+      pts.every((p) => isQuarter(p) && p >= 0.25) &&
+      parts.every((langs, i) =>
+        langs.every((ls) => ls.every(isQuarter) && Math.abs(ls.reduce((a, x) => a + x, 0) - pts[i]) < 1e-9)
+      )
+    );
+  });
+  assert(fallbackOk, "Fallback correction: per-question points are 0.25 multiples summing to the exercise total, breakdown too");
+  const custom = distributeQuarterPoints(10, 4, [4, undefined, undefined, undefined]);
+  assert(
+    custom[0] === 4 && Math.abs(custom.reduce((a, x) => a + x, 0) - 10) < 1e-9 && custom.every(isQuarter),
+    "distributeQuarterPoints keeps manual barèmes and spreads the remainder in 0.25 steps"
+  );
+
   // g) manual levels: each level's share is split evenly among its questions
   const manual = getQuestionBaremesAndLevels(25, 4, 40, 40, 20, undefined, ["N1", "N3", "N2", "N3"]);
   const total = manual.reduce((a, m) => a + Number(m.points), 0);
@@ -3858,10 +3868,11 @@ try {
       n1Activities === courseN1.length &&
       n2Activities < n1Activities &&
       n3Activities === 1 &&
-      chapterBank17.length === 17 &&
-      chapterBank17.filter((e) => e.starLevel === 1).length === 5 &&
-      chapterBank17.filter((e) => e.starLevel === 4 && e.isNationalBacStyle).length === 3,
-    `Adaptive 3-Level Course (N1=${n1Activities} activities, N2=${n2Activities}, N3=${n3Activities}) & 17-Exercise Graduated Bank (5 ★, 5 ★★, 4 ★★★, 3 ★★★★ Bac style) verified`
+      chapterBank17.length >= 3 &&
+      chapterBank17.length <= 17 &&
+      chapterBank17.every((e) => e.questionsAr.length === e.questionCount && e.questionCount >= 1) &&
+      chapterBank17.filter((e) => e.starLevel === 4).every((e) => e.isNationalBacStyle && e.cognitiveBadge === "N3"),
+    `Adaptive 3-Level Course (N1=${n1Activities} activities, N2=${n2Activities}, N3=${n3Activities}) & graduated bank of ${chapterBank17.length} real exercises (★★★★ = N3) verified`
   );
 
   // Verify Official OP 2007 A4 Landscape Fiche de Planification & Discovery Activities Sheet (/activites)
@@ -3920,6 +3931,447 @@ try {
   );
 } catch (e: any) {
   assert(false, `Section 46 Teacher Space test crashed: ${e.message}`);
+}
+
+// --- 47. Management app bridge (kouziberAPP, PEDAGOGICAL_COMPANION_BRIDGE_V1) ---
+console.log("\n--- 47. Testing the bridge with the management app (roster in, marks out, class cards) ---");
+try {
+  const bridge = await import("./src/utils/managementBridgeContract.ts");
+  const { parseAndResolveCompanionBriefForStudio } = await import("./src/utils/companionPedagogicalBridge.ts");
+
+  const tracks = [
+    ["2BAC-PC-1", "PC", "2BAC_PC"],
+    ["1BAC-SE-BIOF-1", "SE", "1BAC_SE"],
+    ["2BAC-SMA-1", "SM", "2BAC_SM"],
+    ["1BAC-SM-1", "SM", "1BAC_SM"],
+    ["TCS-1", "TCS", "TCS"],
+    ["TCL-2", "LIT", "TCLSH"],
+    ["2BAC-SVT-1", "SVT", "2BAC_SVT_AGRO"],
+    ["2BAC-ECO-1", "ECO", "2BAC_ECO_TGC"],
+    ["1BAC-LSH-1", "BAC_LSH", "1BAC_LETTRES"],
+    ["الثانية باك علوم فيزيائية 3", "", "2BAC_PC"],
+  ] as const;
+  const badTracks = tracks.filter(([cls, code, expected]) => bridge.resolveStudioTrackCode(cls, code) !== expected);
+  assert(
+    badTracks.length === 0,
+    `Management class names / stream codes resolve to the right curriculum track${badTracks.length ? " — wrong: " + badTracks.map((t) => t[0]).join(", ") : ""}`
+  );
+
+  // بطاقة القسم كما يصدرها تطبيق التدبير فعلياً
+  const mgmtBrief = {
+    protocol: "PEDAGOGICAL_COMPANION_BRIDGE_V1",
+    schemaVersion: "1.0",
+    className: "1BAC-SE-BIOF-1",
+    streamCode: "SE",
+    coefficient: 7,
+    semester: "الأسدس الثاني",
+    completedLessons: ["نهاية دالة عددية", "الاشتقاق"],
+    classMean: 8.4,
+    passRate: 31,
+    strugglingCount: 12,
+    recommendedDocumentType: "سلسلة دعم ومعالجة مركزة",
+  };
+  const applied = parseAndResolveCompanionBriefForStudio(JSON.stringify(mgmtBrief));
+  assert(
+    applied.resolvedTrackCode === "1BAC_SE" &&
+      applied.resolvedSemester === "S2" &&
+      applied.brief.classDiagnosticMetrics.classAverage === 8.4 &&
+      applied.brief.classIdentity.coefficient === 7 &&
+      applied.brief.automatedPedagogicalRecommendation.recommendationCategory === "REMEDIATION_AND_SUPPORT_SERIES" &&
+      applied.matchedCurriculumLessons.some((l) => l.lessonAr.includes("نهاية دالة")),
+    `Management class card is read with its real values (track ${applied.resolvedTrackCode}, ${applied.resolvedSemester}, mean ${applied.brief.classDiagnosticMetrics.classAverage}) instead of the 2BAC_PC/S1/11.2 defaults`
+  );
+
+  const feedback = {
+    protocol: "PEDAGOGICAL_COMPANION_BRIDGE_V1",
+    kind: "exam_feedback",
+    className: "2BAC-PC-1",
+    semester: "s1",
+    examNumber: 2,
+    examKey: "f2",
+    stream: { code: "PC", coefficient: 7 },
+    stats: {
+      presentCount: 30, avgMark: 11.37, stdDev: 3.21, passRate: 60, failCount: 12,
+      distribution: {
+        veryLow: { count: 3, percent: 10 }, low: { count: 9, percent: 30 },
+        medium: { count: 9, percent: 30 }, good: { count: 6, percent: 20 }, excellent: { count: 3, percent: 10 },
+      },
+    },
+    absentsCount: 2,
+  };
+  const msg = bridge.detectManagementBridgeMessage(JSON.stringify(feedback));
+  const patch = msg.kind === "exam_feedback" ? bridge.examFeedbackToCheckpointPatch(msg.data) : null;
+  assert(
+    !!patch && patch.checkpointIndex === 1 && patch.meanScore20 === 11.4 && patch.masteryAPct === 30 &&
+      patch.masteryECAPct === 30 && patch.masteryNAPct === 40,
+    "Exam result card → longitudinal DS2 checkpoint (A = good+excellent, ECA = medium, NA = <10)"
+  );
+  const feedbackBrief = parseAndResolveCompanionBriefForStudio(feedback);
+  assert(
+    feedbackBrief.resolvedTrackCode === "2BAC_PC" && feedbackBrief.resolvedDsKey === "DS2" &&
+      feedbackBrief.brief.classDiagnosticMetrics.classAverage === 11.37,
+    `Exam result card also feeds the companion brief (got ${feedbackBrief.resolvedTrackCode}, ${feedbackBrief.resolvedDsKey}, mean ${feedbackBrief.brief.classDiagnosticMetrics.classAverage})`
+  );
+
+  const roster = bridge.normalizeClassRoster({
+    kind: "class_roster", className: "2BAC-PC-1",
+    students: [{ massar: "G111", name: "آية بنسعيد" }, { massar: "", name: "مريم العلوي" }],
+  });
+  const payload = bridge.buildExamMarksPayload({
+    source: "QCM_SCANNER",
+    className: "2BAC-PC-1",
+    semester: "S1",
+    examKey: "DS3",
+    roster: roster.students,
+    marks: [
+      { name: "آية بنسعيد", mark: bridge.toMarkOver20(17, 20) },
+      { name: "مريم العلوى", mark: bridge.toMarkOver20(7, 10) },
+      { name: "آية بنسعيد", mark: 1 },
+      { name: "غائب", mark: null },
+    ],
+  });
+  assert(
+    payload.kind === "exam_marks" && payload.semester === "s1" && payload.examKey === "f3" &&
+      payload.students.length === 3 &&
+      payload.students[0].massar === "G111" && payload.students[0].mark === 17 &&
+      payload.students[1].name === "مريم العلوي" && payload.students[1].mark === 14 &&
+      payload.students[2].mark === null && payload.students[2].absent === true,
+    "exam_marks export: roster massar codes attached, marks on /20, duplicates dropped, absents kept as null"
+  );
+} catch (e: any) {
+  assert(false, `Section 47 management bridge test crashed: ${e.message}`);
+}
+
+// --- 48. Note 142-08 annex tables (DS contents & weights) and N1/N2/N3 limits ---
+console.log("\n--- 48. Checking each DS against the memo 142-08 annex tables and the N-level limits ---");
+try {
+  const { CURRICULUM_DB: DB, NOTE_142_08_APPLY_REPORT } = await import("./src/data/curriculum.ts");
+  const { NOTE_142_08_ANNEXES } = await import("./src/data/note14208Annexes.ts");
+  const levels = await import("./src/utils/note14208SkillLevels.ts");
+  const { getOfficialNote14208TrackStandards, NOTE_14208_MANDATORY_REGULATORY_RULES } = await import(
+    "./src/utils/moroccanPedagogicalPortfolio14208Engine.ts"
+  );
+
+  const problems: string[] = [];
+  for (const annex of NOTE_142_08_ANNEXES) {
+    for (const code of annex.tracks) {
+      const track = DB[code];
+      if (!track) { problems.push(`${code} missing`); continue; }
+      if (track.dsCount !== annex.S1.length) problems.push(`${code} dsCount ${track.dsCount}`);
+      for (const sem of ["S1", "S2"] as const) {
+        annex[sem].forEach((spec, i) => {
+          const lessons = track.semesters[sem][`DS${i + 1}`] || [];
+          const sum = lessons.reduce((a, l) => a + l.weight, 0);
+          if (sum !== 100 || lessons.some((l) => l.weight % 5 !== 0)) problems.push(`${code} ${sem} DS${i + 1} weights ${sum}`);
+          for (const comp of spec.components) {
+            if (!lessons.some((l) => (l.note14208ComponentsAr || []).includes(comp.ar))) {
+              problems.push(`${code} ${sem} DS${i + 1} lacks «${comp.ar}»`);
+            }
+          }
+        });
+      }
+    }
+  }
+  assert(
+    problems.length === 0 && NOTE_142_08_APPLY_REPORT.every((r) => r.missing.length === 0),
+    `Every DS of every national track follows its memo 142-08 annex (contents, weights sum to 100%, DS count)${problems.length ? " — " + problems.slice(0, 5).join("; ") : ""}`
+  );
+
+  const w = (code: string, sem: "S1" | "S2", ds: string) =>
+    Object.fromEntries((DB[code].semesters[sem][ds] || []).map((l) => [l.lessonFr, l.weight]));
+  const tcsDs3 = w("TCS", "S1", "DS3");
+  const pcS2Ds3 = w("2BAC_PC", "S2", "DS3");
+  const ecoS2Ds1 = w("1BAC_ECO", "S2", "DS1");
+  assert(
+    Object.keys(tcsDs3).some((k) => /trigonom/i.test(k)) &&
+      pcS2Ds3["Calcul des probabilités"] === 80 &&
+      ecoS2Ds1["Fonction logarithme décimal"] === 40 &&
+      !Object.keys(w("2BAC_SM", "S2", "DS4")).some((k) => /synthèse/i.test(k)),
+    "Annex samples: TCS S1 DS3 includes trigonometry, 2BAC PC S2 DS3 = 80% probabilities, 1BAC ECO S2 DS1 has the decimal logarithm, 2BAC SM DS4 is no longer a synthesis DS"
+  );
+
+  const nationalCodes = Object.keys(DB).filter((c) => levels.isMoroccanNationalTrack(c) && DB[c].system !== "MISSION_FRANCAISE");
+  const badDefaults = nationalCodes.filter((c) => {
+    const std = getOfficialNote14208TrackStandards(c);
+    const dist = { n1: std.recommendedN1, n2: std.recommendedN2, n3: std.recommendedN3 };
+    return !levels.checkNote14208SkillDistribution(dist, c, "DS").ok ||
+      !levels.checkNote14208SkillDistribution(levels.getNote14208SkillDistribution(c, "DM"), c, "DM").ok;
+  });
+  const lit = getOfficialNote14208TrackStandards("1BAC_LETTRES");
+  assert(
+    badDefaults.length === 0 && lit.recommendedN1 === 60 && lit.recommendedN2 === 40 && lit.recommendedN3 === 0,
+    `Default N1/N2/N3 of every national track respect memo 142-08 (DS: N3 10–20%, literary 60/40; DM: N2+N3 30–60%)${badDefaults.length ? " — wrong: " + badDefaults.join(", ") : ""}`
+  );
+
+  const clamped = levels.clampToNote14208({ n1: 20, n2: 50, n3: 30 }, "2BAC_PC", "DS");
+  assert(
+    !levels.checkNote14208SkillDistribution({ n1: 20, n2: 50, n3: 30 }, "2BAC_PC", "DS").ok &&
+      levels.checkNote14208SkillDistribution(clamped, "2BAC_PC", "DS").ok &&
+      !levels.checkNote14208SkillDistribution({ n1: 50, n2: 40, n3: 10 }, "1BAC_LETTRES", "DS").ok &&
+      !levels.checkNote14208SkillDistribution({ n1: 80, n2: 15, n3: 5 }, "2BAC_PC", "DM").ok,
+    `Out-of-range distributions are flagged and brought back within the memo limits (20/50/30 → ${clamped.n1}/${clamped.n2}/${clamped.n3})`
+  );
+
+  const rulesText = JSON.stringify(NOTE_14208_MANDATORY_REGULATORY_RULES);
+  assert(
+    !rulesText.includes("أسبوعين") && !rulesText.includes("بأسبوع على الأقل") && rulesText.includes("الأسبوع الموالي") && rulesText.includes("75%"),
+    "Regulatory rules quote the memo: correction the following week, students informed in advance, 75% coverage"
+  );
+} catch (e: any) {
+  assert(false, `Section 48 note 142-08 annex test crashed: ${e.message}`);
+}
+
+// --- 49. DS compliance checker (memo 142-08) shown above the preview ---
+console.log("\n--- 49. Testing the memo 142-08 compliance checker for a DS before printing ---");
+try {
+  const { CURRICULUM_DB: DB } = await import("./src/data/curriculum.ts");
+  const { evaluateNote14208DsCompliance } = await import("./src/utils/note14208DsCompliance.ts");
+  const official = DB["2BAC_PC"].semesters.S2.DS3;
+  const base = {
+    trackCode: "2BAC_PC", semester: "S2" as const, dsKey: "DS3",
+    officialLessons: official, totalPoints: 20, showQuestionBareme: true,
+  };
+  const good = evaluateNote14208DsCompliance({
+    ...base, lessons: official, levelPoints: { n1: 9, n2: 8, n3: 3 }, estimatedStudentMinutes: 110,
+  });
+  assert(
+    good.applicable && good.items.every((i) => i.status === "PASS") && good.coveragePercent === 100 &&
+      good.officialDurationMinutes === 120 && good.schedule?.dsWeek === 15 && good.schedule?.dsCorrected === 16,
+    `A DS built from the annex passes all checks (${good.passCount}/${good.items.length}, coverage ${good.coveragePercent}%, week ${good.schedule?.dsWeek})`
+  );
+
+  const integralOnly = DB["2BAC_PC"].semesters.S2.DS2.filter((l) => /intégral/i.test(l.lessonFr)).map((l) => ({ ...l, weight: 100 }));
+  const bad = evaluateNote14208DsCompliance({
+    ...base, lessons: integralOnly, levelPoints: { n1: 5, n2: 9, n3: 6 }, totalPoints: 19.5,
+    estimatedStudentMinutes: 150, showQuestionBareme: false,
+  });
+  const st = Object.fromEntries(bad.items.map((i) => [i.id, i.status]));
+  assert(
+    st.CONTENTS === "FAIL" && st.COVERAGE === "FAIL" && st.LEVELS === "WARN" && st.DURATION === "WARN" &&
+      st.TOTAL === "FAIL" && st.BAREME === "WARN",
+    `A DS off the annex is flagged: missing contents, coverage < 75%, N3 30%, 150 min > 2h, 19.5/20, barème hidden (${JSON.stringify(st)})`
+  );
+
+  const lit = evaluateNote14208DsCompliance({
+    trackCode: "2BAC_LETTRES", semester: "S1", dsKey: "DS1", officialLessons: DB["2BAC_LETTRES"].semesters.S1.DS1,
+    lessons: DB["2BAC_LETTRES"].semesters.S1.DS1, levelPoints: { n1: 12, n2: 6, n3: 2 }, totalPoints: 20,
+    estimatedStudentMinutes: 70, showQuestionBareme: true,
+  });
+  const litSt = Object.fromEntries(lit.items.map((i) => [i.id, i.status]));
+  const mission = evaluateNote14208DsCompliance({ ...base, trackCode: "TERM_SPE", lessons: official, levelPoints: { n1: 9, n2: 8, n3: 3 } });
+  assert(
+    lit.officialDurationMinutes === 60 && litSt.LEVELS === "WARN" && litSt.DURATION === "WARN" && litSt.CONTENTS === "PASS" && !mission.applicable,
+    "Literary DS: 1 hour and no N3 expected; mission tracks are not checked against memo 142-08"
+  );
+} catch (e: any) {
+  assert(false, `Section 49 compliance checker test crashed: ${e.message}`);
+}
+
+// --- 50. DM → DS calendar (annex weeks) and the printable planning sheet ---
+console.log("\n--- 50. Testing the DM → DS calendar built from the memo 142-08 annex weeks ---");
+try {
+  const { CURRICULUM_DB: DB } = await import("./src/data/curriculum.ts");
+  const { buildOfficial14208PlanningSchedule, loadTeacherModeConfig } = await import("./src/utils/teacherSpaceOuzrourEngine.ts");
+  const { buildPlanning14208PrintHtml, buildSemesterWeekMarks } = await import("./src/utils/planning14208Print.ts");
+
+  const pc = buildOfficial14208PlanningSchedule(DB["2BAC_PC"]);
+  const slot = (sem: string, kind: string, n: number) => pc.find((s) => s.semester === sem && s.kind === kind && s.number === n)!;
+  assert(
+    slot("S1", "DM", 2).weekStart === 7 && slot("S1", "DM", 2).weekCorrected === 9 &&
+      slot("S1", "DS", 2).weekStart === 11 && slot("S1", "DS", 2).weekCorrected === 12 &&
+      slot("S2", "DS", 3).componentsAr.some((c) => c.labelAr === "حساب الاحتمالات" && c.weightPercent === 80) &&
+      pc.filter((s) => s.kind === "DM").every((dm) => dm.weekCorrected <= slot(dm.semester, "DS", dm.number).weekStart),
+    "2BAC PC calendar uses the annex weeks (DM2 7→9, DS2 11→12) and every DM is corrected before its DS"
+  );
+
+  const lit = buildOfficial14208PlanningSchedule(DB["2BAC_LETTRES"]);
+  const sm = buildOfficial14208PlanningSchedule(DB["1BAC_SM"]);
+  assert(
+    lit.filter((s) => s.kind === "DS").every((s) => s.durationAr.includes("ساعة واحدة")) && lit.length === 8 &&
+      sm.filter((s) => s.kind === "DS").length === 8 && sm.find((s) => s.semester === "S2" && s.kind === "DS" && s.number === 4)!.weekStart === 15,
+    "Literary DS last 1 hour; 1BAC SM has 4 DM + 4 DS per semester (S2 DS4 in week 15)"
+  );
+
+  const marks = buildSemesterWeekMarks(pc, "S1");
+  const html = buildPlanning14208PrintHtml({
+    track: DB["2BAC_PC"], slots: pc, lang: "AR",
+    profile: { prof: "ذ. <test>", school: "ثانوية", year: "2026/2027", classes: ["2BAC-PC-1"], watermarkText: "ثانوية" },
+  });
+  const htmlFr = buildPlanning14208PrintHtml({ track: DB["2BAC_PC"], slots: pc, lang: "FR", profile: {} });
+  assert(
+    marks.some((m) => m.week === 5 && m.labelAr === "ح1") && marks.some((m) => m.week === 6 && m.labelAr === "ت.ح1") &&
+      html.includes("A4 landscape") && html.includes('dir="rtl"') && html.includes("&lt;test&gt;") && !html.includes("<test>") &&
+      html.includes('class="wm"') && html.includes("حساب الاحتمالات <b>80%</b>") &&
+      htmlFr.includes('dir="ltr"') && htmlFr.includes("Calcul des probabilités <b>80%</b>") && !htmlFr.includes('class="wm"'),
+    "Printable calendar: week strip marks, A4 landscape, AR/FR, teacher header escaped, watermark only when set"
+  );
+  assert(loadTeacherModeConfig() === null, "Teacher profile loader is safe without browser storage");
+} catch (e: any) {
+  assert(false, `Section 50 planning calendar test crashed: ${e.message}`);
+}
+
+// --- 51. Graded series with stars linked to N levels + three-level lesson summary (point 6) ---
+console.log("\n--- 51. Testing graded star series (★→★★★★ = N1/N1/N2/N3) and the three-level summary ---");
+try {
+  const gs = await import("./src/utils/graduatedSeriesEngine.ts");
+  const sg = await import("./src/utils/seriesGenerator.ts");
+  const tls = await import("./src/utils/threeLevelLessonSummary.ts");
+  const ts = await import("./src/utils/teacherSpaceOuzrourEngine.ts");
+  const cg = await import("./src/utils/correctionGenerator.ts");
+  const { isMoroccanNationalTrack } = await import("./src/utils/note14208SkillLevels.ts");
+
+  assert(
+    gs.STAR_LEVELS[1].level === "N1" && gs.STAR_LEVELS[2].level === "N1" && gs.STAR_LEVELS[3].level === "N2" && gs.STAR_LEVELS[4].level === "N3",
+    "Stars map to memo levels: ★ and ★★ = N1, ★★★ = N2, ★★★★ = N3"
+  );
+
+  // Every national lesson: the series uses only real questions, never repeats one, and stars climb inside each source
+  let lessonsChecked = 0;
+  let badOrder = 0;
+  let duplicates = 0;
+  let overCount = 0;
+  const seenLessons = new Set<string>();
+  for (const [code, track] of Object.entries(CURRICULUM_DB)) {
+    if (!isMoroccanNationalTrack(code)) continue;
+    for (const sem of ["S1", "S2"] as const) {
+      for (const ds of Object.values((track as any).semesters[sem] || {}) as any[]) {
+        for (const lesson of ds) {
+          const key = code + "|" + lesson.lessonFr;
+          if (seenLessons.has(key)) continue;
+          seenLessons.add(key);
+          lessonsChecked++;
+          const series = gs.buildGraduatedSeries([lesson], 8);
+          if (series.length > 8) overCount++;
+          // نفس التعليمة قد تتكرر في مسار آخر بمعطيات أخرى؛ داخل المسار الواحد لا يتكرر أي سؤال
+          for (const p of new Set(series.map((e) => e.path))) {
+            const qs = series.filter((e) => e.path === p).flatMap((e) => e.questionsAr);
+            if (new Set(qs).size !== qs.length) duplicates++;
+          }
+          const lastStarByPath = new Map<number, number>();
+          for (const e of series) {
+            if ((lastStarByPath.get(e.path) || 0) > e.star) badOrder++;
+            lastStarByPath.set(e.path, e.star);
+            if (gs.STAR_LEVELS[e.star].level !== e.level) badOrder++;
+          }
+        }
+      }
+    }
+  }
+  assert(
+    lessonsChecked >= 100 && badOrder === 0 && duplicates === 0 && overCount === 0,
+    `Graded series over ${lessonsChecked} national lessons: stars ascending per path, star↔level consistent, no repeated question within a path, ≤ target count (bad=${badOrder}, dup=${duplicates}, over=${overCount})`
+  );
+
+  // The series answer key uses the real solutions when they exist
+  const pc = CURRICULUM_DB["2BAC_PC"];
+  const pcLessons = [...Object.values(pc.semesters.S1), ...Object.values(pc.semesters.S2)]
+    .flat()
+    .filter((l: any) => gs.buildGraduatedSeries([l], 2).some((e) => e.hasSolutions))
+    .slice(0, 2);
+  const withSol = pcLessons.map((l) => gs.buildGraduatedSeries([l], 6)).flat().find((e) => e.hasSolutions);
+  const blocks = sg.generateCustomCountSerieExercises(pcLessons, 6, "A");
+  const blockWithSol = blocks.find((b) => (b.solutionsAr || []).some((x) => x.trim().length > 0));
+  const corr = blockWithSol ? cg.generateSerieBlockCorrection(blockWithSol, 1, pcLessons[0], "A") : null;
+  assert(
+    !!withSol &&
+      !!blockWithSol &&
+      blocks.every((b) => !!b.level && b.badgeAr.includes(b.stars)) &&
+      (!blockWithSol || corr!.solutions[0].solutionTextAr === blockWithSol.solutionsAr![0].trim()),
+    `Series blocks carry stars + level in the badge, and the answer key uses the real solution (${blockWithSol ? "checked" : "no block with solutions"})`
+  );
+
+  // Star filter labels follow STAR_LEVELS and weights sum to 100
+  const dists = ([1, 2, 3, 4, "ALL"] as const).map((k) => ts.mapStarFilterToCognitiveDistribution(k));
+  assert(
+    dists.every((d) => d.n1 + d.n2 + d.n3 === 100) &&
+      dists[0].labelAr.includes("N1") && dists[2].labelAr.includes("N2") && dists[3].labelAr.includes("N3") &&
+      dists[3].labelAr.includes("غير مألوفة"),
+    "Star filter distributions sum to 100 and their labels follow ★/★★ N1, ★★★ N2, ★★★★ N3 (unfamiliar situation)"
+  );
+
+  // Three-level summary: N1 ⊇ N2 ⊇ N3 on a detailed lesson
+  const cont = pc.semesters.S1.DS1[0];
+  const s1 = tls.buildThreeLevelLessonSummary(cont, pc, "N1");
+  const s2 = tls.buildThreeLevelLessonSummary(cont, pc, "N2");
+  const s3 = tls.buildThreeLevelLessonSummary(cont, pc, "N3");
+  const count = (s: any, k: string) => s.sections.reduce((a: number, x: any) => a + (k === "example" ? (x.example ? 1 : 0) : x[k].length), 0);
+  assert(
+    s1.isDetailed &&
+      count(s1, "definitions") > 0 && count(s1, "example") > 0 &&
+      count(s2, "definitions") === count(s1, "definitions") && count(s2, "example") === 0 &&
+      count(s3, "definitions") === 0 && count(s3, "theorems") === count(s1, "theorems") &&
+      s3.formulas.length > 0 && s3.formulas.length === s1.formulas.length &&
+      JSON.stringify(s1).length > JSON.stringify(s2).length && JSON.stringify(s2).length > JSON.stringify(s3).length,
+    `Three-level summary for "${cont.lessonFr}": N1 complete (${count(s1, "definitions")} defs, ${count(s1, "example")} examples) > N2 short > N3 essential (${s3.formulas.length} formulas + ${count(s3, "theorems")} theorems)`
+  );
+
+  // Lessons without detailed content are flagged, never padded with generic text
+  let detailed = 0;
+  let generic = 0;
+  let genericLeak = 0;
+  for (const key of seenLessons) {
+    const [code, lessonFr] = key.split("|");
+    const tr = CURRICULUM_DB[code];
+    const lesson = Object.values(tr.semesters.S1).concat(Object.values(tr.semesters.S2)).flat().find((l: any) => l.lessonFr === lessonFr)!;
+    const sm = tls.buildThreeLevelLessonSummary(lesson, tr, "N1");
+    if (sm.isDetailed) detailed++;
+    else {
+      generic++;
+      if (sm.sections.length > 0) genericLeak++;
+    }
+  }
+  assert(
+    detailed >= 100 && genericLeak === 0,
+    `Summary is detailed for ${detailed}/${detailed + generic} national lessons; the ${generic} others show capacities (and matching formulas) only, with no generic course text (leak=${genericLeak})`
+  );
+
+  // Printable HTML: header, watermark, KaTeX-rendered formulas, AR/FR
+  const htmlAr = tls.buildThreeLevelSummaryPrintHtml({ summary: s1, profile: { prof: "Prof <X>", watermarkText: "WM" }, lang: "AR" });
+  const htmlFr = tls.buildThreeLevelSummaryPrintHtml({ summary: s3, profile: {}, lang: "FR" });
+  assert(
+    htmlAr.includes('dir="rtl"') && htmlAr.includes("ملخص كامل") && htmlAr.includes("Prof &lt;X&gt;") && htmlAr.includes('class="wm"') &&
+      htmlAr.includes('class="katex"') && htmlFr.includes('dir="ltr"') && htmlFr.includes("Résumé essentiel") && htmlFr.includes("Formulaire"),
+    "Three-level summary prints as A4 HTML in AR/FR with escaped teacher header, watermark and KaTeX formulas"
+  );
+
+  // Adaptive course uses the real definitions/examples when available
+  const row = ts.buildTrackChaptersMatrix(pc)[0];
+  const blocksN1 = ts.buildAdaptiveCourseBlocks(row, "N1");
+  assert(
+    !blocksN1[0].definitionBlock.contentAr.includes("نُعرّف المفهوم المرتبط بالقدرة") &&
+      !blocksN1[0].solvedExampleBlock.solutionAr.includes("بتطبيق خطوات « الطريقة » أعلاه"),
+    "Adaptive N1/N2/N3 course uses the lesson's real definition and solved example instead of template text"
+  );
+} catch (e: any) {
+  assert(false, `Section 51 graded series / summary test crashed: ${e.message}`);
+}
+
+// --- 52. School calendar for the class dashboard (week of the semester, current and next devoir) ---
+console.log("\n--- 52. Testing the school calendar behind the class dashboard ---");
+try {
+  const cal = await import("./src/utils/schoolCalendar.ts");
+  const { buildOfficial14208PlanningSchedule } = await import("./src/utils/teacherSpaceOuzrourEngine.ts");
+  const def = cal.defaultSchoolCalendar(new Date(2026, 11, 6));
+  const w1 = cal.getSemesterWeek(new Date(2026, 8, 7), def);
+  const w13 = cal.getSemesterWeek(new Date(2026, 11, 6), def);
+  const s2 = cal.getSemesterWeek(new Date(2027, 1, 10), def);
+  assert(
+    def.s1StartIso === "2026-09-07" && def.s2StartIso === "2027-02-01" &&
+      w1.semester === "S1" && w1.week === 1 && w13.week === 13 && s2.semester === "S2" && s2.week === 2,
+    `Default calendar starts on the first Monday of September / February (${def.s1StartIso}, ${def.s2StartIso}); 6 Dec 2026 = S1 week ${w13.week}`
+  );
+  const slots = buildOfficial14208PlanningSchedule(CURRICULUM_DB["2BAC_PC"]);
+  const agenda = cal.buildClassAgenda(slots, new Date(2026, 11, 6), def);
+  const endS1 = cal.buildClassAgenda(slots, new Date(2027, 0, 25), def);
+  assert(
+    agenda.semester === "S1" &&
+      agenda.current.every((s) => s.weekStart <= 13 && 13 <= s.weekCorrected) &&
+      !!agenda.next && agenda.next.weekStart > 13 && agenda.weeksUntilNext === agenda.next.weekStart - 13 &&
+      (!endS1.next || endS1.next.semester === "S2" || endS1.next.weekStart > endS1.week),
+    `Class agenda for 2BAC PC in week 13: ${agenda.current.length} devoir(s) in progress, next = ${agenda.next?.kind} ${agenda.next?.number} in week ${agenda.next?.weekStart}`
+  );
+} catch (e: any) {
+  assert(false, `Section 52 school calendar test crashed: ${e.message}`);
 }
 
 console.log("\n=================================================");

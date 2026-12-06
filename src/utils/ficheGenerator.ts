@@ -1115,7 +1115,7 @@ function buildDetailedSessionScenarios(
 /**
  * بناء جدول الصيغ والقواعد الرسمية المركزة (Formulaire de synthèse)
  */
-function buildOfficialFormulasSummary(lesson: LessonItem): FicheFormulaSummaryItem[] {
+export function buildOfficialFormulasSummary(lesson: LessonItem): FicheFormulaSummaryItem[] {
   const title = (lesson.lessonAr || "").toLowerCase();
   const titleFr = (lesson.lessonFr || "").toLowerCase();
 
@@ -1911,7 +1911,7 @@ function buildIntroductoryActivity(lesson: LessonItem, track: TrackData) {
 /**
  * بناء المحتوى العلمي والمعرفي الكامل والمفصل للدرس (التعاريف، المبرهنات، البراهين، الأمثلة المحلولة)
  */
-function buildDetailedCourseContent(lesson: LessonItem, track: TrackData): FicheCourseSection[] {
+export function buildDetailedCourseContent(lesson: LessonItem, track: TrackData): FicheCourseSection[] {
   const title = (lesson.lessonAr || "").toLowerCase();
 
   // 1. درس النهايات والاتصال (Limites et Continuité)

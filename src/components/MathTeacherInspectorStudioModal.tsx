@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Upload,
   Award,
   Check,
   CheckCircle2,
@@ -51,6 +52,10 @@ import {
   runFullEdTechDocumentDiagnostics,
   validateCustomQuestionWithMathJS,
 } from "../utils/mathjsValidator";
+import {
+  detectManagementBridgeMessage,
+  examFeedbackToCheckpointPatch,
+} from "../utils/managementBridgeContract";
 
 export type MathInspectorStudioTabId =
   | "MATHJS_VALIDATOR"
@@ -695,6 +700,62 @@ export const MathTeacherInspectorStudioModal: React.FC<
       "success",
       `تمت إعادة ترتيب أسئلة التمرين ${exIdx + 1} (${lesson.lessonAr}) تصاعدياً من N1 (استرداد) إلى N2 (تطبيق) ثم N3 (توليف)!`
     );
+  };
+
+  // استيراد بطاقات نتائج الفروض المصدرة من تطبيق التدبير (kind: exam_feedback)
+  // كل بطاقة تملأ الفرض الموافق لرقمها (الفرض 1 → DS1 ...)
+  const examFeedbackFileRef = useRef<HTMLInputElement>(null);
+  const handleImportExamFeedbackFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+    const nextCheckpoints = [...longitudinalConfig.checkpoints] as LongitudinalCohortTrackerConfig["checkpoints"];
+    let cohortName = longitudinalConfig.cohortName;
+    let studentCount = longitudinalConfig.studentCount;
+    const applied: string[] = [];
+    const rejected: string[] = [];
+    for (const file of files) {
+      const msg = detectManagementBridgeMessage(await file.text());
+      const patch = msg.kind === "exam_feedback" ? examFeedbackToCheckpointPatch(msg.data) : null;
+      if (msg.kind !== "exam_feedback" || !patch) {
+        rejected.push(file.name);
+        continue;
+      }
+      const cp = nextCheckpoints[patch.checkpointIndex];
+      const observation = [msg.data.difficulties, msg.data.remediation].filter(Boolean).join(" — ");
+      nextCheckpoints[patch.checkpointIndex] = {
+        ...cp,
+        meanScore20: patch.meanScore20,
+        stdDeviation: patch.stdDeviation,
+        masteryAPct: patch.masteryAPct,
+        masteryECAPct: patch.masteryECAPct,
+        masteryNAPct: patch.masteryNAPct,
+        ...(observation ? { inspectorObservationAr: observation } : {}),
+      };
+      if (msg.data.className) cohortName = msg.data.className;
+      const present = Number(msg.data.stats?.presentCount) || 0;
+      const absents = Number(msg.data.absentsCount) || 0;
+      if (present + absents > 0) studentCount = present + absents;
+      applied.push(cp.dsCode);
+    }
+    if (applied.length > 0) {
+      onChangeLongitudinalConfig({
+        ...longitudinalConfig,
+        cohortName,
+        studentCount,
+        checkpoints: nextCheckpoints,
+      });
+      onNotify(
+        "success",
+        `تم تحديث ${applied.join(" و ")} من بطاقات نتائج الفروض المصدرة من تطبيق التدبير (${cohortName}).`
+      );
+    }
+    if (rejected.length > 0) {
+      onNotify(
+        "error",
+        `ملفات غير صالحة (ليست بطاقة نتائج فرض 1 أو 2 أو 3): ${rejected.join("، ")}`
+      );
+    }
   };
 
   // تطبيق الإحصائيات المستخرجة من لائحة نقط مسار على الفرض المختار (DS1 أو DS2 أو DS3)
@@ -2192,7 +2253,24 @@ export const MathTeacherInspectorStudioModal: React.FC<
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={examFeedbackFileRef}
+                      type="file"
+                      accept=".json,application/json"
+                      multiple
+                      className="hidden"
+                      onChange={handleImportExamFeedbackFiles}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => examFeedbackFileRef.current?.click()}
+                      title="بطاقات «نتائج وتشخيص الفرض» المصدرة من تطبيق التدبير (يمكن اختيار عدة ملفات)"
+                      className="px-3 py-1.5 rounded-xl bg-white border border-indigo-300 hover:bg-indigo-100 text-indigo-950 font-black text-xs flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-indigo-700" />
+                      <span>استيراد نتائج الفروض من تطبيق التدبير (.json)</span>
+                    </button>
                     <select
                       value={targetMassarCheckpointIdx}
                       onChange={(e) => setTargetMassarCheckpointIdx(Number(e.target.value))}

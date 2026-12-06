@@ -5,6 +5,7 @@
  * 2) LessonLogEngine.normalizeImportedCompanionDocument (تصدير الوثائق المنتجة لإدراجها في المكتبة الرقمية ودفتر النصوص)
  */
 
+import { clampToNote14208, getNote14208SkillDistribution } from "./note14208SkillLevels";
 import {
   CURRICULUM_DB,
   DMSubType,
@@ -17,6 +18,10 @@ import {
   decomposeQuestionIntoSubQuestions,
   SubQuestionDecompositionMode,
 } from "./dsSupervisedExamEnhancements";
+import {
+  detectManagementBridgeMessage,
+  managementMessageToBriefInput,
+} from "./managementBridgeContract";
 
 export const OFFICIAL_MOROCCAN_TRACK_COEFFICIENTS: Record<string, number> = {
   TCS: 4,
@@ -333,7 +338,9 @@ export function buildCompanionAppPedagogicalBrief(input: {
   let recommendationTitleAr =
     "فرض محروس رسمي (مذكرة 142-08) مسبوق بفرض منزلي تحضيري للمحاور المنجزة";
   let recommendationRationaleAr = "";
-  let recommendedSkillDistribution = { n1: 30, n2: 50, n3: 20 };
+  // نسب الفروض المحروسة من المصدر الوحيد المطابق لحدود المذكرة 142-08
+  const officialDsDistribution = getNote14208SkillDistribution(trackCode, "DS");
+  let recommendedSkillDistribution = { ...officialDsDistribution };
 
   if (classAverage < 10 || passRatePercent < 50 || strugglingRatio >= 0.3) {
     recommendationCategory = "REMEDIATION_AND_SUPPORT_SERIES";
@@ -350,15 +357,15 @@ export function buildCompanionAppPedagogicalBrief(input: {
     recommendationTitleAr =
       "فرض محروس توليفي أو سلسلة تمارين التعمق والمسائل التوليفية (N2/N3)";
     recommendationRationaleAr = `سجل القسم مؤشرات تحصيل متميزة (المعدل ${classAverage}/20 ونسبة الاستيفاء ${passRatePercent}%)؛ يوصى بإنتاج فرض محروس بمكون توليفي أو سلسلة تمارين توليفية لتعزيز مهارات الاستدلال والتميّز.`;
-    recommendedSkillDistribution = { n1: 20, n2: 50, n3: 30 };
+    recommendedSkillDistribution = clampToNote14208({ n1: 35, n2: 45, n3: 20 }, trackCode, "DS");
   } else {
     recommendationCategory = "STANDARD_DS_AND_PREP_DM";
     recommendedModuleInStudio = "DS_142_08";
     recommendedDmSubType = "DEVOIR_MAISON";
     recommendationTitleAr =
       "فرض محروس رسمي (مذكرة 142-08) للمحاور المنجزة في دفتر النصوص";
-    recommendationRationaleAr = `تحصيل القسم متوازن (المعدل ${classAverage}/20 ونسبة الاستيفاء ${passRatePercent}%) مع استكمال الدروس المقررة في دفتر النصوص؛ يوصى ببرمجة الفرض المحروس بتوزيع معياري متوازن (30% N1 · 50% N2 · 20% N3).`;
-    recommendedSkillDistribution = { n1: 30, n2: 50, n3: 20 };
+    recommendationRationaleAr = `تحصيل القسم متوازن (المعدل ${classAverage}/20 ونسبة الاستيفاء ${passRatePercent}%) مع استكمال الدروس المقررة في دفتر النصوص؛ يوصى ببرمجة الفرض المحروس بتوزيع المذكرة 142-08 (${officialDsDistribution.n1}% N1 · ${officialDsDistribution.n2}% N2 · ${officialDsDistribution.n3}% N3).`;
+    recommendedSkillDistribution = { ...officialDsDistribution };
   }
 
   return {
@@ -435,31 +442,32 @@ export function parseAndResolveCompanionBriefForStudio(
       ? JSON.parse(rawJsonOrObject)
       : rawJsonOrObject;
 
+  // بطاقات تطبيق التدبير (PEDAGOGICAL_COMPANION_BRIDGE_V1: بطاقة القسم أو بطاقة نتائج الفرض)
+  // تُحوَّل أولاً إلى أسماء الحقول المعتمدة هنا (classMean → classAverage، streamCode → trackCode، ...)
+  const managementInput = managementMessageToBriefInput(detectManagementBridgeMessage(parsed));
+
   // إذا كان الكائن المستورد خاماً نمرره عبر buildCompanionAppPedagogicalBrief لتطبيعه
   const brief: CompanionAppPedagogicalBrief =
     parsed?.schema === "lesson-log-companion-brief-v1" &&
     parsed?.classIdentity &&
     parsed?.automatedPedagogicalRecommendation
       ? (parsed as CompanionAppPedagogicalBrief)
-      : buildCompanionAppPedagogicalBrief(parsed || {});
+      : buildCompanionAppPedagogicalBrief(managementInput || parsed || {});
 
   const resolvedTrackCode = CURRICULUM_DB[brief.classIdentity.trackCode]
     ? brief.classIdentity.trackCode
     : "2BAC_PC";
   const resolvedSemester: SemesterType =
     brief.classIdentity.semester === "S2" ? "S2" : "S1";
-  const resolvedDsKey = ["DS1", "DS2", "DS3"].includes(
-    brief.classIdentity.targetExamKey
-  )
+  const trackData = CURRICULUM_DB[resolvedTrackCode];
+  const semesterDsKeys = Object.keys(trackData.semesters[resolvedSemester] || {});
+  const resolvedDsKey = semesterDsKeys.includes(brief.classIdentity.targetExamKey)
     ? brief.classIdentity.targetExamKey
     : "DS1";
 
-  const trackData = CURRICULUM_DB[resolvedTrackCode];
-  const allSemesterLessons: LessonItem[] = [
-    ...(trackData.semesters[resolvedSemester].DS1 || []),
-    ...(trackData.semesters[resolvedSemester].DS2 || []),
-    ...(trackData.semesters[resolvedSemester].DS3 || []),
-  ];
+  const allSemesterLessons: LessonItem[] = semesterDsKeys.flatMap(
+    (k) => (trackData.semesters[resolvedSemester] as Record<string, LessonItem[]>)[k] || []
+  );
 
   // مطابقة الدروس المنجزة فعلياً في دفتر النصوص مع دروس المنهاج الرسمي
   const matched: LessonItem[] = [];

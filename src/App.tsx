@@ -504,6 +504,19 @@ import {
   getOfficialNote14208TrackStandards,
   runDeepPedagogical14208Audit,
 } from "./utils/moroccanPedagogicalPortfolio14208Engine";
+import {
+  checkNote14208SkillDistribution,
+  getNote14208SkillDistribution,
+  isNote14208LiteraryTrack,
+  isMoroccanNationalTrack,
+} from "./utils/note14208SkillLevels";
+import { evaluateNote14208DsCompliance } from "./utils/note14208DsCompliance";
+import { loadTeacherModeConfig, type Planning14208Slot } from "./utils/teacherSpaceOuzrourEngine";
+import { loadUiPreferences, saveUiPreferences } from "./utils/schoolCalendar";
+import { NewExamWizardModal, type NewExamWizardResult } from "./components/NewExamWizardModal";
+import { ClassDashboardModal } from "./components/ClassDashboardModal";
+import { DocumentStatusBar } from "./components/DocumentStatusBar";
+import { Note14208ComplianceCard } from "./components/Note14208ComplianceCard";
 import type { MoroccanDiagnosticPaper } from "./utils/diagnosticGenerator";
 const GoogleDriveSyncModal = React.lazy(() =>
   import("./components/GoogleDriveSyncModal").then((m) => ({
@@ -761,8 +774,8 @@ function AppWorkspace() {
   const [generatedCode, setGeneratedCode] = useState<string>("");
   const [isGeneratingAI, setIsGeneratingAI] = useState<boolean>(false);
   const [isExportingPDF, setIsExportingPDF] = useState<boolean>(false);
-  const [showQuickEditor, setShowQuickEditor] = useState<boolean>(true);
-  const [showCalligraphySimulator, setShowCalligraphySimulator] = useState<boolean>(true);
+  const [showQuickEditor, setShowQuickEditor] = useState<boolean>(false);
+  const [showCalligraphySimulator, setShowCalligraphySimulator] = useState<boolean>(false);
   const [appliedTitleCalligraphy, setAppliedTitleCalligraphy] =
     useState<AppliedTitleCalligraphyConfig>(
       initial.appliedTitleCalligraphy || {
@@ -838,8 +851,11 @@ function AppWorkspace() {
     useState<ProcessedLatexImportResult | null>(null);
   const [showLatexCleanerModal, setShowLatexCleanerModal] =
     useState<boolean>(false);
+  // ملف الأستاذ المحفوظ مرة واحدة: العلامة المائية والطباعة في عمودين
+  const savedTeacherMode = useMemo(() => loadTeacherModeConfig(), []);
+  const [watermarkText, setWatermarkText] = useState<string>(savedTeacherMode?.watermarkText?.trim() || "");
   const [printLayoutTemplateId, setPrintLayoutTemplateId] =
-    useState<PrintLayoutTemplateId>("STANDARD_ACADEMIC");
+    useState<PrintLayoutTemplateId>(savedTeacherMode?.twoColumns ? "DUAL_COLUMN_COMPACT" : "STANDARD_ACADEMIC");
   const [showPrintLayoutTemplatesModal, setShowPrintLayoutTemplatesModal] =
     useState<boolean>(false);
   const [smartPageBreakConfig, setSmartPageBreakConfig] =
@@ -853,7 +869,20 @@ function AppWorkspace() {
   >("ADAPTIVE");
 
   // New Quality Features & Dual UI Mode state
-  const [uiMode, setUiMode] = useState<"ESSENTIAL" | "EXPERT">("EXPERT");
+  // الوضع المبسّط (افتراضي) يخفي الأدوات الثانوية: محاكي الخطوط، شريط الهوامش والحزم فوق الورقة
+  const [uiMode, setUiMode] = useState<"ESSENTIAL" | "EXPERT">(() =>
+    loadUiPreferences().advancedMode ? "EXPERT" : "ESSENTIAL"
+  );
+  const [showDashboardAtStart, setShowDashboardAtStart] = useState<boolean>(
+    () => loadUiPreferences().showDashboardAtStart
+  );
+  const [showClassDashboard, setShowClassDashboard] = useState<boolean>(
+    () => loadUiPreferences().showDashboardAtStart
+  );
+  const [showNewExamWizard, setShowNewExamWizard] = useState<boolean>(false);
+  useEffect(() => {
+    saveUiPreferences({ advancedMode: uiMode === "EXPERT", showDashboardAtStart });
+  }, [uiMode, showDashboardAtStart]);
   const [showCommandPalette, setShowCommandPalette] = useState<boolean>(false);
   const [showClassroomProjection, setShowClassroomProjection] = useState<boolean>(false);
   const [showMassarGradebook, setShowMassarGradebook] = useState<boolean>(false);
@@ -1041,9 +1070,9 @@ function AppWorkspace() {
   }, [longitudinalCohortConfig]);
 
   const [mobileConfigSheetOpen, setMobileConfigSheetOpen] = useState<boolean>(false);
-  const [mobileActiveColumn, setMobileActiveColumn] = useState<1 | 2 | 3>(1);
+  const [mobileActiveColumn, setMobileActiveColumn] = useState<1 | 2 | 3 | 4>(1);
 
-  const handleOpenMobileConfigSheet = useCallback((col: 1 | 2 | 3 = 1) => {
+  const handleOpenMobileConfigSheet = useCallback((col: 1 | 2 | 3 | 4 = 1) => {
     setMobileActiveColumn(col);
     setMobileConfigSheetOpen(true);
   }, []);
@@ -2888,9 +2917,7 @@ function AppWorkspace() {
       semester,
       moroccanDMType,
       dsQuestionDensity,
-      n1: 35,
-      n2: 45,
-      n3: 20,
+      ...getNote14208SkillDistribution(selectedTrackCode, "DM"),
       isCustomLessonMode: false,
       selectedLessonIndices: [0, Math.min(1, Math.max(0, allTrackLessons.length - 1))],
       customDocTitle: newTitle,
@@ -3611,6 +3638,8 @@ function AppWorkspace() {
       ? 180
       : currentTrack.durationFr?.includes("1h30")
       ? 90
+      : /1 heure|1h/i.test(currentTrack.durationFr || "")
+      ? 60
       : 120;
     const didacticProgression = analyzeDidacticProgressionAndTimeBudget(
       activeCustomLessons,
@@ -3878,9 +3907,12 @@ function AppWorkspace() {
   const handleAutoFixAllAuditIssues = () => {
     setCustomQuestionBaremesMap({});
     handleNormalizeWeightsTo100();
-    setN1(35);
-    setN2(45);
-    setN3(20);
+    {
+      const official = getNote14208SkillDistribution(currentTrack.code, "DS");
+      setN1(official.n1);
+      setN2(official.n2);
+      setN3(official.n3);
+    }
     setDsQuestionDensity("STANDARD");
     setIncludeDetailedSolutions(true);
     setShowQuestionBareme(true);
@@ -3919,16 +3951,46 @@ function AppWorkspace() {
     }
   };
 
+  // نسب المستويات المهارية حسب المذكرة 142-08 (فرض محروس أو منزلي) والتحقق من مطابقتها
+  const note14208Kind: "DS" | "DM" = activeModule === "DM_SERIE" && dmSubType === "DEVOIR_MAISON" ? "DM" : "DS";
+  const note14208Dist = getNote14208SkillDistribution(currentTrack.code, note14208Kind);
+  const note14208Check = checkNote14208SkillDistribution({ n1, n2, n3 }, currentTrack.code, note14208Kind);
+
+  // محقق مطابقة الفرض المحروس للمذكرة 142-08 (يظهر فوق المعاينة)
+  const note14208DsCompliance = useMemo(() => {
+    if (isMission || activeModule !== "DS_142_08" || isExamSimulationActive) return null;
+    const officialLessons = currentTrack.semesters[semester]?.[dsKey] || [];
+    const durationMinutes = /1 heure|1h/i.test(currentTrack.durationFr || "") ? 60 : 120;
+    const progression = analyzeDidacticProgressionAndTimeBudget(
+      activeCustomLessons,
+      (lesson) => getVariantQuestions(lesson, "A", false, examVariationSeed, dsQuestionDensity),
+      durationMinutes
+    );
+    return evaluateNote14208DsCompliance({
+      trackCode: currentTrack.code,
+      semester,
+      dsKey,
+      lessons: activeCustomLessons,
+      officialLessons,
+      levelPoints: { n1: liveExamStats.n1Pts, n2: liveExamStats.n2Pts, n3: liveExamStats.n3Pts },
+      totalPoints: liveExamStats.totalPoints,
+      estimatedStudentMinutes: progression.totalStudentMinutes,
+      showQuestionBareme,
+    });
+  }, [isMission, activeModule, isExamSimulationActive, currentTrack, semester, dsKey, activeCustomLessons, examVariationSeed, dsQuestionDensity, liveExamStats, showQuestionBareme]);
+
   const handleSliderChange = (level: "N1" | "N2" | "N3", val: number) => {
+    // المذكرة 142-08: فروض مسالك الآداب والأصيل والفنون بدون مستوى ثالث
+    const minN3 = !isMission && isNote14208LiteraryTrack(currentTrack.code) ? 0 : 5;
     if (level === "N1") {
       const rem = 100 - val;
       const newN2 = Math.max(15, Math.min(55, Math.round((rem * n2) / Math.max(1, n2 + n3))));
-      const newN3 = Math.max(5, 100 - val - newN2);
+      const newN3 = Math.max(minN3, 100 - val - newN2);
       setN1(val);
       setN2(100 - val - newN3);
       setN3(newN3);
     } else if (level === "N2") {
-      const newN3 = Math.max(5, 100 - n1 - val);
+      const newN3 = Math.max(minN3, 100 - n1 - val);
       setN2(100 - n1 - newN3);
       setN3(newN3);
     } else {
@@ -6519,6 +6581,83 @@ function AppWorkspace() {
     }
   };
 
+  // طباعة نسخة التلميذ (بدون تصحيح) أو نسخة الأستاذ (مع عناصر الإجابة) ثم استعادة الإعداد السابق
+  const handlePrintVersion = (withCorrection: boolean) => {
+    // نسخة التلميذ تخفي عناصر الإجابة المختصرة والمفصلة معاً؛ نسخة الأستاذ تظهرهما
+    const previous = { detailed: includeDetailedSolutions, key: showAnswerKey };
+    setIncludeDetailedSolutions(withCorrection);
+    setShowAnswerKey(withCorrection);
+    const restore = () => {
+      setIncludeDetailedSolutions(previous.detailed);
+      setShowAnswerKey(previous.key);
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.setTimeout(() => handlePrint(false), 120);
+  };
+
+  const scrollToSheetSoon = () => {
+    window.setTimeout(() => {
+      document.getElementById("printable-document-sheet")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 350);
+  };
+
+  const nationalTracksForDashboard = useMemo(
+    () => Object.values(CURRICULUM_DB).filter((t) => isMoroccanNationalTrack(t.code)),
+    []
+  );
+
+  const documentLabelAr =
+    activeModule === "DS_142_08"
+      ? `الفرض المحروس ${dsKey.replace(/\D/g, "")} · ${semester === "S1" ? "الدورة الأولى" : "الدورة الثانية"}`
+      : activeModule === "DM_SERIE"
+      ? dmSubType === "SERIE_TD"
+        ? "سلسلة التمارين"
+        : `الفرض المنزلي ${dmNumber}`
+      : activeModule === "FICHE_OP2007"
+      ? "الجذاذة"
+      : activeModule === "DIAGNOSTIC"
+      ? "الرائز التشخيصي"
+      : "التوزيع السنوي";
+
+  const handleApplyNewExamWizard = (r: NewExamWizardResult) => {
+    setEducationSystem("MAROC_NATIONAL");
+    setCycleFilter("ALL");
+    setIsExamSimulationActive(false);
+    setIsCustomLessonMode(false);
+    setSelectedTrackCode(r.trackCode);
+    setSemester(r.semester);
+    setDsKey(r.dsKey);
+    setExamModel(r.examModel);
+    setDocLang(r.docLang);
+    if (r.kind === "DS") {
+      setActiveModule("DS_142_08");
+    } else {
+      setActiveModule("DM_SERIE");
+      setDmSubType("DEVOIR_MAISON");
+      setDmNumber(`N° ${r.dsKey.replace(/\D/g, "")}`);
+    }
+    setViewMode("PREVIEW");
+    setShowNewExamWizard(false);
+    setStatusMessage({
+      type: "success",
+      text: `تم إعداد ${r.kind === "DS" ? "الفرض المحروس" : "الفرض المنزلي"} ${r.dsKey.replace(/\D/g, "")} حسب ملحق المذكرة 142-08. راجع الورقة ثم اطبع نسخة التلميذ أو نسخة الأستاذ من الشريط السفلي.`,
+    });
+    scrollToSheetSoon();
+  };
+
+  const handlePrepareAgendaSlot = (slot: Planning14208Slot) => {
+    handleApplyNewExamWizard({
+      trackCode: isMoroccanNationalTrack(currentTrack.code) ? currentTrack.code : "2BAC_PC",
+      semester: slot.semester,
+      dsKey: slot.dsKey,
+      kind: slot.kind,
+      examModel,
+      docLang,
+    });
+    setShowClassDashboard(false);
+  };
+
   // تنفيذ أمر الطباعة المجمعة الموحد
   const handleExecuteBatchPrint = (
     items: BatchPrintItem[],
@@ -7883,7 +8022,6 @@ function AppWorkspace() {
         includeAnswerWorkspace={includeAnswerWorkspace}
         onToggleAnswerWorkspace={() => setIncludeAnswerWorkspace((v) => !v)}
         isInlineEditable={isInlineEditable}
-        onToggleInlineEditable={() => setIsInlineEditable((v) => !v)}
         totalPoints={liveExamStats.totalPoints}
         auditScorePercent={deepAudit14208Result.overallScorePercent}
         auditIssueCount={pedagogicalAuditReport.issueCount}
@@ -7977,13 +8115,15 @@ function AppWorkspace() {
         onOpenWeeklyTimetable={() => setIsWeeklyTimetableOpen(true)}
         onOpenLessonPresentation={() => setIsLessonPresentationOpen(true)}
         onOpenGeoGebraLibrary={() => setIsGeoGebraLibraryOpen(true)}
+        onOpenMassarGradebook={() => setShowMassarGradebook(true)}
         onOpenVoiceCommandStudio={() => setIsVoiceCommandStudioOpen(true)}
         isVoiceListening={isVoiceListeningGlobal}
         showA4LivePageBreaks={showA4LivePageBreaks}
-        onToggleA4LivePageBreaks={() => setShowA4LivePageBreaks((v) => !v)}
         economicTwoUpPrintMode={economicTwoUpPrintMode}
         onToggleEconomicTwoUpPrintMode={() => setEconomicTwoUpPrintMode((v) => !v)}
         uiMode={uiMode}
+        onOpenClassDashboard={() => setShowClassDashboard(true)}
+        onOpenNewExamWizard={() => setShowNewExamWizard(true)}
         onToggleUiMode={() =>
           setUiMode((prev) => (prev === "ESSENTIAL" ? "EXPERT" : "ESSENTIAL"))
         }
@@ -8011,7 +8151,7 @@ function AppWorkspace() {
       <div className="flex-1 flex w-full min-h-0 relative">
         <div className="flex-1 min-w-0 flex flex-col">
           {/* المحتوى الرئيسي بعرض واسع ومريح */}
-          <main className="max-w-[1440px] w-full mx-auto px-4 md:px-8 py-4 lg:py-6 pb-24 lg:pb-6 space-y-5 flex-1">
+          <main className="max-w-[1500px] w-full mx-auto px-3 md:px-6 py-4 lg:py-5 pb-24 lg:pb-6 flex flex-col gap-5 flex-1 min-w-0">
         {/* لوحة أرشيف Google Drive السحابي مع حركة Framer Motion */}
         <AnimatePresence initial={false}>
           {showDrivePanel && (
@@ -8168,44 +8308,6 @@ function AppWorkspace() {
               })}
             </div>
           </section>
-        )}
-
-        {/* لافتة الوضع السريع الميسر (Mode Essentiel — 3 Clics) */}
-        {uiMode === "ESSENTIAL" && !readingModeConfig.enabled && (
-          <div className="bg-gradient-to-r from-amber-500/15 via-sky-500/10 to-teal-500/15 border-2 border-amber-400/80 rounded-2xl p-4 shadow-sm no-print mb-3 flex flex-col md:flex-row items-center justify-between gap-3 text-slate-800">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-black flex items-center justify-center shrink-0 shadow-sm">
-                <Zap className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                  <span>الوضع السريع الميسر (Mode Essentiel — 3 Clics)</span>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-400/40 text-amber-950 text-[10px] font-black">3 نقرات</span>
-                </h3>
-                <p className="text-xs text-slate-600">
-                  إنتاج فوري للوثيقة البيداغوجية: 1. اختر الشعبة والمستوى ← 2. اختر الفرض أو السلسلة ← 3. اضغط زر «تصدير PDF»!
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleExportPDF}
-                className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center gap-2 shadow-sm cursor-pointer"
-              >
-                <FileDown className="w-4 h-4" />
-                <span>تصدير فوري PDF (A4)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setUiMode("EXPERT")}
-                className="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>التبديل للاستوديو الخبير</span>
-              </button>
-            </div>
-          </div>
         )}
 
         {/* شريط القيادة البيداغوجية الموحد ومبدل الوثائق التربوية الرسمية الثمانية (Unified Academic Command Deck) */}
@@ -8994,11 +9096,11 @@ function AppWorkspace() {
 
         {/* شريط وصول سريع على الجوال يبقي معاينة الورقة A4 في صدارة الشاشة ويفتح الإعدادات في درج سفلي (Bottom-Sheet Drawer) */}
         {!readingModeConfig.enabled && (
-        <div className="lg:hidden no-print bg-white border border-slate-200/90 rounded-2xl p-2.5 shadow-2xs flex items-center justify-between gap-2">
+        <div className="lg:hidden order-[-3] no-print bg-white border border-slate-200/90 rounded-2xl p-2.5 shadow-2xs flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <FileCheck2 className="w-3.5 h-3.5 text-teal-700 shrink-0" />
             <span className="text-[11px] font-black text-slate-900 truncate">
-              المعاينة الورقية A4 قيد التركيز المباشر
+              الورقة A4
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -9007,15 +9109,13 @@ function AppWorkspace() {
               onClick={() => handleOpenMobileConfigSheet(1)}
               className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-black flex items-center gap-1 cursor-pointer active:scale-95 transition"
             >
-              <span className="text-cyan-300 font-mono">01</span>
-              <span>المسلك</span>
+              <span>القسم</span>
             </button>
             <button
               type="button"
               onClick={() => handleOpenMobileConfigSheet(2)}
               className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-black flex items-center gap-1 cursor-pointer active:scale-95 transition"
             >
-              <span className="text-cyan-300 font-mono">02</span>
               <span>الدروس</span>
             </button>
             <button
@@ -9023,8 +9123,7 @@ function AppWorkspace() {
               onClick={() => handleOpenMobileConfigSheet(3)}
               className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-black flex items-center gap-1 cursor-pointer active:scale-95 transition"
             >
-              <span className="text-cyan-300 font-mono">03</span>
-              <span>النماذج</span>
+              <span>المستويات</span>
             </button>
           </div>
         </div>
@@ -9040,7 +9139,36 @@ function AppWorkspace() {
           />
         )}
 
-        {/* لوحة الإعدادات الثلاثية: على الحاسوب 3 أعمدة، وعلى الجوال/اللوح درج سفلي (Bottom-Sheet Drawer) */}
+        {/* رسالة الحالة الإشعارية */}
+        {statusMessage && (
+          <div
+            className={`px-4 py-3 rounded-lg border text-xs font-bold flex items-center justify-between no-print ${
+              statusMessage.type === "error"
+                ? "bg-red-50 border-red-200 text-red-900"
+                : statusMessage.type === "success"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                : "bg-indigo-50 border-indigo-200 text-indigo-900"
+            }`}
+          >
+            <span>{statusMessage.text}</span>
+            <button
+              onClick={() => setStatusMessage(null)}
+              className="text-xs underline hover:opacity-80"
+            >
+              إغلاق
+            </button>
+          </div>
+        )}
+
+        {/* الورقة في الوسط: لوحة الإعدادات الجانبية (يمين) والورقة A4 (يسار)؛ على الجوال الورقة أولاً */}
+        <div
+          className={`flex flex-col gap-5 order-[-2] lg:order-none ${
+            !isConfigDeckCollapsed && !readingModeConfig.enabled
+              ? "lg:grid lg:grid-cols-[minmax(330px,400px)_minmax(0,1fr)] lg:items-start"
+              : ""
+          }`}
+        >
+        {/* لوحة الإعدادات: لوحة جانبية بأربعة أقسام على الحاسوب، ودرج سفلي على الجوال */}
         <AnimatePresence initial={false}>
           {(!isConfigDeckCollapsed || mobileConfigSheetOpen) && !readingModeConfig.enabled && (
             <motion.section
@@ -9054,38 +9182,42 @@ function AppWorkspace() {
                   ? isConfigDeckCollapsed
                     ? "fixed inset-x-0 bottom-0 z-50 bg-slate-50 rounded-t-3xl border-t border-slate-300 shadow-2xl max-h-[88vh] flex flex-col p-4 overflow-y-auto"
                     : "fixed inset-x-0 bottom-0 z-50 bg-slate-50 rounded-t-3xl border-t border-slate-300 shadow-2xl max-h-[88vh] flex flex-col p-3.5 overflow-y-auto lg:static lg:p-0 lg:bg-transparent lg:border-none lg:shadow-none lg:rounded-none lg:max-h-none lg:overflow-visible"
-                  : "hidden lg:block overflow-hidden"
+                  : "hidden lg:block lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto studio-scroll lg:bg-slate-50 lg:rounded-2xl lg:border lg:border-slate-200 lg:p-3"
               }`}
             >
               {/* رأس الدرج السفلي وتبويبات الأعمدة الثلاثة على الجوال واللوح الإلكتروني */}
               <div
                 className={`${
-                  isConfigDeckCollapsed ? "" : "lg:hidden "
+                  ""
                 }sticky top-0 z-20 bg-slate-50/95 backdrop-blur-xs pb-3 mb-3 border-b border-slate-200`}
               >
                 <div
-                  className="w-12 h-1.5 rounded-full bg-slate-300 mx-auto mb-2.5 cursor-pointer"
+                  className="lg:hidden w-12 h-1.5 rounded-full bg-slate-300 mx-auto mb-2.5 cursor-pointer"
                   onClick={() => setMobileConfigSheetOpen(false)}
                 />
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <div>
                     <h3 className="text-xs font-black text-slate-950">
-                      درج الإعدادات والضوابط البيداغوجية
+                      إعدادات الوثيقة
                     </h3>
                     <p className="text-[10px] text-slate-500 font-semibold">
-                      اختر قسم الإعدادات أو أغلقه للعودة الفورية إلى معاينة الورقة A4
+                      كل تعديل يظهر مباشرة على الورقة
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setMobileConfigSheetOpen(false)}
+                    onClick={() => {
+                      if (typeof window !== "undefined" && window.innerWidth >= 1024) setIsConfigDeckCollapsed(true);
+                      setMobileConfigSheetOpen(false);
+                    }}
+                    title="إخفاء الإعدادات وتوسيع الورقة"
                     className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>معاينة الورقة A4</span>
+                    <span>إخفاء</span>
                     <span>✕</span>
                   </button>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/80 rounded-xl">
+                <div className="grid grid-cols-4 gap-1 p-1 bg-slate-200/80 rounded-xl">
                   <button
                     type="button"
                     onClick={() => setMobileActiveColumn(1)}
@@ -9095,8 +9227,7 @@ function AppWorkspace() {
                         : "bg-white/80 text-slate-900 hover:bg-white"
                     }`}
                   >
-                    <span className="font-mono">01</span>
-                    <span>المسلك والهوية</span>
+                    <span>القسم والهوية</span>
                   </button>
                   <button
                     type="button"
@@ -9107,7 +9238,6 @@ function AppWorkspace() {
                         : "bg-white/80 text-slate-900 hover:bg-white"
                     }`}
                   >
-                    <span className="font-mono">02</span>
                     <span>الدروس والنسب</span>
                   </button>
                   <button
@@ -9119,15 +9249,25 @@ function AppWorkspace() {
                         : "bg-white/80 text-slate-900 hover:bg-white"
                     }`}
                   >
-                    <span className="font-mono">03</span>
-                    <span>النماذج والضوابط</span>
+                    <span>المستويات والنماذج</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileActiveColumn(4)}
+                    className={`min-h-[40px] py-1.5 px-2 rounded-lg text-[11px] font-black transition flex items-center justify-center gap-1 cursor-pointer ${
+                      mobileActiveColumn === 4
+                        ? "bg-slate-900 !text-cyan-300 shadow-xs"
+                        : "bg-white/80 text-slate-900 hover:bg-white"
+                    }`}
+                  >
+                    <span>المطابقة 142-08</span>
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+              <div className="grid grid-cols-1 gap-5 items-stretch">
             {/* العمود الأول: الهوية المؤسسية والمسلك الدراسي والخطوط */}
-            <div className={`bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex-col justify-between max-h-[640px] ${mobileActiveColumn === 1 ? "flex" : "hidden lg:flex"}`}>
+            <div className={`bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex-col justify-between max-h-[640px] lg:max-h-none ${mobileActiveColumn === 1 ? "flex" : "hidden"}`}>
               <div className="overflow-y-auto studio-scroll space-y-4 pr-1">
                 <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -11607,7 +11747,7 @@ function AppWorkspace() {
         </div>
 
             {/* العمود الثاني: اختيار الدروس وتحديد نسبة كل درس (%) */}
-            <div className={`bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex-col justify-between max-h-[640px] ${mobileActiveColumn === 2 ? "flex" : "hidden lg:flex"}`}>
+            <div className={`bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex-col justify-between max-h-[640px] lg:max-h-none ${mobileActiveColumn === 2 ? "flex" : "hidden"}`}>
               <div className="overflow-y-auto studio-scroll space-y-4 pr-1">
                 <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -12272,7 +12412,7 @@ function AppWorkspace() {
           </div>
 
             {/* العمود الثالث: النماذج المتعددة والضوابط الديداكتيكية والمختبرات */}
-            <div className={`bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex-col justify-between max-h-[640px] ${mobileActiveColumn === 3 ? "flex" : "hidden lg:flex"}`}>
+            <div className={`bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex-col justify-between max-h-[640px] lg:max-h-none ${mobileActiveColumn === 3 ? "flex" : "hidden"}`}>
               <div className="overflow-y-auto studio-scroll space-y-4 pr-1">
                 <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -12497,18 +12637,18 @@ function AppWorkspace() {
                           <button
                             type="button"
                             onClick={() => {
-                              setN1(45);
-                              setN2(40);
-                              setN3(15);
+                              setN1(note14208Dist.n1);
+                              setN2(note14208Dist.n2);
+                              setN3(note14208Dist.n3);
                             }}
                             className={`py-1 px-1.5 rounded transition cursor-pointer ${
-                              n1 === 45 && n2 === 40 && n3 === 15
+                              n1 === note14208Dist.n1 && n2 === note14208Dist.n2 && n3 === note14208Dist.n3
                                 ? "bg-white text-indigo-950 shadow-2xs font-black"
                                 : "text-slate-600 hover:text-slate-900"
                             }`}
-                            title="التوزيع الرسمي القياسي للمذكرة 142-08 (45% تطبيق مباشر / 40% استدلال / 15% توليف)"
+                            title={note14208Check.ruleAr}
                           >
-                            معيار 142-08 (45/40/15)
+                            {isMission ? "Standard" : "المذكرة 142-08"} ({note14208Dist.n1}/{note14208Dist.n2}/{note14208Dist.n3})
                           </button>
                           <button
                             type="button"
@@ -12522,9 +12662,9 @@ function AppWorkspace() {
                                 ? "bg-white text-indigo-950 shadow-2xs font-black"
                                 : "text-slate-600 hover:text-slate-900"
                             }`}
-                            title="توزيع الإطار المرجعي للامتحان الوطني الموحد للبكالوريا (35% تطبيق / 45% تعبئة / 20% مسألة توليفية)"
+                            title="توزيع مقترح قريب من الإطار المرجعي للامتحان الوطني (35% تطبيق / 45% تعبئة / 20% وضعيات غير مألوفة)"
                           >
-                            إطار وطني (35/45/20)
+                            مقترح وطني (35/45/20)
                           </button>
                           <button
                             type="button"
@@ -12540,7 +12680,7 @@ function AppWorkspace() {
                             }`}
                             title="توزيع الفرض الأول لتثبيت المكتسبات القبلية والقدرات الأساسية (50% تطبيق / 35% استدلال / 15% تعمق)"
                           >
-                            تثبيت أساسي (50/35/15)
+                            مقترح تثبيت (50/35/15)
                           </button>
                         </div>
 
@@ -12593,13 +12733,28 @@ function AppWorkspace() {
                           </div>
                           <input
                             type="range"
-                            min={10}
+                            min={!isMission && isNote14208LiteraryTrack(currentTrack.code) ? 0 : 10}
                             max={30}
                             value={n3}
                             onChange={(e) => handleSliderChange("N3", Number(e.target.value))}
                             className="w-full accent-indigo-700"
                           />
                         </div>
+
+                        {!isMission && (
+                          <div
+                            className={`rounded-lg border px-2.5 py-1.5 text-[10.5px] font-bold leading-relaxed ${
+                              note14208Check.ok
+                                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                                : "bg-amber-50 border-amber-300 text-amber-900"
+                            }`}
+                          >
+                            <div>{note14208Check.ok ? "✅ " : "⚠️ "}{note14208Check.ruleAr}</div>
+                            {note14208Check.issuesAr.map((issue) => (
+                              <div key={issue}>• {issue}</div>
+                            ))}
+                          </div>
+                        )}
 
                         {/* بطاقة تجزئة النقط وسلّم الأسئلة الدقيق (المذكرة 142-08) */}
                         <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2 mt-2">
@@ -13950,34 +14105,24 @@ function AppWorkspace() {
               </div>
             </div>
               </div>
+              {mobileActiveColumn === 4 && (
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2" data-testid="compliance-tab">
+                  {note14208DsCompliance ? (
+                    <Note14208ComplianceCard report={note14208DsCompliance} defaultOpen />
+                  ) : (
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      فحص المطابقة للمذكرة 142-08 يخص الفرض المحروس في المسالك الوطنية. اختر «الفرض المحروس» لعرضه.
+                    </p>
+                  )}
+                </div>
+              )}
             </motion.section>
           )}
         </AnimatePresence>
 
-        {/* رسالة الحالة الإشعارية */}
-        {statusMessage && (
-          <div
-            className={`px-4 py-3 rounded-lg border text-xs font-bold flex items-center justify-between no-print ${
-              statusMessage.type === "error"
-                ? "bg-red-50 border-red-200 text-red-900"
-                : statusMessage.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                : "bg-indigo-50 border-indigo-200 text-indigo-900"
-            }`}
-          >
-            <span>{statusMessage.text}</span>
-            <button
-              onClick={() => setStatusMessage(null)}
-              className="text-xs underline hover:opacity-80"
-            >
-              إغلاق
-            </button>
-          </div>
-        )}
-
         {/* منطقة المخرجات: استوديو المعاينة الورقية A4 أو الكود المصدري */}
         <section
-          className={`rounded-2xl border transition-all duration-300 space-y-5 ${
+          className={`min-w-0 rounded-2xl border transition-all duration-300 space-y-5 ${
             readingModeConfig.enabled
               ? "bg-slate-900/95 p-3 md:p-6 border-amber-500/40 shadow-2xl ring-2 ring-amber-400/30"
               : "bg-white p-5 md:p-6 border-slate-200/90 shadow-2xs"
@@ -14352,8 +14497,38 @@ function AppWorkspace() {
                   <span>عرض مزدوج متزامن (الكود + الورقة)</span>
                 </button>
               </div>
+              {/* خيارات العرض على الشاشة (لا تؤثر في الطباعة): نُقلت من قائمة «الطبع» */}
+              <div className="flex items-center gap-1 p-1 bg-slate-50 rounded-xl border border-slate-200/80 shrink-0" aria-label="خيارات العرض على الشاشة">
+                <button
+                  type="button"
+                  onClick={() => setShowA4LivePageBreaks((v) => !v)}
+                  title="إظهار فواصل صفحات A4 على الشاشة (لا يؤثر في الطباعة)"
+                  aria-pressed={showA4LivePageBreaks}
+                  data-testid="toggle-page-breaks"
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                    showA4LivePageBreaks ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>فواصل الصفحات</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsInlineEditable((v) => !v)}
+                  title="التعديل النصي المباشر داخل الورقة (لا يؤثر في الطباعة)"
+                  aria-pressed={isInlineEditable}
+                  data-testid="toggle-inline-edit"
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                    isInlineEditable ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>تعديل مباشر</span>
+                </button>
+              </div>
 
               {/* زر تفعيل وضع القراءة والمراجعة التفاعلية (Reading Mode) */}
+              {uiMode === "EXPERT" && (
               <button
                 type="button"
                 onClick={handleToggleReadingMode}
@@ -14363,8 +14538,10 @@ function AppWorkspace() {
                 <BookOpen className="w-3.5 h-3.5 text-amber-800" />
                 <span>وضع القراءة (تكبير التمارين)</span>
               </button>
+              )}
 
               {/* زر تفعيل/إيقاف التمرير المتزامن والتركيز التلقائي بين الكود والورقة */}
+              {uiMode === "EXPERT" && (
               <button
                 type="button"
                 onClick={() => setSyncScrollEnabled((v) => !v)}
@@ -14378,6 +14555,7 @@ function AppWorkspace() {
                 <Link2 className={`w-3.5 h-3.5 ${syncScrollEnabled ? "text-cyan-700" : "text-slate-400"}`} />
                 <span>{syncScrollEnabled ? "التمرير المتزامن مفعل" : "تفعيل التمرير المتزامن"}</span>
               </button>
+              )}
 
               {/* مبدل سريع للنماذج وعرض النموذج المتعدد (الفرض / عناصر الإجابة) عبر HashRouter مباشرة فوق المعاينة */}
               {viewMode === "PREVIEW" &&
@@ -14592,6 +14770,7 @@ function AppWorkspace() {
                 </div>
               )}
 
+              {uiMode === "EXPERT" && (
               <button
                 type="button"
                 onClick={handleExportInstitutionalFoldedA5}
@@ -14602,7 +14781,9 @@ function AppWorkspace() {
                 <BookOpen className="w-3.5 h-3.5 text-emerald-200" />
                 <span>الطباعة المجمعة للمؤسسات (A5 مطوي -50%)</span>
               </button>
+              )}
 
+              {uiMode === "EXPERT" && (
               <button
                 type="button"
                 onClick={handleSaveToGoogleDrive}
@@ -14612,6 +14793,7 @@ function AppWorkspace() {
                 <CloudUpload className="w-3.5 h-3.5 text-sky-700" />
                 <span>{isUploadingDrive ? "جاري الرفع..." : "حفظ في Drive"}</span>
               </button>
+              )}
 
               {includeDetailedSolutions && solutionDisplayMode === "SEPARATE_PAGE_ANNEXES" && (
                 <button
@@ -14644,6 +14826,7 @@ function AppWorkspace() {
                 className="hidden"
               />
 
+              {uiMode === "EXPERT" && (
               <button
                 type="button"
                 onClick={() => texFileInputRef.current?.click()}
@@ -14653,7 +14836,9 @@ function AppWorkspace() {
                 <Upload className="w-3.5 h-3.5 text-amber-400" />
                 <span>استيراد ملف (.tex)</span>
               </button>
+              )}
 
+              {uiMode === "EXPERT" && (
               <button
                 type="button"
                 onClick={() => setShowLatexCleanerModal(true)}
@@ -14663,7 +14848,9 @@ function AppWorkspace() {
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
                 <span>أداة تنظيف وترتيب LaTeX</span>
               </button>
+              )}
 
+              {uiMode === "EXPERT" && (
               <button
                 type="button"
                 onClick={() => setShowPrintLayoutTemplatesModal(true)}
@@ -14673,7 +14860,9 @@ function AppWorkspace() {
                 <LayoutTemplate className="w-3.5 h-3.5 text-cyan-400" />
                 <span>قوالب الطباعة (7 هياكل)</span>
               </button>
+              )}
 
+              {uiMode === "EXPERT" && (
               <button
                 type="button"
                 onClick={() => setShowExerciseSolutionQrModal(true)}
@@ -14688,6 +14877,7 @@ function AppWorkspace() {
                   </span>
                 )}
               </button>
+              )}
 
               {exportFormat !== "PDF" && (
                 <button
@@ -14884,6 +15074,7 @@ function AppWorkspace() {
                     type="button"
                     onClick={() => {
                       setShowQuickEditor(true);
+                      if (uiMode !== "EXPERT") setUiMode("EXPERT");
                       setShowCalligraphySimulator((v) => !v);
                     }}
                     title="فتح أو إغلاق محاكي معاينة الخطوط العربية التقليدية (الخط الأندلسي المغربي، الديواني، الثلث، الرقعة، الكوفي) للتأكد من تناسق العناوين قبل التصميم النهائي"
@@ -15480,7 +15671,7 @@ function AppWorkspace() {
 
                       {/* محاكي معاينة الخطوط العربية التقليدية (الديواني، الثلث، المغربي، الرقعة، الكوفي) للتأكد من تناسق العناوين قبل التصميم النهائي */}
                       <AnimatePresence initial={false}>
-                        {showCalligraphySimulator && (
+                        {showCalligraphySimulator && uiMode === "EXPERT" && (
                           <motion.div
                             key="arabic-calligraphy-simulator"
                             initial={{ height: 0, opacity: 0 }}
@@ -15535,7 +15726,7 @@ function AppWorkspace() {
           )}
 
           {/* شريط التركيز التلقائي والانتقال المتزامن بين أقسام الكود المصدري ومعاينة الورقة */}
-          {syncScrollEnabled && !readingModeConfig.enabled && (
+          {syncScrollEnabled && (uiMode === "EXPERT" || viewMode === "SPLIT") && !readingModeConfig.enabled && (
             <div className="no-print flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-slate-100 px-3.5 py-2 rounded-xl border border-slate-800 text-[11px]">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 font-black text-cyan-300">
@@ -15814,6 +16005,7 @@ function AppWorkspace() {
                     </div>
                   )}
 
+
                 <PrintablePreview
                     key={
                       activeModule === "DM_SERIE" && dmSubType === "DEVOIR_MAISON"
@@ -15861,6 +16053,7 @@ function AppWorkspace() {
                     includeTeacherLogo={includeTeacherLogo}
                     logoVariant={logoVariant}
                     includeLogoWatermark={includeLogoWatermark}
+                    watermarkText={watermarkText}
                     customLogoUrl={customLogoUrl}
                     customDocTitle={customDocTitle}
                     customDocSubtitle={customDocSubtitle}
@@ -16058,6 +16251,7 @@ function AppWorkspace() {
                     evalGridCustomConfig={evalGridCustomConfig}
                     readingModeConfig={readingModeConfig}
                     subQuestionDecompositionMode={subQuestionDecompositionMode}
+                    showAdvancedTools={uiMode === "EXPERT"}
                     onChangeSubQuestionDecompositionMode={setSubQuestionDecompositionMode}
                     customDiagnosticPaper={customDiagnosticPaper}
                     onOpenDiagnosticAndSpecStudio={(tab) => {
@@ -16068,8 +16262,71 @@ function AppWorkspace() {
               </TouchPreviewCanvas>
             )}
           </div>
+          {viewMode !== "CODE" && !readingModeConfig.enabled && (
+            <DocumentStatusBar
+              docLabelAr={documentLabelAr}
+              compliance={note14208DsCompliance}
+              levelPoints={
+                activeModule === "DS_142_08" || activeModule === "DM_SERIE"
+                  ? { n1: liveExamStats.n1Pts, n2: liveExamStats.n2Pts, n3: liveExamStats.n3Pts }
+                  : { n1: 0, n2: 0, n3: 0 }
+              }
+              totalPoints={activeModule === "DS_142_08" || activeModule === "DM_SERIE" ? liveExamStats.totalPoints : 0}
+              onPrintStudent={() => handlePrintVersion(false)}
+              onPrintTeacher={() => handlePrintVersion(true)}
+              onShowCompliance={() => {
+                setIsConfigDeckCollapsed(false);
+                if (window.innerWidth >= 1024) setMobileActiveColumn(4);
+                else handleOpenMobileConfigSheet(4);
+              }}
+            />
+          )}
         </section>
+        </div>
       </main>
+      {showClassDashboard && (
+        <ClassDashboardModal
+          tracks={nationalTracksForDashboard}
+          currentTrack={isMoroccanNationalTrack(currentTrack.code) ? currentTrack : CURRICULUM_DB["2BAC_PC"]}
+          profName={prof}
+          showAtStart={showDashboardAtStart}
+          onToggleShowAtStart={setShowDashboardAtStart}
+          onSelectTrack={(code) => {
+            setEducationSystem("MAROC_NATIONAL");
+            setCycleFilter("ALL");
+            setSelectedTrackCode(code);
+          }}
+          onPrepareSlot={handlePrepareAgendaSlot}
+          onNewExam={() => {
+            setShowClassDashboard(false);
+            setShowNewExamWizard(true);
+          }}
+          onOpenTeacherSpace={(tab) => {
+            setShowClassDashboard(false);
+            setTeacherSpaceHubTab(tab);
+            setShowTeacherSpaceHubModal(true);
+          }}
+          onOpenSeries={() => {
+            setShowClassDashboard(false);
+            setIsExamSimulationActive(false);
+            setActiveModule("DM_SERIE");
+            setDmSubType("SERIE_TD");
+            setViewMode("PREVIEW");
+            scrollToSheetSoon();
+          }}
+          onClose={() => setShowClassDashboard(false)}
+        />
+      )}
+      {showNewExamWizard && (
+        <NewExamWizardModal
+          tracks={nationalTracksForDashboard}
+          initialTrackCode={currentTrack.code}
+          initialSemester={semester}
+          initialLang={docLang}
+          onApply={handleApplyNewExamWizard}
+          onClose={() => setShowNewExamWizard(false)}
+        />
+      )}
       <React.Suspense fallback={null}>
       {showAiDiagnosticsModal && (
         <AiGenerationDiagnosticsModal
@@ -17018,6 +17275,17 @@ function AppWorkspace() {
             }
             if (meta.includeLogoWatermark !== undefined) {
               setIncludeLogoWatermark(meta.includeLogoWatermark);
+            }
+            if (meta.watermarkText !== undefined) {
+              setWatermarkText(meta.watermarkText);
+            }
+            if (meta.twoColumns !== undefined) {
+              setPrintLayoutTemplateId((prev) =>
+                meta.twoColumns ? "DUAL_COLUMN_COMPACT" : prev === "DUAL_COLUMN_COMPACT" ? "STANDARD_ACADEMIC" : prev
+              );
+            }
+            if (meta.includeCorrection !== undefined) {
+              setIncludeDetailedSolutions(meta.includeCorrection);
             }
             setStatusMessage({
               type: "success",

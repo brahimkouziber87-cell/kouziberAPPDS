@@ -1,4 +1,5 @@
 import { getDedicatedExercise, registerDedicatedLessonTracks } from "./dedicatedExercises";
+import { applyNote14208Annexes, Note14208ApplyReport } from "./note14208Annexes";
 export type EducationSystem = "MAROC_NATIONAL" | "MISSION_FRANCAISE";
 export type CycleType = "ALL" | "TC" | "1BAC" | "2BAC" | "2NDE" | "1ERE_SPE" | "TERM_SPE" | "TERM_EXP" | "TERM_COMPL";
 export type DocLanguage = "FR" | "AR" | "BILINGUAL";
@@ -1060,6 +1061,10 @@ export interface LessonItem {
   isImportedSimulation?: boolean;
   importedOriginLabel?: string;
   customHeaderIcon?: LessonHeaderIconId;
+  /** مكونات الفرض في ملحق المذكرة 142-08 التي يغطيها هذا الدرس */
+  note14208ComponentsAr?: string[];
+  /** رتبة ظهور الدرس في فروض الدورة نفسها (0 أول مرة): يُستعمل لتغيير صيغة التمرين عند تكرار الدرس */
+  note14208Occurrence?: number;
   ficheDidactique?: {
     prerequisAr?: string[];
     prerequisFr?: string[];
@@ -1934,6 +1939,10 @@ export function getVariantQuestions(
   variantSeed: number = 0,
   density: DSQuestionDensity = "STANDARD"
 ): { questionsAr: string[]; questionsFr: string[] } {
+  // درس يتكرر في فرض لاحق من الدورة نفسها (حسب جداول المذكرة 142-08): نبدل صيغتي التمرين حتى لا يتكرر نفس الموضوع
+  if (lesson.note14208Occurrence && lesson.note14208Occurrence % 2 === 1 && !lesson.hasCustomQuestions && !lesson.isImportedSimulation) {
+    model = ({ A: "B", B: "A", C: "D", D: "C" } as Record<string, string>)[model] || model;
+  }
   const customSig =
     lesson.hasCustomQuestions || lesson.isImportedSimulation
       ? `${(lesson.sampleExerciseAr || []).length}:${(lesson.sampleExerciseAr || [])[0] || ""}:${(lesson.sampleExerciseFr || [])[0] || ""}`
@@ -3918,7 +3927,7 @@ export function getQuestionBaremesAndLevels(
 export interface SerieExerciseBlock {
   badgeAr: string;
   badgeFr: string;
-  stars: "★" | "★★" | "★★★";
+  stars: "★" | "★★" | "★★★" | "★★★★";
   questionsAr: string[];
   questionsFr: string[];
   hintAr: string;
@@ -3926,6 +3935,11 @@ export interface SerieExerciseBlock {
   partPoints?: string;
   competenciesAr?: string[];
   competenciesFr?: string[];
+  /** مستوى المذكرة 142-08 المقابل للنجوم */
+  level?: "N1" | "N2" | "N3";
+  /** عناصر الإجابة لكل سؤال إن توفرت */
+  solutionsAr?: string[];
+  solutionsFr?: string[];
 }
 
 export function getSerieAndDMExercises(
@@ -4416,7 +4430,7 @@ export interface ConfiguredSerieExercise {
   exerciseTitleFr: string;
   badgeAr: string;
   badgeFr: string;
-  stars: "★" | "★★" | "★★★";
+  stars: "★" | "★★" | "★★★" | "★★★★";
   questionsAr: string[];
   questionsFr: string[];
   hintAr: string;
@@ -8449,6 +8463,9 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
 // تطوير إنتاج التقويمات التشخيصية وفق المنهاج المغربي
 // (المذكرة الوزارية المنظمة لأسبوع التقويم التشخيصي والدعم الاستدراكي)
 // =============================================================================
+
+/** تقطيع الفروض المحروسة ونسب أهمية الدروس حسب ملاحق المذكرة 142-08 */
+export const NOTE_142_08_APPLY_REPORT: Note14208ApplyReport[] = applyNote14208Annexes(CURRICULUM_DB);
 
 registerDedicatedLessonTracks(CURRICULUM_DB);
 

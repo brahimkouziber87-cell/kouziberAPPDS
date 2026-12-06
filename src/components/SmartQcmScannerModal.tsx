@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
   FileSpreadsheet,
@@ -23,7 +23,13 @@ import {
 } from "lucide-react";
 import { renderQrSvgString } from "../utils/qrCodeHelper";
 import { sanitizeTrustedSvgMarkup } from "../utils/pedagogicalIndexedDbEngine";
-import { DEFAULT_MOROCCAN_CLASS_ROSTER } from "../utils/evaluationGridExporter";
+import { DEFAULT_MOROCCAN_CLASS_ROSTER, MassarStudentEntry } from "../utils/evaluationGridExporter";
+import { ManagementBridgePanel } from "./ManagementBridgePanel";
+import {
+  loadStoredClassRoster,
+  ManagementClassRoster,
+  toMarkOver20,
+} from "../utils/managementBridgeContract";
 import {
   autoGradeScannedOmrSheet,
   AutoGradedSheetFullReport,
@@ -306,6 +312,19 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
   initialModel = "A",
   loadedBaremeLessons,
 }) => {
+  // لائحة القسم المستوردة من تطبيق التدبير (وإلا اللائحة التجريبية)
+  const [bridgeRoster, setBridgeRoster] = useState<ManagementClassRoster | null>(() => loadStoredClassRoster());
+  const classRoster: MassarStudentEntry[] = useMemo(
+    () =>
+      bridgeRoster && bridgeRoster.students.length > 0
+        ? bridgeRoster.students.map((st) => ({
+            massarCode: st.massar,
+            fullNameAr: st.name,
+            fullNameFr: st.name,
+          }))
+        : DEFAULT_MOROCCAN_CLASS_ROSTER,
+    [bridgeRoster]
+  );
   const [activeTab, setActiveTab] = useState<
     | "SCANNER"
     | "QUICK_SCAN_BAREME"
@@ -316,8 +335,8 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
   >("SCANNER");
   const [selectedModel, setSelectedModel] = useState<"A" | "B" | "C" | "D">(initialModel);
   const [studentName, setStudentName] = useState<string>(
-    DEFAULT_MOROCCAN_CLASS_ROSTER[0]?.fullNameFr ||
-      DEFAULT_MOROCCAN_CLASS_ROSTER[0]?.nomFr ||
+    classRoster[0]?.fullNameFr ||
+      classRoster[0]?.nomFr ||
       "أحمد المنصوري"
   );
   const [rosterIndex, setRosterIndex] = useState<number>(0);
@@ -421,8 +440,8 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
       });
       return evaluateQuickScanHandwrittenSheet({
         studentName:
-          DEFAULT_MOROCCAN_CLASS_ROSTER[0]?.fullNameFr ||
-          DEFAULT_MOROCCAN_CLASS_ROSTER[0]?.nomFr ||
+          classRoster[0]?.fullNameFr ||
+          classRoster[0]?.nomFr ||
           "أحمد المنصوري",
         model: initialModel,
         baremeItems: initialItems,
@@ -571,17 +590,17 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
 
       playConfirmationBeep();
 
-      if (rosterIndex + 1 < DEFAULT_MOROCCAN_CLASS_ROSTER.length) {
+      if (rosterIndex + 1 < classRoster.length) {
         const nextIdx = rosterIndex + 1;
         setRosterIndex(nextIdx);
         setStudentName(
-          DEFAULT_MOROCCAN_CLASS_ROSTER[nextIdx].fullNameFr ||
-            DEFAULT_MOROCCAN_CLASS_ROSTER[nextIdx].nomFr ||
+          classRoster[nextIdx].fullNameFr ||
+            classRoster[nextIdx].nomFr ||
             `تلميذ ${nextIdx + 1}`
         );
       }
     },
-    [playConfirmationBeep, rosterIndex]
+    [playConfirmationBeep, rosterIndex, classRoster]
   );
 
   // المحرك المركزي لتحليل وتصحيح الإطار الحالي (كاميرا حية أو صورة مرفوعة أو ورقة محاكاة)
@@ -780,7 +799,7 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
     const timer = window.setInterval(() => {
       if (isLiveStreamSimulationActive) {
         const currentStudent =
-          DEFAULT_MOROCCAN_CLASS_ROSTER[rosterIndex % DEFAULT_MOROCCAN_CLASS_ROSTER.length];
+          classRoster[rosterIndex % classRoster.length];
         const simName =
           currentStudent?.fullNameFr ||
           currentStudent?.nomFr ||
@@ -829,6 +848,7 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
     isOpen,
     questionCount,
     rosterIndex,
+    classRoster,
   ]);
 
   const handleCaptureFromCamera = () => {
@@ -989,12 +1009,12 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
     setScannedHistory((prev) => [newEntry, ...prev.filter((p) => p.studentName !== newEntry.studentName)]);
     onNotify("success", `تم تسجيل نقطة ${newEntry.studentName} (${score.toFixed(2)}/${maxScore}) في سجل القسم.`);
 
-    if (rosterIndex + 1 < DEFAULT_MOROCCAN_CLASS_ROSTER.length) {
+    if (rosterIndex + 1 < classRoster.length) {
       const nextIdx = rosterIndex + 1;
       setRosterIndex(nextIdx);
       setStudentName(
-        DEFAULT_MOROCCAN_CLASS_ROSTER[nextIdx].fullNameFr ||
-          DEFAULT_MOROCCAN_CLASS_ROSTER[nextIdx].nomFr ||
+        classRoster[nextIdx].fullNameFr ||
+          classRoster[nextIdx].nomFr ||
           ""
       );
       setManualOverrides({});
@@ -1889,12 +1909,12 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
                             "success",
                             `تم حفظ النقطة النهائية للتلميذ(ة) ${newEntry.studentName} (${newEntry.score.toFixed(2)}/${newEntry.maxScore}) في سجل القسم.`
                           );
-                          if (rosterIndex + 1 < DEFAULT_MOROCCAN_CLASS_ROSTER.length) {
+                          if (rosterIndex + 1 < classRoster.length) {
                             const nextIdx = rosterIndex + 1;
                             setRosterIndex(nextIdx);
                             setStudentName(
-                              DEFAULT_MOROCCAN_CLASS_ROSTER[nextIdx].fullNameFr ||
-                                DEFAULT_MOROCCAN_CLASS_ROSTER[nextIdx].nomFr ||
+                              classRoster[nextIdx].fullNameFr ||
+                                classRoster[nextIdx].nomFr ||
                                 `تلميذ ${nextIdx + 1}`
                             );
                           }
@@ -2165,6 +2185,20 @@ export const SmartQcmScannerModal: React.FC<SmartQcmScannerModalProps> = ({
 
           {activeTab === "ROSTER" && (
             <div className="space-y-4">
+              <ManagementBridgePanel
+                source="QCM_SCANNER"
+                examTitle={examTitle}
+                marks={scannedHistory.map((r) => ({
+                  name: r.studentName,
+                  mark: toMarkOver20(r.score, r.maxScore),
+                }))}
+                onNotify={onNotify}
+                onRosterChange={(next) => {
+                  setBridgeRoster(next);
+                  setRosterIndex(0);
+                  setStudentName(next?.students[0]?.name || DEFAULT_MOROCCAN_CLASS_ROSTER[0]?.fullNameFr || "");
+                }}
+              />
               <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
                 <div className="flex flex-wrap items-center gap-3 text-xs">
                   <span>
