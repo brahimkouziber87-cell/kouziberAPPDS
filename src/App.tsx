@@ -17288,10 +17288,11 @@ function AppWorkspace() {
           currentTrack={currentTrack}
           onSelectTrack={(code) => {
             const target = CURRICULUM_DB[code];
-            if (target?.system) {
-              setEducationSystem(target.system);
+            if (target) {
+              setEducationSystem(target.system || "MAROC_NATIONAL");
+              setCycleFilter("ALL");
+              setSelectedTrackCode(code);
             }
-            setSelectedTrackCode(code);
           }}
           initialTab={teacherSpaceHubTab}
           profName={prof}
@@ -17326,6 +17327,7 @@ function AppWorkspace() {
             });
           }}
           onLaunchDocumentAction={(payload) => {
+            setCustomExerciseTitles({});
             setActiveModule(payload.activeModule);
             if (payload.dmSubType) {
               setDmSubType(payload.dmSubType);

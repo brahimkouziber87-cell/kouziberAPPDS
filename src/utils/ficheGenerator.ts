@@ -2450,8 +2450,8 @@ export function buildDetailedCourseContent(lesson: LessonItem, track: TrackData)
           {
             termAr: "الشكل المثلثي والترميز الأسي (صيغة أولير وموافر)",
             termFr: "Forme trigonométrique et notation exponentielle",
-            contentAr: "لكل عدد عقدي غير منعدم z معياره r = |z| وعمدته θ ≡ arg(z) [2π]، نكتب: z = r(cos θ + i sin θ) = r e^{iθ}.",
-            contentFr: "Pour tout z ∈ ℂ*, de module r = |z| et d'argument θ ≡ arg(z) [2π], on a z = r(cos θ + i sin θ) = r e^{iθ}.",
+            contentAr: "لكل عدد عقدي غير منعدم $z$ معياره $r = |z|$ وعمدته $\\theta \\equiv \\arg(z)\\;[2\\pi]$، نكتب: $z = r(\\cos\\theta + i\\sin\\theta) = r e^{i\\theta}$.",
+            contentFr: "Pour tout $z \\in \\mathbb{C}^*$, de module $r = |z|$ et d'argument $\\theta \\equiv \\arg(z)\\;[2\\pi]$, on a $z = r(\\cos\\theta + i\\sin\\theta) = r e^{i\\theta}$.",
             notationMath: "$z = r(\\cos\\theta + i\\sin\\theta) = r e^{i\\theta}, \\quad (e^{i\\theta})^n = e^{in\\theta}$ (Moivre)",
           },
         ],

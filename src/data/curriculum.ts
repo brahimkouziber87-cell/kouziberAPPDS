@@ -6413,7 +6413,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
             subCategory: "أعداد عقدية",
             subCategoryFr: "Nombres complexes",
             tags: ["Algebra","Geometry","جبر","أعداد عقدية"],
-            capacitiesAr: ["الترميز الأسي e^{iθ}، معادلات الدرجة الثانية في C، والكتابة العقدية للإزاحة والتحاكي والدوران"],
+            capacitiesAr: ["الترميز الأسي $e^{i\\theta}$، معادلات الدرجة الثانية في $\\mathbb{C}$، والكتابة العقدية للإزاحة والتحاكي والدوران"],
             capacitiesFr: ["Notation exponentielle, équations du 2nd degré dans C et transformations planes"],
           },
           {
@@ -6633,7 +6633,7 @@ export const CURRICULUM_DB: Record<string, TrackData> = {
             subCategoryFr: "Nombres complexes",
             tags: ["Algebra", "Geometry", "جبر", "أعداد عقدية"],
             capacitiesAr: [
-              "توظيف الترميز الأسي re^{iθ} وصيغتي موافر وأولير وحل معادلات الدرجة الثانية في C",
+              "توظيف الترميز الأسي $re^{i\\theta}$ وصيغتي موافر وأولير وحل معادلات الدرجة الثانية في $\\mathbb{C}$",
               "الكتابة العقدية للإزاحة والتحاكي والدوران وتحديد طبيعة المثلثات",
             ],
             capacitiesFr: [

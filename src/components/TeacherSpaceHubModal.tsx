@@ -1,5 +1,5 @@
 import { buildPlanning14208PrintHtml, printHtmlDocument } from "../utils/planning14208Print";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
   BookOpen,
@@ -104,6 +104,20 @@ export interface TeacherSpaceHubModalProps {
   initialTab?: TeacherSpaceTabId;
 }
 
+function formatArabicQuestionsCount(count: number): string {
+  if (count === 1) return "سؤال واحد";
+  if (count === 2) return "سؤالان";
+  if (count >= 3 && count <= 10) return `${count} أسئلة`;
+  return `${count} سؤالاً`;
+}
+
+function formatArabicExercisesCount(count: number): string {
+  if (count === 1) return "تمرين واحد";
+  if (count === 2) return "تمرينان";
+  if (count >= 3 && count <= 10) return `${count} تمارين`;
+  return `${count} تمريناً`;
+}
+
 export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
   isOpen,
   onClose,
@@ -119,6 +133,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
   initialTab = "CHAPTERS_MATRIX",
 }) => {
   const [activeTab, setActiveTab] = useState<TeacherSpaceTabId>(initialTab);
+  const modalBodyRef = useRef<HTMLDivElement | null>(null);
   const [semesterFilter, setSemesterFilter] = useState<"ALL" | "S1" | "S2">("ALL");
   const [starFilter, setStarFilter] = useState<"ALL" | 1 | 2 | 3 | 4>("ALL");
   const [selectedChapterIdx, setSelectedChapterIdx] = useState<number>(0);
@@ -178,6 +193,10 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    modalBodyRef.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   // مؤقت وضع الامتحان الوطني (3 ساعات)
   useEffect(() => {
@@ -548,7 +567,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
         </div>
 
         {/* محتوى التبويب المختار */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-5">
+        <div ref={modalBodyRef} className="p-5 overflow-y-auto flex-1 space-y-5">
           {/* =================================================================
               التبويب 1: مصفوفة الفصول والجذاذات والسلاسل (★ ← ★★★★)
              ================================================================= */}
@@ -1319,7 +1338,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                             {"★".repeat(ex.starLevel)} {ex.cognitiveBadge}
                           </span>
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-bold">
-                            {ex.questionCount} أسئلة
+                            {formatArabicQuestionsCount(ex.questionCount)}
                           </span>
                         </div>
                       </div>
@@ -1692,7 +1711,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                            {sess.contentSummaryAr}
+                            <MathText text={sess.contentSummaryAr} inline />
                           </p>
                         </div>
                       ))}
@@ -1811,7 +1830,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                       title="طباعة أو حفظ PDF للتمارين المنتقاة من السلسلة (نسخة الأستاذ أو التلميذ · عمودان أو عمود · مع التصحيح أو بدونه)"
                     >
                       <Printer className="w-4 h-4" />
-                      <span>🖨 طباعة السلسلة PDF ({teacherConfig.selectedExerciseNumbers.length} تمارين)</span>
+                      <span>🖨 طباعة السلسلة PDF ({formatArabicExercisesCount(teacherConfig.selectedExerciseNumbers.length)})</span>
                     </button>
 
                     <button
