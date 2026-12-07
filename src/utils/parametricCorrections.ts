@@ -613,19 +613,27 @@ export function buildDedicatedCorrection(
   model: string,
   questionsFr: string[]
 ): QuestionSolution[] | null {
-  const ded = getDedicatedExercise(lessonFr, model, { hours });
-  if (!ded || questionsFr.length === 0) return null;
-  const used = new Set<number>();
-  const out: QuestionSolution[] = [];
-  for (let i = 0; i < questionsFr.length; i++) {
-    const j = ded.questions.findIndex((dq, idx) => !used.has(idx) && dq.q.fr === questionsFr[i]);
-    if (j < 0) return null;
-    used.add(j);
-    const dq = ded.questions[j];
-    const total = dq.c.reduce((a, [p]) => a + p, 0);
-    out.push(sol(i, questionsFr[i], dq.s, total, dq.c));
+  if (questionsFr.length === 0) return null;
+  for (const candidateModel of [model, model === "B" || model === "D" ? "A" : "B"]) {
+    const ded = getDedicatedExercise(lessonFr, candidateModel, { hours, seed: 0 });
+    if (!ded) continue;
+    const used = new Set<number>();
+    const out: QuestionSolution[] = [];
+    let allMatched = true;
+    for (let i = 0; i < questionsFr.length; i++) {
+      const j = ded.questions.findIndex((dq, idx) => !used.has(idx) && dq.q.fr === questionsFr[i]);
+      if (j < 0) {
+        allMatched = false;
+        break;
+      }
+      used.add(j);
+      const dq = ded.questions[j];
+      const total = dq.c.reduce((a, [p]) => a + p, 0);
+      out.push(sol(i, questionsFr[i], dq.s, total, dq.c));
+    }
+    if (allMatched) return out;
   }
-  return out;
+  return null;
 }
 
 // ---------------------------------------------------------------------------

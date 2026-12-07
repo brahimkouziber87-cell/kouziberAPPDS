@@ -20,7 +20,10 @@ export type PrintLayoutTemplateId =
   | "PEDAGOGICAL_WORKSHOP_CARDS"// نمط ورشات العمل والأعمال الموجهة مع شارات القدرات
   | "DIFFERENTIATED_TIER_SPLIT" // نمط المسارات الفارقية المتمايزة (الأساس والتحدي)
   | "WORKBOOK_ANSWER_ZONES"     // نمط الدفتر الامتحاني مع حيز الإجابة وشبكة التنقيط
-  | "MINIMALIST_AEFE_MODERN";   // النمط العصري لمؤسسات البعثة الفرنسية AEFE
+  | "MINIMALIST_AEFE_MODERN"    // النمط العصري لمؤسسات البعثة الفرنسية AEFE
+  | "KOUZIBER_PURPLE_MODERN_AB" // قالب الأستاذ كوزيبر البنفسجي المزدوج A/B (صفحة لكل نموذج)
+  | "KOUZIBER_SARITH20_CIRCUIT" // قالب Sarith20 الهندسي المتجهي مع شبكة المعلم الممنظم للتلميذ
+  | "KOUZIBER_ARABESQUE_RIBBON";// قالب الشريط البنفسجي الزخرفي الجانبي (CC Alpha / Beta)
 
 export type PrintLayoutCategory =
   | "ALL"
@@ -236,6 +239,84 @@ export const PRINT_LAYOUT_TEMPLATES: PrintLayoutTemplate[] = [
     exerciseCardClass: "border-b-2 border-slate-100 pb-5 space-y-3 bg-white",
     exerciseHeaderClass: "text-rose-950 font-black text-sm pb-1 flex justify-between items-center",
     latexEquivalentPreamble: "\\usepackage{tikz}\\usepackage[framemethod=TikZ]{mdframed}",
+  },
+  {
+    id: "KOUZIBER_PURPLE_MODERN_AB",
+    labelAr: "قالب الأستاذ كوزيبر البنفسجي المزدوج (صفحة لكل نموذج A/B)",
+    labelFr: "Gabarit Kouziber Violet Moderne (1 Page / Modèle A & B)",
+    shortBadgeAr: "بصمة كوزيبر · صفحة واحدة لكل نموذج A/B",
+    shortBadgeFr: "Kouziber Violet A/B (1p)",
+    category: "COMPACT",
+    descriptionAr:
+      "القالب الأصيل المعتمد في فروض الأستاذ إبراهيم كوزيبر: إطار بنفسجي بشريط جانبي سميك، 3 بطاقات علوية رشيقة (boxone)، صناديق تمارين فيروزية (Sarith20)، سلم تنقيط منقط، وتوزيع متعدد الأعمدة يضبط كل نموذج في صفحة A4 واحدة جاهزة للنسخ.",
+    descriptionFr:
+      "Gabarit authentique Pr. Brahim Kouziber : cadre violet à reliure épaisse, triple cartouche boxone, boîtes Sarith20 turquoise, barème pointillé et compaction 1 page A4 par modèle (A en p.1, B en p.2).",
+    bestForAr: "الفروض المحروسة المزدوجة (Modèle A & B) المعدة للنسخ الفوري في صفحة واحدة لكل تلميذ.",
+    bestForFr: "Devoirs surveillés A & B prêts au tirage économique (1 page A4 exacte par élève).",
+    columnsCount: 1,
+    paperSavingsPercent: 45,
+    hasOfficialBorder: true,
+    hasStudentIdBox: false,
+    hasDifferentiatedSplit: false,
+    hasAnswerWorkspaceProminent: false,
+    hasAccentRibbon: false,
+    accentColor: "purple",
+    containerClass: "max-w-4xl mx-auto space-y-3 border-2 border-purple-700 border-l-[5px] rounded-xl p-4 bg-white",
+    exerciseCardClass: "bg-white rounded-lg border border-teal-600 border-b-[2.5px] p-3 space-y-2 break-inside-avoid",
+    exerciseHeaderClass: "bg-teal-50/90 border-b border-teal-200 px-3 py-1 -mx-3 -mt-3 mb-2 rounded-t-lg text-blue-800 font-black text-xs flex justify-between items-center",
+    latexEquivalentPreamble: "\\usepackage{tikz,tcolorbox,multicol}\\geometry{a4paper,top=1.85cm,bottom=1.35cm,left=1cm,right=1cm}",
+  },
+  {
+    id: "KOUZIBER_SARITH20_CIRCUIT",
+    labelAr: "قالب Sarith20 الهندسي المتجهي + شبكة المعلم للتلميذ",
+    labelFr: "Gabarit Sarith20 Circuit Vectoriel + Grille Repère Élève",
+    shortBadgeAr: "Sarith20 متجهي · معلم ممنظم مرفق للتلميذ",
+    shortBadgeFr: "Sarith20 + Repère (O,i,j)",
+    category: "PEDAGOGICAL",
+    descriptionAr:
+      "تصميم المسارات الهندسية المتجهية (Sarith20) الخاص بمسائل الدوال للثانية والأولى بكالوريا: تأطير الدوال الرئيسية، ترويسة مسارات ودوائر تقنية، وإرفاق تلقائي لورقة المعلم المتعامد الممنظم (O, i, j) الجاهزة لإنشاء المنحنى.",
+    descriptionFr:
+      "Design vectoriel Sarith20 pour problèmes d'analyse (2Bac/1Bac) : fonctions encadrées, bannière circuit et feuille annexe avec repère orthonormé (O, i, j) prêt au traçage de (C_f).",
+    bestForAr: "فروض التحليل ودراسة الدوال والواجبات المحروسة التي تتطلب إنشاء المنحنى (C_f) على ورقة مرفقة.",
+    bestForFr: "Devoirs d'analyse et problèmes de synthèse nécessitant la construction de (C_f) en annexe.",
+    columnsCount: 1,
+    paperSavingsPercent: 25,
+    hasOfficialBorder: true,
+    hasStudentIdBox: true,
+    hasDifferentiatedSplit: false,
+    hasAnswerWorkspaceProminent: false,
+    hasAccentRibbon: false,
+    accentColor: "teal",
+    containerClass: "max-w-4xl mx-auto space-y-3.5 border-2 border-teal-700 rounded-xl p-4 bg-white",
+    exerciseCardClass: "bg-white border-l border-r-2 border-b-2 border-teal-700 p-3 space-y-2 break-inside-avoid",
+    exerciseHeaderClass: "border-b-2 border-red-600/80 pb-1 text-blue-800 font-black text-xs flex justify-between items-center",
+    latexEquivalentPreamble: "\\usepackage{tikz,tkz-tab,tcolorbox}\\geometry{a4paper,top=1.9cm,bottom=1.6cm,left=1.1cm,right=0.8cm}",
+  },
+  {
+    id: "KOUZIBER_ARABESQUE_RIBBON",
+    labelAr: "قالب الشريط البنفسجي الزخرفي الجانبي (CC Alpha / Beta)",
+    labelFr: "Gabarit Ruban Arabesque Violet (Style CC Alpha / Beta)",
+    shortBadgeAr: "شريط زخرفي بنفسجي · سلم تنقيط منقط",
+    shortBadgeFr: "Ruban Arabesque Violet",
+    category: "OFFICIAL",
+    descriptionAr:
+      "يحاكي سلسلة فروض CC1–CC5 بالعربية والفرنسية: شريط بنفسجي عمودي مزين بالزخارف على جانب الورقة، ترويسة ثلاثية بفواصل مزدوجة، أيقونة قلم لكل تمرين، سلم تنقيط منقط، وحكمة تحفيزية بأسفل الصفحة.",
+    descriptionFr:
+      "Inspiré de la série CC1–CC5 (Arabe/BIOF) : ruban vertical violet orné d'arabesques, cartouche à doubles filets, icône crayon par exercice, barème pointillé et devise motivante en pied de page.",
+    bestForAr: "فروض الجذع المشترك والأولى والثانية بكالوريا ذات الهوية البصرية الزخرفية المميزة.",
+    bestForFr: "Devoirs surveillés TCS, 1Bac et 2Bac avec identité visuelle ornementale.",
+    columnsCount: 1,
+    paperSavingsPercent: 30,
+    hasOfficialBorder: false,
+    hasStudentIdBox: false,
+    hasDifferentiatedSplit: false,
+    hasAnswerWorkspaceProminent: false,
+    hasAccentRibbon: true,
+    accentColor: "violet",
+    containerClass: "max-w-4xl mx-auto space-y-3.5 border-r-[8px] border-violet-700 pr-4 bg-white",
+    exerciseCardClass: "bg-white rounded-lg border border-violet-300 shadow-2xs p-3 space-y-2 break-inside-avoid",
+    exerciseHeaderClass: "border-b-2 border-rose-500/70 pb-1 text-violet-950 font-black text-xs flex justify-between items-center",
+    latexEquivalentPreamble: "\\usepackage{tikz,tcolorbox,multicol}\\geometry{a4paper,top=1.5cm,bottom=1.3cm,left=1.2cm,right=0.8cm}",
   },
 ];
 

@@ -840,6 +840,1207 @@ const equationsLettres: DedicatedSpec = {
 };
 
 // ---------------------------------------------------------------------------
+// 18. مبادئ في المنطق والاستدلالات (الأولى بكالوريا علوم — مطابق لنموذجي الأستاذ كوزيبر A و B)
+// ---------------------------------------------------------------------------
+const notionsLogique1Bac: DedicatedSpec = {
+  id: "NOTIONS_LOGIQUE_1BAC",
+  match: /^notions de logique$/i,
+  build: (v) => {
+    const P =
+      v === 0
+        ? {
+            p1Ar: "$P : « (\\sqrt{5} \\in \\mathbb{N}) \\text{ و } (-5^2 = 25) »$ ؛ $Q : « (\\frac{-4}{2} \\in \\mathbb{Z}) \\text{ أو } (\\sqrt{2} = 4) »$ ؛ $S : « (\\exists x \\in \\mathbb{R}) : x^2 + 2x + 5 = 0 »$",
+            p1Fr: "$P : « (\\sqrt{5} \\in \\mathbb{N}) \\text{ et } (-5^2 = 25) »$ ; $Q : « (\\frac{-4}{2} \\in \\mathbb{Z}) \\text{ ou } (\\sqrt{2} = 4) »$ ; $S : « (\\exists x \\in \\mathbb{R}) : x^2 + 2x + 5 = 0 »$",
+            s1Ar: "$P$ خاطئة لأن $\\sqrt{5} \\notin \\mathbb{N}$. $Q$ صحيحة لأن $\\frac{-4}{2} = -2 \\in \\mathbb{Z}$. $S$ خاطئة لأن $\\Delta = 4 - 20 = -16 < 0$.",
+            s1Fr: "$P$ est fausse ($\\sqrt{5} \\notin \\mathbb{N}$). $Q$ est vraie ($\\frac{-4}{2} = -2 \\in \\mathbb{Z}$). $S$ est fausse ($\\Delta = -16 < 0$).",
+            contraQAr: "بين بالاستدلال بمقابل العكس (Contraposée) أن : $(\\forall x \\in \\mathbb{R} \\setminus \\{2\\}) : x \\neq 1 \\implies \\frac{5x - 8}{x - 2} - 1 \\neq 2$.",
+            contraQFr: "Montrer par contraposée que : $(\\forall x \\in \\mathbb{R} \\setminus \\{2\\}) : x \\neq 1 \\implies \\frac{5x - 8}{x - 2} - 1 \\neq 2$.",
+            contraSAr: "نبين أن $\\frac{5x - 8}{x - 2} - 1 = 2 \\implies x = 1$. لدينا $\\frac{5x - 8}{x - 2} = 3 \\iff 5x - 8 = 3x - 6 \\iff 2x = 2 \\iff x = 1$.",
+            contraSFr: "Par contraposée : $\\frac{5x - 8}{x - 2} - 1 = 2 \\iff 5x - 8 = 3(x - 2) \\iff 2x = 2 \\iff x = 1$.",
+            disjQAr: "باستعمال فصل الحالات، حل في $\\mathbb{R}$ المعادلة : $18 - 2|x - 2| = 5x + 2$.",
+            disjQFr: "En utilisant le raisonnement par disjonction des cas, résoudre dans $\\mathbb{R}$ l'équation : $18 - 2|x - 2| = 5x + 2$.",
+            disjSAr: "الحالة 1 ($x \\ge 2$): $18 - 2(x - 2) = 5x + 2 \\iff 7x = 20 \\iff x = \\frac{20}{7} \\ge 2$ (مقبول). الحالة 2 ($x < 2$): $18 + 2(x - 2) = 5x + 2 \\iff 3x = 12 \\iff x = 4 \\notin ]-\\infty, 2[$ (مرفوض). إذن $S = \\left\\{\\frac{20}{7}\\right\\}$.",
+            disjSFr: "Cas $x \\ge 2$ : $22 - 2x = 5x + 2 \\iff x = \\frac{20}{7} \\ge 2$ (retenu). Cas $x < 2$ : $14 + 2x = 5x + 2 \\iff x = 4 \\ge 2$ (rejeté). Donc $\\mathcal{S} = \\left\\{\\frac{20}{7}\\right\\}$.",
+            recQAr: "بين بالترجع أنه لكل $n \\in \\mathbb{N}$ : $1 + 3 + 3^2 + \\dots + 3^n = \\frac{3^{n+1} - 1}{2}$.",
+            recQFr: "Montrer par récurrence que pour tout $n \\in \\mathbb{N}$ : $1 + 3 + 3^2 + \\dots + 3^n = \\frac{3^{n+1} - 1}{2}$.",
+            recSAr: "من أجل $n = 0$: $1 = \\frac{3 - 1}{2}$ محققة. نفترض صحتها لـ $n$: $\\sum_{k=0}^{n+1} 3^k = \\frac{3^{n+1} - 1}{2} + 3^{n+1} = \\frac{3 \\cdot 3^{n+1} - 1}{2} = \\frac{3^{n+2} - 1}{2}$.",
+            recSFr: "Initialisation ($n = 0$) : $1 = \\frac{3 - 1}{2}$. Hérédité : $\\frac{3^{n+1} - 1}{2} + 3^{n+1} = \\frac{3^{n+2} - 1}{2}$. Vraie pour tout $n \\in \\mathbb{N}$.",
+          }
+        : {
+            p1Ar: "$P : « (\\sqrt{3} \\in \\mathbb{Q}) \\text{ و } (-4^2 = 16) »$ ؛ $Q : « (\\frac{-6}{3} \\in \\mathbb{Z}) \\text{ أو } (\\sqrt{9} = 9) »$ ؛ $S : « (\\exists x \\in \\mathbb{R}) : x^2 - 4x + 7 = 0 »$",
+            p1Fr: "$P : « (\\sqrt{3} \\in \\mathbb{Q}) \\text{ et } (-4^2 = 16) »$ ; $Q : « (\\frac{-6}{3} \\in \\mathbb{Z}) \\text{ ou } (\\sqrt{9} = 9) »$ ; $S : « (\\exists x \\in \\mathbb{R}) : x^2 - 4x + 7 = 0 »$",
+            s1Ar: "$P$ خاطئة لأن $\\sqrt{3} \\notin \\mathbb{Q}$. $Q$ صحيحة لأن $-2 \\in \\mathbb{Z}$. $S$ خاطئة لأن $\\Delta = 16 - 28 = -12 < 0$.",
+            s1Fr: "$P$ est fausse ($\\sqrt{3} \\notin \\mathbb{Q}$). $Q$ est vraie ($-2 \\in \\mathbb{Z}$). $S$ est fausse ($\\Delta = -12 < 0$).",
+            contraQAr: "بين بالاستدلال بمقابل العكس أن : $(\\forall x \\in \\mathbb{R} \\setminus \\{1\\}) : x \\neq 3 \\implies \\frac{4x - 6}{x - 1} - 1 \\neq 2$.",
+            contraQFr: "Montrer par contraposée que : $(\\forall x \\in \\mathbb{R} \\setminus \\{1\\}) : x \\neq 3 \\implies \\frac{4x - 6}{x - 1} - 1 \\neq 2$.",
+            contraSAr: "بمقابل العكس : $\\frac{4x - 6}{x - 1} - 1 = 2 \\iff 4x - 6 = 3(x - 1) \\iff x = 3$.",
+            contraSFr: "Par contraposée : $\\frac{4x - 6}{x - 1} = 3 \\iff 4x - 6 = 3x - 3 \\iff x = 3$.",
+            disjQAr: "باستعمال فصل الحالات، حل في $\\mathbb{R}$ المعادلة : $15 - 2|x - 1| = 5x + 4$.",
+            disjQFr: "En utilisant le raisonnement par disjonction des cas, résoudre dans $\\mathbb{R}$ l'équation : $15 - 2|x - 1| = 5x + 4$.",
+            disjSAr: "الحالة 1 ($x \\ge 1$): $17 - 2x = 5x + 4 \\iff x = \\frac{13}{7} \\ge 1$ (مقبول). الحالة 2 ($x < 1$): $13 + 2x = 5x + 4 \\iff x = 3 \\notin ]-\\infty, 1[$ (مرفوض). إذن $S = \\left\\{\\frac{13}{7}\\right\\}$.",
+            disjSFr: "Cas $x \\ge 1$ : $17 - 2x = 5x + 4 \\iff x = \\frac{13}{7} \\ge 1$ (retenu). Cas $x < 1$ : $x = 3$ (rejeté). Donc $\\mathcal{S} = \\left\\{\\frac{13}{7}\\right\\}$.",
+            recQAr: "بين بالترجع أنه لكل $n \\in \\mathbb{N}$ : $1 + 2 + 2^2 + \\dots + 2^n = 2^{n+1} - 1$.",
+            recQFr: "Montrer par récurrence que pour tout $n \\in \\mathbb{N}$ : $1 + 2 + 2^2 + \\dots + 2^n = 2^{n+1} - 1$.",
+            recSAr: "من أجل $n = 0$: $1 = 2^1 - 1$. بالافتراض لـ $n$: $(2^{n+1} - 1) + 2^{n+1} = 2 \\cdot 2^{n+1} - 1 = 2^{n+2} - 1$.",
+            recSFr: "Initialisation ($n = 0$) : $1 = 2 - 1$. Hérédité : $(2^{n+1} - 1) + 2^{n+1} = 2^{n+2} - 1$.",
+          };
+    return [
+      {
+        q: L(`حدد مع التعليل قيمة حقيقة كل عبارة من العبارات التالية : ${P.p1Ar}.`, `Déterminer en justifiant la valeur de vérité des propositions : ${P.p1Fr}.`),
+        s: L(P.s1Ar, P.s1Fr),
+        c: [C(0.75, "قيم الحقيقة", "Valeurs de vérité"), C(0.75, "سلامة التعليل", "Justification")],
+      },
+      {
+        q: L(P.contraQAr, P.contraQFr),
+        s: L(P.contraSAr, P.contraSFr),
+        c: [C(0.5, "صياغة مقابل العكس", "Formulation de la contraposée"), C(0.5, "الحل والاستنتاج", "Résolution et conclusion")],
+      },
+      {
+        q: L(P.disjQAr, P.disjQFr),
+        s: L(P.disjSAr, P.disjSFr),
+        c: [C(0.75, "دراسة الحالتين", "Étude des deux cas"), C(0.75, "مجموعة الحلول", "Ensemble des solutions")],
+      },
+      {
+        q: L(P.recQAr, P.recQFr),
+        s: L(P.recSAr, P.recSFr),
+        c: [C(0.5, "التحقق من الأساس", "Initialisation"), C(1.0, "الوراثة والاستنتاج", "Hérédité et conclusion")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 19. عموميات حول الدوال وتركيب شلجم وهذلول (الأولى بكالوريا — مطابق لنموذجي A و B)
+// ---------------------------------------------------------------------------
+const fonctionsComposition1Bac: DedicatedSpec = {
+  id: "FONCTIONS_COMPOSITION_1BAC",
+  match: /^généralités sur les fonctions numériques$/i,
+  build: (v) => {
+    const P =
+      v === 0
+        ? {
+            f: "x^2 - 2x",
+            g: "\\frac{x + 1}{x + 2}",
+            sommet: "\\Omega(1; -1)",
+            centre: "I(-2; 1)",
+            asymp: "x = -2 \\text{ et } y = 1",
+            hExpr: "\\frac{x^2 - 2x + 1}{x^2 - 2x + 2}",
+            denomJust: "x^2 - 2x + 2 = (x - 1)^2 + 1 \\ge 1 > 0",
+            a: 1,
+            fMin: -1,
+            gPivot: -2,
+            minH: "0",
+          }
+        : {
+            f: "x^2 - 4x + 3",
+            g: "\\frac{x + 2}{x + 3}",
+            sommet: "\\Omega(2; -1)",
+            centre: "I(-3; 1)",
+            asymp: "x = -3 \\text{ et } y = 1",
+            hExpr: "\\frac{x^2 - 4x + 5}{x^2 - 4x + 6}",
+            denomJust: "x^2 - 4x + 6 = (x - 2)^2 + 2 \\ge 2 > 0",
+            a: 2,
+            fMin: -1,
+            gPivot: -3,
+            minH: "\\frac{1}{2}",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر الدالتين $f(x) = ${P.f}$ و $g(x) = ${P.g}$. حدد طبيعة المنحنيين $(C_f)$ و $(C_g)$ وعناصرهما المميزة ثم ضع جدولي تغيرات $f$ و $g$.`,
+          `On considère les fonctions $f(x) = ${P.f}$ et $g(x) = ${P.g}$. Donner la nature et les éléments caractéristiques de $(C_f)$ et $(C_g)$ puis dresser les tableaux de variations de $f$ et $g$.`
+        ),
+        s: L(
+          `$(C_f)$ شلجم رأسه $${P.sommet}$ ($f$ تناقصية على $]-\\infty; ${P.a}]$ وتزايدية على $[${P.a}; +\\infty[$). $(C_g)$ هذلول مركزه $${P.centre}$ ومقارباه $${P.asymp}$ ($g$ تزايدية قطعا على $]${P.gPivot}; +\\infty[$).`,
+          `$(C_f)$ est une parabole de sommet $${P.sommet}$ ; $(C_g)$ est une hyperbole de centre $${P.centre}$ ($g$ est strictement croissante sur $]${P.gPivot}; +\\infty[$).`
+        ),
+        c: [C(0.75, "عناصر الشلجم والهذلول", "Éléments de la parabole et de l'hyperbole"), C(0.75, "جدولا التغيرات", "Tableaux de variations")],
+      },
+      {
+        q: L(
+          `نضع $h(x) = (g \\circ f)(x)$. حدد مجموعة التعريف $D_h$ وبين أنه لكل $x \\in D_h$ : $h(x) = ${P.hExpr}$.`,
+          `Soit $h(x) = (g \\circ f)(x)$. Déterminer l'ensemble de définition $D_h$ et vérifier que pour tout $x \\in D_h$ : $h(x) = ${P.hExpr}$.`
+        ),
+        s: L(
+          `$x \\in D_h \\iff f(x) \\neq ${P.gPivot} \\iff ${P.denomJust}$ وهو محقق لكل $x \\in \\mathbb{R}$، إذن $D_h = \\mathbb{R}$، وبالتعويض نجد $h(x) = ${P.hExpr}$.`,
+          `$x \\in D_h \\iff f(x) \\neq ${P.gPivot}$. Or $${P.denomJust}$, donc $D_h = \\mathbb{R}$ et $h(x) = ${P.hExpr}$.`
+        ),
+        c: [C(0.75, "تحديد $D_h = \\mathbb{R}$", "Détermination de $D_h = \\mathbb{R}$"), C(0.75, "حساب $h(x)$", "Expression de $h(x)$")],
+      },
+      {
+        q: L(
+          `باستعمال رتابة مركب دالتين، ادرس رتابة الدالة $h$ على كل من المجالين $[${P.a}; +\\infty[$ و $]-\\infty; ${P.a}]$ ثم ضع جدول تغيراتها.`,
+          `En utilisant la monotonie de la composée de deux fonctions, étudier la monotonie de $h$ sur $[${P.a}; +\\infty[$ et sur $]-\\infty; ${P.a}]$, puis dresser son tableau de variations.`
+        ),
+        s: L(
+          `لدينا $f([${P.a}; +\\infty[) = [${P.fMin}; +\\infty[ \\subset ]${P.gPivot}; +\\infty[$. بما أن $f$ و $g$ تزايديتان فإن $h$ تزايدية على $[${P.a}; +\\infty[$، وتناقصية على $]-\\infty; ${P.a}]$ لأن $f$ تناقصية و $g$ تزايدية.`,
+          `$f(\\mathbb{R}) = [${P.fMin}; +\\infty[ \\subset ]${P.gPivot}; +\\infty[$ où $g$ est croissante. Donc $h$ a même monotonie que $f$ : décroissante sur $]-\\infty; ${P.a}]$ et croissante sur $[${P.a}; +\\infty[$.`
+        ),
+        c: [C(0.5, "شرط صورة المجال", "Image de l'intervalle"), C(1.0, "رتابة المركب وجدول التغيرات", "Monotonie de $g \\circ f$ et tableau")],
+      },
+      {
+        q: L(
+          `بين أنه لكل $x \\in \\mathbb{R}$ لدينا $${P.minH} \\le h(x) < 1$ وحدد القيمة الدنيا للدالة $h$.`,
+          `Montrer que pour tout $x \\in \\mathbb{R}$, $${P.minH} \\le h(x) < 1$, et préciser la valeur minimale de $h$.`
+        ),
+        s: L(
+          `$1 - h(x) = \\frac{1}{f(x) - (${P.gPivot})} > 0$ إذن $h(x) < 1$، ومن جدول التغيرات القيمة الدنيا لـ $h$ على $\\mathbb{R}$ هي $h(${P.a}) = ${P.minH}$.`,
+          `$1 - h(x) = \\frac{1}{f(x) - (${P.gPivot})} > 0$ donc $h(x) < 1$, et le minimum global est $h(${P.a}) = ${P.minH}$.`
+        ),
+        c: [C(0.5, "التأطير بـ $1$", "Majoration par $1$"), C(0.5, "القيمة الدنيا", "Minimum global")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 20. المجموعات والقوى والجذور المركبة (الجذع المشترك العلمي — مطابق لـ CC2beta)
+// ---------------------------------------------------------------------------
+const ensemblesNombresTcs: DedicatedSpec = {
+  id: "ENSEMBLES_NOMBRES_TCS",
+  match: /^les ensembles de nombres/i,
+  build: (v) => {
+    const R =
+      v === 0
+        ? {
+            a: 7,
+            b: 10,
+            sxy2: 14,
+            xy: 3,
+            sumSq: 20,
+            sumSimp: "2\\sqrt{5}",
+            nPow: "\\frac{(4^{n+2} + 4^n)^2}{(2^{2n} - 2^{2n+1})^2}",
+            nVal: "289",
+          }
+        : {
+            a: 8,
+            b: 15,
+            sxy2: 16,
+            xy: 2,
+            sumSq: 20,
+            sumSimp: "2\\sqrt{5}",
+            nPow: "\\frac{(9^{n+1} + 9^n)^2}{(3^{2n+1} - 3^{2n})^2}",
+            nVal: "25",
+          };
+    return [
+      {
+        q: L(
+          `بسط العدد $A = (5^2)^{-4} \\times 25^3 \\times \\left(\\frac{1}{10}\\right)^{12} \\times 8^6$ واكتبه على شكل قوى لعددين أوليين.`,
+          `Simplifier $A = (5^2)^{-4} \\times 25^3 \\times \\left(\\frac{1}{10}\\right)^{12} \\times 8^6$ sous forme de puissances de nombres premiers.`
+        ),
+        s: L(
+          `$A = 5^{-8} \\times 5^6 \\times 2^{-12} \\times 5^{-12} \\times 2^{18} = 2^{6} \\times 5^{-14} = \\frac{2^6}{5^{14}}$.`,
+          `$A = 5^{-8+6-12} \\times 2^{-12+18} = \\frac{2^6}{5^{14}}$.`
+        ),
+        c: [C(0.5, "تفكيك الأساسات", "Décomposition des bases"), C(0.5, "قواعد القوى والنتيجة", "Règles de puissances")],
+      },
+      {
+        q: L(
+          `ليكن $n \\in \\mathbb{N}$، بين أن العدد $B = ${R.nPow}$ عدد صحيح طبيعي.`,
+          `Soit $n \\in \\mathbb{N}$, montrer que le nombre $B = ${R.nPow}$ appartient à $\\mathbb{N}$.`
+        ),
+        s: L(
+          `بالتعميل بالقوة المشتركة في البسط والمقام تختزل القوة كلياً فنجد $B = ${R.nVal} \\in \\mathbb{N}$.`,
+          `En factorisant par la puissance commune au numérateur et au dénominateur, on obtient $B = ${R.nVal} \\in \\mathbb{N}$.`
+        ),
+        c: [C(0.5, "التعميل بالقوة المشتركة", "Factorisation"), C(0.5, "الاختزال والاستنتاج", "Simplification")],
+      },
+      {
+        q: L(
+          `عمل التعبير الجبري التالي : $E(x) = x^3 + 1 + 2(x^2 - 1) - (x + 1)$.`,
+          `Factoriser l'expression : $E(x) = x^3 + 1 + 2(x^2 - 1) - (x + 1)$.`
+        ),
+        s: L(
+          `$E(x) = (x + 1)(x^2 - x + 1) + 2(x + 1)(x - 1) - (x + 1) = (x + 1)(x^2 + x - 2) = (x + 1)(x - 1)(x + 2)$.`,
+          `$E(x) = (x + 1)[(x^2 - x + 1) + 2(x - 1) - 1] = (x + 1)(x^2 + x - 2) = (x + 1)(x - 1)(x + 2)$.`
+        ),
+        c: [C(0.5, "المتطابقة $x^3+1$ والتعميل بـ $(x+1)$", "Identité $x^3+1$ et facteur $(x+1)$"), C(0.5, "التعميل النهائي", "Factorisation complète")],
+      },
+      {
+        q: L(
+          `نضع $x = \\sqrt{${R.a} - 2\\sqrt{${R.b}}}$ و $y = \\sqrt{${R.a} + 2\\sqrt{${R.b}}}$. احسب $x^2 + y^2$ و $xy$ ثم استنتج قيمة مبسطة للمجموع $x + y$.`,
+          `On pose $x = \\sqrt{${R.a} - 2\\sqrt{${R.b}}}$ et $y = \\sqrt{${R.a} + 2\\sqrt{${R.b}}}$. Calculer $x^2 + y^2$ et $xy$, puis en déduire la valeur simplifiée de $x + y$.`
+        ),
+        s: L(
+          `$x^2 + y^2 = ${R.sxy2}$ و $xy = \\sqrt{${R.a}^2 - 4 \\times ${R.b}} = ${R.xy}$. ومنه $(x + y)^2 = x^2 + y^2 + 2xy = ${R.sumSq}$، وبما أن $x + y > 0$ فإن $x + y = ${R.sumSimp}$.`,
+          `$x^2 + y^2 = ${R.sxy2}$ et $xy = ${R.xy}$, d'où $(x + y)^2 = ${R.sumSq}$. Comme $x + y > 0$, $x + y = ${R.sumSimp}$.`
+        ),
+        c: [C(0.5, "حساب $x^2+y^2$ و $xy$", "Calcul de $x^2+y^2$ et $xy$"), C(0.5, "استنتاج $x+y$", "Déduction de $x+y$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 21. الترتيب والمجالات والتأطير في R (الجذع المشترك — مطابق لـ CC2beta)
+// ---------------------------------------------------------------------------
+const ordreDansRTcs: DedicatedSpec = {
+  id: "ORDRE_DANS_R_TCS",
+  match: /^l'ordre dans r$/i,
+  build: (v) => {
+    const O =
+      v === 0
+        ? {
+            I: "[2; 6[",
+            c: 1,
+            r: 3,
+            J: "[-2; 4]",
+            inter: "[2; 4]",
+            union: "[-2; 6[",
+            eqA: 3,
+            num: "2x + 5",
+            k: 2,
+            rem: 3,
+            d1: "\\frac{7}{4} \\le A(x) \\le \\frac{11}{2}",
+            amp1: "3,75",
+            d2: "\\frac{11}{4} \\le A(x) \\le \\frac{7}{2}",
+            amp2: "0,75",
+          }
+        : {
+            I: "[1; 5[",
+            c: 0,
+            r: 3,
+            J: "[-3; 3]",
+            inter: "[1; 3]",
+            union: "[-3; 5[",
+            eqA: 2,
+            num: "3x + 7",
+            k: 3,
+            rem: 4,
+            d1: "\\frac{5}{2} \\le A(x) \\le 8",
+            amp1: "5,5",
+            d2: "4 \\le A(x) \\le 5",
+            amp2: "1",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر المجال $I = ${O.I}$ والمجموعة $J = \\{x \\in \\mathbb{R} \\mid |x - ${O.c}| \\le ${O.r}\\}$. اكتب $J$ على شكل مجال محدداً مركزه وشعاعه، ثم حدد $I \\cap J$ و $I \\cup J$.`,
+          `Soient $I = ${O.I}$ et $J = \\{x \\in \\mathbb{R} \\mid |x - ${O.c}| \\le ${O.r}\\}$. Écrire $J$ sous forme d'intervalle (préciser centre et rayon) puis déterminer $I \\cap J$ et $I \\cup J$.`
+        ),
+        s: L(
+          `$J = ${O.J}$ (مركزه $${O.c}$ وشعاعه $${O.r}$). التقاطع $I \\cap J = ${O.inter}$ والاتحاد $I \\cup J = ${O.union}$.`,
+          `$J = ${O.J}$ (centre $${O.c}$, rayon $${O.r}$). On obtient $I \\cap J = ${O.inter}$ et $I \\cup J = ${O.union}$.`
+        ),
+        c: [C(0.5, "كتابة $J$ وعناصره", "Intervalle $J$"), C(0.5, "التقاطع والاتحاد", "$I \\cap J$ et $I \\cup J$")],
+      },
+      {
+        q: L(
+          `حل في $\\mathbb{R}$ المعادلة : $|x - ${O.eqA}| = |${2 * O.eqA} - 2x|$.`,
+          `Résoudre dans $\\mathbb{R}$ l'équation : $|x - ${O.eqA}| = |${2 * O.eqA} - 2x|$.`
+        ),
+        s: L(
+          `$|x - ${O.eqA}| = 2|x - ${O.eqA}| \\iff |x - ${O.eqA}| = 0 \\iff x = ${O.eqA}$، إذن $S = \\{${O.eqA}\\}$.`,
+          `$|x - ${O.eqA}| = 2|x - ${O.eqA}| \\iff |x - ${O.eqA}| = 0 \\iff x = ${O.eqA}$, donc $\\mathcal{S} = \\{${O.eqA}\\}$.`
+        ),
+        c: [C(0.5, "استعمال $|{-2}u| = 2|u|$", "Propriété de la valeur absolue"), C(0.25, "الحل", "Solution")],
+      },
+      {
+        q: L(
+          `ليكن $x \\in [1; 3]$ ونضع $A(x) = \\frac{${O.num}}{x + 1}$. أعط تأطيراً أولاً للعدد $A(x)$ بتأطير البسط والمقام مباشرة، واحسب سعته.`,
+          `Soit $x \\in [1; 3]$ et $A(x) = \\frac{${O.num}}{x + 1}$. Donner un premier encadrement de $A(x)$ par encadrement direct du numérateur et du dénominateur, et calculer son amplitude.`
+        ),
+        s: L(
+          `لدينا $2 \\le x + 1 \\le 4$ أي $\\frac{1}{4} \\le \\frac{1}{x+1} \\le \\frac{1}{2}$، وبالضرب في تأطير البسط الموجب نجد $${O.d1}$ وسعته $${O.amp1}$.`,
+          `Avec $\\frac{1}{4} \\le \\frac{1}{x+1} \\le \\frac{1}{2}$, le produit donne $${O.d1}$ d'amplitude $${O.amp1}$.`
+        ),
+        c: [C(0.75, "تأطير البسط والمقلوب والجداء", "Encadrement direct"), C(0.25, "حساب السعة", "Amplitude")],
+      },
+      {
+        q: L(
+          `تحقق أن $A(x) = ${O.k} + \\frac{${O.rem}}{x + 1}$، واستنتج تأطيراً ثانياً لـ $A(x)$ ثم قارن دقة التأطيرين.`,
+          `Vérifier que $A(x) = ${O.k} + \\frac{${O.rem}}{x + 1}$, en déduire un second encadrement de $A(x)$ et comparer la précision des deux encadrements.`
+        ),
+        s: L(
+          `$${O.k} + \\frac{${O.rem}}{x + 1} = \\frac{${O.num}}{x + 1} = A(x)$. ومنه $${O.d2}$ وسعته $${O.amp2} < ${O.amp1}$، إذن التأطير الثاني أكثر دقة.`,
+          `L'égalité est immédiate et donne $${O.d2}$ d'amplitude $${O.amp2} < ${O.amp1}$ : le second encadrement est plus précis.`
+        ),
+        c: [C(0.5, "التفكيك والتأطير الثاني", "Décomposition et 2e encadrement"), C(0.5, "مقارنة السعتين", "Comparaison des amplitudes")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 22. المستقيم في المستوى (الجذع المشترك العلمي — مطابق لـ CC2beta)
+// ---------------------------------------------------------------------------
+const droitePlanTcs: DedicatedSpec = {
+  id: "DROITE_PLAN_TCS",
+  match: /^la droite dans le plan/i,
+  exclude: /lettres/i,
+  build: (v) => {
+    const G =
+      v === 0
+        ? {
+            pts: "A(5; -2),\\; B(3; 1),\\; C(4; 2),\\; D(1; 4)",
+            ab: "(-2; 3)",
+            ad: "(-4; 6)",
+            eqAB: "3x + 2y - 11 = 0",
+            D: "2x - y + 5 = 0",
+            Delta: "\\begin{cases} x = 4 + 3t \\\\ y = 3 + t \\end{cases}",
+            Dp: "\\begin{cases} x = 4 + t \\\\ y = 2 + 2t \\end{cases}",
+            tVal: "-2",
+            I: "I(-2; 1)",
+            T: "3x + my + 3 = 0",
+            mVal: "-\\frac{3}{2}",
+          }
+        : {
+            pts: "A(1; 2),\\; B(3; -1),\\; C(2; 3),\\; D(5; -4)",
+            ab: "(2; -3)",
+            ad: "(4; -6)",
+            eqAB: "3x + 2y - 7 = 0",
+            D: "x - 2y + 3 = 0",
+            Delta: "\\begin{cases} x = 1 + t \\\\ y = -1 + 2t \\end{cases}",
+            Dp: "\\begin{cases} x = 2 + 2t \\\\ y = 3 + t \\end{cases}",
+            tVal: "2",
+            I: "I(3; 3)",
+            T: "mx + 4y - 1 = 0",
+            mVal: "-2",
+          };
+    return [
+      {
+        q: L(
+          `في معلم متعامد ممنظم $(O; \\vec{i}; \\vec{j})$ نعتبر النقط $${G.pts}$. احسب $\\det(\\overrightarrow{AB}, \\overrightarrow{AD})$ واستنتج استقامية $A, B, D$ ثم حدد معادلة ديكارتية للمستقيم $(AB)$.`,
+          `Dans un repère orthonormé $(O; \\vec{i}; \\vec{j})$, on donne $${G.pts}$. Calculer $\\det(\\overrightarrow{AB}, \\overrightarrow{AD})$, conclure et déterminer une équation cartésienne de $(AB)$.`
+        ),
+        s: L(
+          `$\\overrightarrow{AB}${G.ab}$ و $\\overrightarrow{AD}${G.ad}$، إذن $\\det(\\overrightarrow{AB}, \\overrightarrow{AD}) = 0$ فالنقط $A, B, D$ مستقيمية، ومعادلة $(AB)$ هي $${G.eqAB}$.`,
+          `$\\overrightarrow{AB}${G.ab}$ et $\\overrightarrow{AD}${G.ad}$, $\\det = 0$ donc $A, B, D$ alignés, et $(AB) : ${G.eqAB}$.`
+        ),
+        c: [C(0.5, "المحددة والاستقامية", "Déterminant et alignement"), C(0.5, "معادلة $(AB)$", "Équation de $(AB)$")],
+      },
+      {
+        q: L(
+          `نعتبر المستقيمين $(D) : ${G.D}$ و $(\\Delta) : ${G.Delta}\\;(t \\in \\mathbb{R})$. حدد تمثيلاً بارامترياً للمستقيم $(D')$ المار من $C$ والموازي لـ $(D)$.`,
+          `On considère $(D) : ${G.D}$ et $(\\Delta) : ${G.Delta}\\;(t \\in \\mathbb{R})$. Déterminer une représentation paramétrique de la droite $(D')$ passant par $C$ et parallèle à $(D)$.`
+        ),
+        s: L(
+          `للمستقيمين $(D')$ و $(D)$ نفس المتجهة الموجهة، إذن $(D') : ${G.Dp}\\;(t \\in \\mathbb{R})$.`,
+          `$(D')$ a même vecteur directeur que $(D)$ et passe par $C$, d'où $(D') : ${G.Dp}\\;(t \\in \\mathbb{R})$.`
+        ),
+        c: [C(0.25, "المتجهة الموجهة لـ $(D)$", "Vecteur directeur"), C(0.5, "التمثيل البارامتري لـ $(D')$", "Représentation paramétrique")],
+      },
+      {
+        q: L(
+          `بين أن المستقيمين $(D)$ و $(\\Delta)$ متقاطعان وحدد زوج إحداثيتي نقطة تقاطعهما $I$.`,
+          `Montrer que $(D)$ et $(\\Delta)$ sont sécantes et déterminer les coordonnées de leur point d'intersection $I$.`
+        ),
+        s: L(
+          `محددة متجهتيهما الموجهتين غير منعدمة فهما متقاطعان؛ وبالتعويض في معادلة $(D)$ نجد $t = ${G.tVal}$ ومنه $${G.I}$.`,
+          `Les vecteurs directeurs ne sont pas colinéaires ; en reportant dans $(D)$ on trouve $t = ${G.tVal}$, soit $${G.I}$.`
+        ),
+        c: [C(0.5, "إثبات التقاطع", "Justification de l'intersection"), C(0.5, "إحداثيتا $I$", "Coordonnées de $I$")],
+      },
+      {
+        q: L(
+          `حدد قيمة الوسيط الحقيقي $m$ لكي يكون المستقيم $(T) : ${G.T}$ موازياً للمستقيم $(D)$.`,
+          `Déterminer la valeur du réel $m$ pour laquelle la droite $(T) : ${G.T}$ est parallèle à $(D)$.`
+        ),
+        s: L(
+          `التوازي يكافئ انعدام محددة معاملي المستقيمين، ومنه $m = ${G.mVal}$.`,
+          `Le parallélisme équivaut à la colinéarité des vecteurs normaux, ce qui donne $m = ${G.mVal}$.`
+        ),
+        c: [C(0.5, "شرط التوازي", "Condition de parallélisme"), C(0.25, "قيمة $m$", "Valeur de $m$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 23. الإسقاط في المستوى (الجذع المشترك — مطابق لـ CC1alpha مع تمايز A و B)
+// ---------------------------------------------------------------------------
+const projectionPlanTcs: DedicatedSpec = {
+  id: "PROJECTION_PLAN_TCS",
+  match: /projection dans le plan/i,
+  build: (v) => {
+    const k = v === 0 ? "2" : "3";
+    const den = v === 0 ? "3" : "4";
+    return [
+      {
+        q: L(
+          `ليكن $ABC$ مثلثاً و $M$ منتصف القطعة $[AB]$، وليكن $p$ الإسقاط على المستقيم $(BC)$ بتوازٍ مع المستقيم $(AC)$. أنشئ شكلاً مناسباً وحدد $p(A)$ و $p(B)$ و $p(C)$.`,
+          `Soit $ABC$ un triangle, $M$ le milieu de $[AB]$, et $p$ la projection sur $(BC)$ parallèlement à $(AC)$. Construire une figure et déterminer $p(A)$, $p(B)$ et $p(C)$.`
+        ),
+        s: L(
+          `بما أن $B, C \\in (BC)$ فإن $p(B) = B$ و $p(C) = C$، وبما أن $(AC)$ يوازي اتجاه الإسقاط و $C \\in (BC)$ فإن $p(A) = C$.`,
+          `$B, C \\in (BC)$ donc $p(B) = B$ et $p(C) = C$ ; $(AC) \\parallel (AC)$ et $C \\in (BC)$ donc $p(A) = C$.`
+        ),
+        c: [C(0.25, "إنشاء الشكل", "Figure"), C(0.75, "صور $A, B, C$", "Images de $A, B, C$")],
+      },
+      {
+        q: L(
+          `حدد معللاً جوابك النقطة $M' = p(M)$.`,
+          `Déterminer en justifiant le point $M' = p(M)$.`
+        ),
+        s: L(
+          `بما أن $M$ منتصف $[AB]$ والإسقاط يحافظ على المنتصف، فإن $M' = p(M)$ هي منتصف $[p(A)p(B)]$ أي منتصف القطعة $[CB]$.`,
+          `$M$ est le milieu de $[AB]$ et la projection conserve le milieu, donc $M'$ est le milieu de $[CB]$.`
+        ),
+        c: [C(0.5, "خاصية الحفاظ على المنتصف", "Conservation du milieu"), C(0.5, "تحديد $M'$", "Position de $M'$")],
+      },
+      {
+        q: L(
+          `نعتبر النقطة $N$ بحيث $\\overrightarrow{AN} = \\frac{${k}}{${den}}\\overrightarrow{AB}$ ونضع $N' = p(N)$. عبر عن $\\overrightarrow{CN'}$ بدلالة $\\overrightarrow{CB}$.`,
+          `Soit $N$ le point défini par $\\overrightarrow{AN} = \\frac{${k}}{${den}}\\overrightarrow{AB}$ et $N' = p(N)$. Exprimer $\\overrightarrow{CN'}$ en fonction de $\\overrightarrow{CB}$.`
+        ),
+        s: L(
+          `الإسقاط $p$ يحافظ على معامل الاستقامية، وبما أن $p(A)=C$ و $p(B)=B$ و $p(N)=N'$ فإن $\\overrightarrow{CN'} = \\frac{${k}}{${den}}\\overrightarrow{CB}$.`,
+          `La projection conserve le coefficient de colinéarité : avec $p(A)=C$ et $p(B)=B$, on a $\\overrightarrow{CN'} = \\frac{${k}}{${den}}\\overrightarrow{CB}$.`
+        ),
+        c: [C(0.5, "الحفاظ على معامل الاستقامية", "Conservation du coefficient"), C(0.5, "العلاقة المتجهية", "Relation vectorielle")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 24. الحدوديات (الجذع المشترك العلمي — مطابق لـ CC3alpha)
+// ---------------------------------------------------------------------------
+const polynomesTcs: DedicatedSpec = {
+  id: "POLYNOMES_TCS",
+  match: /^les polynômes$/i,
+  build: (v) => {
+    const P =
+      v === 0
+        ? {
+            expr: "2x^3 + 3x^2 - 3x - 2",
+            x0: 2,
+            rem: 20,
+            Q: "2x^2 + 5x + 2",
+            fact: "(x - 1)(x + 2)(2x + 1)",
+            roots: "\\left\\{-2;\\; -\\frac{1}{2};\\; 1\\right\\}",
+          }
+        : {
+            expr: "3x^3 + 7x^2 - 7x - 3",
+            x0: 2,
+            rem: 35,
+            Q: "3x^2 + 10x + 3",
+            fact: "(x - 1)(x + 3)(3x + 1)",
+            roots: "\\left\\{-3;\\; -\\frac{1}{3};\\; 1\\right\\}",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر الحدودية $P(x) = ${P.expr}$. حدد باقي القسمة الإقليدية لـ $P(x)$ على $(x - ${P.x0})$ ثم تحقق أن $1$ جذر لـ $P(x)$.`,
+          `Soit le polynôme $P(x) = ${P.expr}$. Déterminer le reste de la division euclidienne de $P(x)$ par $(x - ${P.x0})$ et vérifier que $1$ est racine de $P(x)$.`
+        ),
+        s: L(
+          `الباقي هو $P(${P.x0}) = ${P.rem}$. ولدينا $P(1) = 0$ إذن $1$ جذر للحدودية $P(x)$.`,
+          `Le reste vaut $P(${P.x0}) = ${P.rem}$. De plus $P(1) = 0$, donc $1$ est racine de $P(x)$.`
+        ),
+        c: [C(0.5, "حساب الباقي $P(${P.x0})$", "Calcul du reste"), C(0.5, "التحقق من الجذر $1$", "Racine $1$")],
+      },
+      {
+        q: L(
+          `بين أنه إذا كان العدد غير المنعدم $a$ جذراً للحدودية $P(x)$ فإن $\\frac{1}{a}$ جذر لها أيضاً.`,
+          `Montrer que si un réel non nul $a$ est racine de $P(x)$, alors $\\frac{1}{a}$ est également racine de $P(x)$.`
+        ),
+        s: L(
+          `بحساب $P\\left(\\frac{1}{a}\\right)$ وتوحيد المقام بـ $a^3$ نجد $P\\left(\\frac{1}{a}\\right) = -\\frac{P(a)}{a^3} = 0$، إذن $\\frac{1}{a}$ جذر لـ $P(x)$.`,
+          `En calculant $P(1/a)$, on obtient $P\\left(\\frac{1}{a}\\right) = -\\frac{P(a)}{a^3} = 0$, donc $\\frac{1}{a}$ est racine de $P$.`
+        ),
+        c: [C(0.75, "حساب $P(1/a) = -P(a)/a^3$", "Relation $P(1/a) = -P(a)/a^3$"), C(0.25, "الاستنتاج", "Conclusion")],
+      },
+      {
+        q: L(
+          `أنجز القسمة الإقليدية لـ $P(x)$ على $(x - 1)$ ثم عمل $P(x)$ إلى جداء حدوديات من الدرجة الأولى.`,
+          `Effectuer la division euclidienne de $P(x)$ par $(x - 1)$, puis factoriser $P(x)$ en produit de binômes du premier degré.`
+        ),
+        s: L(
+          `$P(x) = (x - 1)(${P.Q}) = ${P.fact}$.`,
+          `$P(x) = (x - 1)(${P.Q}) = ${P.fact}$.`
+        ),
+        c: [C(0.75, "خارج القسمة الإقليدية", "Quotient euclidien"), C(0.75, "التعميل التام", "Factorisation complète")],
+      },
+      {
+        q: L(
+          `حل في $\\mathbb{R}$ المعادلة $P(x) = 0$ ثم ضع جدول إشارة $P(x)$ على $\\mathbb{R}$.`,
+          `Résoudre dans $\\mathbb{R}$ l'équation $P(x) = 0$ puis dresser le tableau de signe de $P(x)$.`
+        ),
+        s: L(
+          `مجموعة حلول $P(x) = 0$ هي $S = ${P.roots}$، وتكون $P(x) \\ge 0$ عندما يكون عدد العوامل السالبة زوجياً.`,
+          `$\\mathcal{S} = ${P.roots}$, et le tableau de signe s'obtient par produit des signes des trois facteurs.`
+        ),
+        c: [C(0.5, "مجموعة الحلول", "Solutions de $P(x)=0$"), C(0.5, "جدول الإشارة", "Tableau de signe")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 25. المعادلات والمتراجحات والنظمات (الجذع المشترك العلمي — مطابق لـ CC3alpha)
+// ---------------------------------------------------------------------------
+const equationsSystemesTcs: DedicatedSpec = {
+  id: "EQUATIONS_SYSTEMES_TCS",
+  match: /^équations, inéquations et systèmes$/i,
+  build: (v) => {
+    const E =
+      v === 0
+        ? {
+            P: "x^4 + x^3 - 11x^2 - 9x + 18",
+            f1: "x^2 - 9",
+            Q: "x^2 + x - 2",
+            delta: 9,
+            qRoots: "1 \\text{ et } -2",
+            posSet: "]-\\infty; -3[ \\cup ]-2; 1[ \\cup ]3; +\\infty[",
+            sys1: "\\begin{cases} 3X + Y = 5 \\\\ X - 2Y = -3 \\end{cases}",
+            XY: "(1; 2)",
+            sys2: "\\begin{cases} \\frac{3}{x + 1} + \\frac{1}{y} = 5 \\\\ \\frac{1}{x + 1} - \\frac{2}{y} = -3 \\end{cases}",
+            xy: "\\left(0;\\; \\frac{1}{2}\\right)",
+          }
+        : {
+            P: "x^4 + x^3 - 7x^2 - x + 6",
+            f1: "x^2 - 1",
+            Q: "x^2 + x - 6",
+            delta: 25,
+            qRoots: "2 \\text{ et } -3",
+            posSet: "]-\\infty; -3[ \\cup ]-1; 1[ \\cup ]2; +\\infty[",
+            sys1: "\\begin{cases} 2X + Y = 7 \\\\ X - 3Y = -7 \\end{cases}",
+            XY: "(2; 3)",
+            sys2: "\\begin{cases} \\frac{2}{x - 1} + \\frac{1}{y} = 7 \\\\ \\frac{1}{x - 1} - \\frac{3}{y} = -7 \\end{cases}",
+            xy: "\\left(\\frac{3}{2};\\; \\frac{1}{3}\\right)",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر الحدودية $P(x) = ${E.P}$. تحقق أن $P(x) = (${E.f1})(${E.Q})$ ثم حل في $\\mathbb{R}$ المعادلة $${E.Q} = 0$.`,
+          `Soit $P(x) = ${E.P}$. Vérifier que $P(x) = (${E.f1})(${E.Q})$, puis résoudre dans $\\mathbb{R}$ l'équation $${E.Q} = 0$.`
+        ),
+        s: L(
+          `بالنشر والتبسيط تتحقق المساواة. مميز $${E.Q}$ هو $\\Delta = ${E.delta} > 0$ وحلاها هما $${E.qRoots}$.`,
+          `Le développement confirme l'égalité. $\\Delta = ${E.delta} > 0$, racines : $${E.qRoots}$.`
+        ),
+        c: [C(0.5, "التحقق بالنشر", "Vérification"), C(0.75, "حساب $\\Delta$ والجذرين", "Discriminant et racines")],
+      },
+      {
+        q: L(
+          `ضع جدول إشارة $P(x)$ على $\\mathbb{R}$ ثم استنتج مجموعة حلول المتراجحة $P(x) > 0$.`,
+          `Dresser le tableau de signe de $P(x)$ sur $\\mathbb{R}$ et en déduire l'ensemble des solutions de $P(x) > 0$.`
+        ),
+        s: L(
+          `جذور $P(x)$ الأربعة مرتبة، ومن جدول الإشارة نجد $S = ${E.posSet}$.`,
+          `D'après le tableau de signe du produit, $\\mathcal{S} = ${E.posSet}$.`
+        ),
+        c: [C(0.75, "جدول الإشارة", "Tableau de signe"), C(0.5, "حل المتراجحة", "Ensemble des solutions")],
+      },
+      {
+        q: L(
+          `حل في $\\mathbb{R}^2$ النظمة الخطية : $${E.sys1}$.`,
+          `Résoudre dans $\\mathbb{R}^2$ le système linéaire : $${E.sys1}$.`
+        ),
+        s: L(
+          `محددة النظمة غير منعدمة، وبالتأليفة الخطية نجد الزوج الوحيد $(X; Y) = ${E.XY}$.`,
+          `Le déterminant est non nul ; par combinaison linéaire on obtient l'unique couple $(X; Y) = ${E.XY}$.`
+        ),
+        c: [C(0.5, "المحددة أو التأليفة", "Déterminant / combinaison"), C(0.5, "الزوج $(X; Y)$", "Couple $(X; Y)$")],
+      },
+      {
+        q: L(
+          `استنتج في $\\mathbb{R}^2$ حلول النظمة : $${E.sys2}$.`,
+          `En déduire dans $\\mathbb{R}^2$ les solutions du système : $${E.sys2}$.`
+        ),
+        s: L(
+          `بوضع التغيير المناسب للمتغيرين ومطابقة الزوج $${E.XY}$ نجد الحل الوحيد $(x; y) = ${E.xy}$.`,
+          `Par changement d'inconnues ramenant à $(X; Y) = ${E.XY}$, l'unique solution est $(x; y) = ${E.xy}$.`
+        ),
+        c: [C(0.5, "تغيير المتغير", "Changement de variable"), C(0.5, "استنتاج $(x; y)$", "Couple $(x; y)$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 26. عموميات حول الدوال والقراءة المبيانية لشلجم (الجذع المشترك — مطابق لـ CC5alpha)
+// ---------------------------------------------------------------------------
+const fonctionsLectureGraphiqueTcs: DedicatedSpec = {
+  id: "FONCTIONS_LECTURE_GRAPHIQUE_TCS",
+  match: /^généralités sur les fonctions numériques \(partie 1\)$/i,
+  build: (v) => {
+    const F =
+      v === 0
+        ? {
+            c2: 4,
+            c: 2,
+            sommet: "\\Omega(1; -4)",
+            pt0: "A(0; -3)",
+            canon: "(x - 1)^2 - 4",
+            dev: "x^2 - 2x - 3",
+            abc: "a = 1,\\; b = -2,\\; c = -3",
+          }
+        : {
+            c2: 9,
+            c: 3,
+            sommet: "\\Omega(1; 4)",
+            pt0: "A(0; 3)",
+            canon: "-(x - 1)^2 + 4",
+            dev: "-x^2 + 2x + 3",
+            abc: "a = -1,\\; b = 2,\\; c = 3",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر الدالة $f$ المعرفة بـ : $f(x) = x + \\frac{${F.c2}}{x}$. حدد $D_f$ وبين أن $f$ دالة فردية، ثم بين أنه لكل عددين غير منعدمين ومختلفين $a$ و $b$ : $\\frac{f(b) - f(a)}{b - a} = \\frac{ab - ${F.c2}}{ab}$.`,
+          `Soit $f$ la fonction définie par : $f(x) = x + \\frac{${F.c2}}{x}$. Déterminer $D_f$, montrer que $f$ est impaire et vérifier que pour tous réels non nuls distincts $a$ et $b$ : $\\frac{f(b) - f(a)}{b - a} = \\frac{ab - ${F.c2}}{ab}$.`
+        ),
+        s: L(
+          `$D_f = \\mathbb{R}^*$ متماثل بالنسبة لـ $0$ و $f(-x) = -f(x)$ فالدالة فردية. ومعدل التغير هو $1 - \\frac{${F.c2}}{ab} = \\frac{ab - ${F.c2}}{ab}$.`,
+          `$D_f = \\mathbb{R}^*$, $f(-x) = -f(x)$ donc $f$ est impaire, et $\\frac{f(b) - f(a)}{b - a} = 1 - \\frac{${F.c2}}{ab} = \\frac{ab - ${F.c2}}{ab}$.`
+        ),
+        c: [C(0.5, "$D_f$ والفردية", "$D_f$ et imparité"), C(0.75, "حساب معدل التغير", "Taux de variation")],
+      },
+      {
+        q: L(
+          `ادرس تغيرات $f$ على كل من المجالين $]0; ${F.c}]$ و $[${F.c}; +\\infty[$، ثم استنتج تغيراتها على $[-${F.c}; 0[$ و $]-\\infty; -${F.c}]$ وضع جدول تغيراتها.`,
+          `Étudier les variations de $f$ sur $]0; ${F.c}]$ et sur $[${F.c}; +\\infty[$, en déduire ses variations sur $[-${F.c}; 0[$ et $]-\\infty; -${F.c}]$, puis dresser son tableau de variations.`
+        ),
+        s: L(
+          `على $[${F.c}; +\\infty[$ لدينا $ab > ${F.c2}$ فالدالة تزايدية، وعلى $]0; ${F.c}]$ لدينا $0 < ab < ${F.c2}$ فالدالة تناقصية؛ وبما أن $f$ فردية تحافظ على نفس الرتابة على المجالات المماثلة.`,
+          `$f$ est décroissante sur $]0; ${F.c}]$ et croissante sur $[${F.c}; +\\infty[$ ; par imparité, elle garde le même sens sur $[-${F.c}; 0[$ et $]-\\infty; -${F.c}]$.`
+        ),
+        c: [C(0.75, "الرتابة على $\\mathbb{R}^{*+}$", "Variations sur $\\mathbb{R}^{*+}$"), C(0.75, "الاستنتاج بالفردية والجدول", "Imparité et tableau")],
+      },
+      {
+        q: L(
+          `قراءة مبيانية لشلجم $(C_g)$ : يمثل المنحنى $(C_g)$ دالة حدودية $g(x) = ax^2 + bx + c$ رأسها $${F.sommet}$ وتمر من النقطة $${F.pt0}$. حدد الشكل القانوني للدالة $g$ واستنتج الأعداد $a$ و $b$ و $c$ ثم حل مبيانياً $g(x) = 0$.`,
+          `Lecture graphique de la parabole $(C_g)$ : la parabole $(C_g)$ d'une fonction $g(x) = ax^2 + bx + c$ a pour sommet $${F.sommet}$ et passe par $${F.pt0}$. Déterminer la forme canonique de $g$, les réels $a, b, c$ et les solutions de $g(x) = 0$.`
+        ),
+        s: L(
+          `$g(x) = a(x - 1)^2 + (${v === 0 ? "-4" : "4"})$ وبالتعويض بـ $${F.pt0}$ نجد $g(x) = ${F.canon} = ${F.dev}$ أي $${F.abc}$، وحلا $g(x) = 0$ هما $-1$ و $3$.`,
+          `Forme canonique : $g(x) = ${F.canon} = ${F.dev}$, soit $${F.abc}$, et $g(x) = 0$ a pour solutions $-1$ et $3$.`
+        ),
+        c: [C(0.75, "الشكل القانوني والمعاملات", "Forme canonique et $a,b,c$"), C(0.5, "حلول $g(x)=0$", "Solutions graphiques")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 27. الاتصال ومبرهنة القيم الوسطية والدالة العكسية (الثانية بكالوريا علوم الحياة والأرض والتقنية — مطابق لـ 01-a.tex و CC1alpha)
+// ---------------------------------------------------------------------------
+const continuiteTviReciproque2Bac: DedicatedSpec = {
+  id: "CONTINUITE_TVI_RECIPROQUE_2BAC",
+  match: /continuité.*fonction réciproque/i,
+  build: (v) => {
+    const K =
+      v === 0
+        ? {
+            lim1: "\\lim_{x \\to 0} \\frac{\\sqrt[3]{x + 8} - 2}{x}",
+            res1: "\\frac{1}{12}",
+            lim2: "\\lim_{x \\to +\\infty} \\left(\\sqrt[3]{8x^3 + x^2 + 7} - 2x\\right)",
+            res2: "\\frac{1}{12}",
+            h: "x^3 + 2x - 2",
+            iv: "]0; 1[",
+            dich: "0,75 < \\alpha < 1",
+            a: 1,
+            piv: 2,
+            jMin: 0,
+            recip: "(\\sqrt{x} + 1)^2 + 1",
+          }
+        : {
+            lim1: "\\lim_{x \\to 0} \\frac{\\sqrt[3]{x + 27} - 3}{x}",
+            res1: "\\frac{1}{27}",
+            lim2: "\\lim_{x \\to +\\infty} \\left(\\sqrt[3]{27x^3 + 9x^2 + 1} - 3x\\right)",
+            res2: "\\frac{1}{3}",
+            h: "x^3 + 3x - 5",
+            iv: "]1; 2[",
+            dich: "1 < \\alpha < 1,25",
+            a: 2,
+            piv: 3,
+            jMin: 1,
+            recip: "(\\sqrt{x - 1} + 1)^2 + 2",
+          };
+    return [
+      {
+        q: L(
+          `احسب النهايتين التاليتين : $${K.lim1}$ و $${K.lim2}$.`,
+          `Calculer les deux limites suivantes : $${K.lim1}$ et $${K.lim2}$.`
+        ),
+        s: L(
+          `بالضرب في المرافق الثلاثي $a^3 - b^3 = (a - b)(a^2 + ab + b^2)$ نجد أن النهاية الأولى تساوي $${K.res1}$ والنهاية الثانية تساوي $${K.res2}$.`,
+          `En multipliant par l'expression conjuguée cubique, la première limite vaut $${K.res1}$ et la seconde vaut $${K.res2}$.`
+        ),
+        c: [C(0.75, "النهاية الأولى في $0$", "Limite en $0$"), C(0.75, "النهاية الثانية عند $+\\infty$", "Limite en $+\\infty$")],
+      },
+      {
+        q: L(
+          `نعتبر الدالة $h$ المعرفة على $\\mathbb{R}$ بـ : $h(x) = ${K.h}$. بين أن المعادلة $h(x) = 0$ تقبل حلاً وحيداً $\\alpha$ في المجال $${K.iv}$ ثم أعط تأطيراً لـ $\\alpha$ سعته $0,25$ بالتفرع الثنائي.`,
+          `Soit $h$ définie sur $\\mathbb{R}$ par : $h(x) = ${K.h}$. Montrer que $h(x) = 0$ admet une unique solution $\\alpha \\in ${K.iv}$, puis donner un encadrement de $\\alpha$ d'amplitude $0,25$ par dichotomie.`
+        ),
+        s: L(
+          `$h$ متصلة وتزايدية قطعا على $\\mathbb{R}$ ($h'(x) > 0$) وجداء صورتي طرفي المجال سالب قطعا، إذن تقبل حلاً وحيداً $\\alpha$، وبالتفرع الثنائي نجد $${K.dich}$.`,
+          `$h$ est continue et strictement croissante sur $\\mathbb{R}$ ; par le TVI il existe un unique $\\alpha \\in ${K.iv}$, et la dichotomie donne $${K.dich}$.`
+        ),
+        c: [C(0.75, "شروط مبرهنة القيم الوسطية", "Conditions du TVI"), C(0.5, "التفرع الثنائي سعة $0,25$", "Dichotomie")],
+      },
+      {
+        q: L(
+          `نعتبر الدالة $f$ المعرفة على $D_f = [${K.a}; +\\infty[$ بـ : $f(x) = x - 2\\sqrt{x - ${K.a}} + ${K.jMin}$. احسب $\\lim_{x \\to +\\infty} f(x)$ وبين أنه لكل $x > ${K.a}$ : $f'(x) = \\frac{x - ${K.piv}}{\\sqrt{x - ${K.a}}(\\sqrt{x - ${K.a}} + 1)}$ ثم ضع جدول تغيرات $f$.`,
+          `On considère $f$ définie sur $D_f = [${K.a}; +\\infty[$ par : $f(x) = x - 2\\sqrt{x - ${K.a}} + ${K.jMin}$. Calculer $\\lim_{x \\to +\\infty} f(x)$, montrer que $f'(x) = \\frac{x - ${K.piv}}{\\sqrt{x - ${K.a}}(\\sqrt{x - ${K.a}} + 1)}$ pour $x > ${K.a}$ et dresser le tableau de variations de $f$.`
+        ),
+        s: L(
+          `بالتعميل بـ $x$ نجد $\\lim_{x \\to +\\infty} f(x) = +\\infty$. وبالمرافق نتحقق من تعبير $f'(x)$: الدالة $f$ تناقصية على $[${K.a}; ${K.piv}]$ وتزايدية قطعا على $[${K.piv}; +\\infty[$ وقيمتها الدنيا $f(${K.piv}) = ${K.jMin}$.`,
+          `$\\lim_{x \\to +\\infty} f(x) = +\\infty$. L'expression de $f'(x)$ montre que $f$ décroît sur $[${K.a}; ${K.piv}]$ et croît strictement sur $[${K.piv}; +\\infty[$ (minimum $f(${K.piv}) = ${K.jMin}$).`
+        ),
+        c: [C(0.5, "النهاية عند $+\\infty$", "Limite en $+\\infty$"), C(1.0, "المشتقة وجدول التغيرات", "Dérivée et variations")],
+      },
+      {
+        q: L(
+          `ليكن $g$ قصور الدالة $f$ على المجال $I = [${K.piv}; +\\infty[$. بين أن $g$ تقبل دالة عكسية $g^{-1}$ معرفة على مجال $J$ يجب تحديده، ثم حدد $g^{-1}(x)$ لكل $x \\in J$.`,
+          `Soit $g$ la restriction de $f$ à $I = [${K.piv}; +\\infty[$. Montrer que $g$ admet une fonction réciproque $g^{-1}$ définie sur un intervalle $J$ à déterminer, puis calculer $g^{-1}(x)$ pour tout $x \\in J$.`
+        ),
+        s: L(
+          `$g$ متصلة وتزايدية قطعا على $I$ إذن تقبل دالة عكسية على $J = g(I) = [${K.jMin}; +\\infty[$. ولدينا $g(x) = (\\sqrt{x - ${K.a}} - 1)^2 + ${K.jMin}$ ومنه $g^{-1}(x) = ${K.recip}$.`,
+          `$g$ est continue et strictement croissante sur $I$, d'où $J = [${K.jMin}; +\\infty[$. Comme $g(x) = (\\sqrt{x - ${K.a}} - 1)^2 + ${K.jMin}$, on obtient $g^{-1}(x) = ${K.recip}$.`
+        ),
+        c: [C(0.5, "وجود $g^{-1}$ وتحديد $J$", "Bijection et intervalle $J$"), C(0.75, "تحديد تعبير $g^{-1}(x)$", "Expression de $g^{-1}(x)$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 28. الأعداد العقدية — الشطر 1 (الثانية بكالوريا — بدون ترميز أسي سابق لأوانه، مطابق لـ 01-a.tex)
+// ---------------------------------------------------------------------------
+const complexesPartie1_2Bac: DedicatedSpec = {
+  id: "COMPLEXES_PARTIE1_2BAC",
+  match: /^nombres complexes \(partie 1\)$/i,
+  build: (v) => {
+    const C1 =
+      v === 0
+        ? {
+            eq: "z - 3\\bar{z} + 2 = 7 - 2i",
+            eqSol: "-\\frac{5}{2} - \\frac{1}{2}i",
+            zAExpr: "(1 - i)(3 + 2i)",
+            zBExpr: "\\frac{13 - 21i}{1 - 2i}",
+            zC: "2 - 2i",
+            zA: "5 - i",
+            zB: "11 + i",
+            zC2: "-8i",
+            zC2026: "-8^{1013}i \\in i\\mathbb{R}",
+            affAB: "6 + 2i",
+            zI: "8",
+            AC: "\\sqrt{10}",
+            quot: "2",
+          }
+        : {
+            eq: "2z - \\bar{z} - 1 = 2 + 6i",
+            eqSol: "3 + 2i",
+            zAExpr: "(1 + i)(2 - i)",
+            zBExpr: "\\frac{8 + 6i}{1 + i}",
+            zC: "1 + 2i",
+            zA: "3 + i",
+            zB: "7 - i",
+            zC2: "-3 + 4i",
+            zC2026: "2^{1013}i \\in i\\mathbb{R}",
+            affAB: "4 - 2i",
+            zI: "5",
+            AC: "\\sqrt{5}",
+            quot: "2",
+          };
+    return [
+      {
+        q: L(
+          `حل في المجموعة $\\mathbb{C}$ المعادلة ذات المجهول $z$ : $${C1.eq}$.`,
+          `Résoudre dans $\\mathbb{C}$ l'équation d'inconnue $z$ : $${C1.eq}$.`
+        ),
+        s: L(
+          `بوضع $z = x + iy$ ($x, y \\in \\mathbb{R}$) ومطابقة الجزأين الحقيقي والتخيلي نجد الحل الوحيد $z = ${C1.eqSol}$.`,
+          `En posant $z = x + iy$ ($x, y \\in \\mathbb{R}$), l'identification des parties réelle et imaginaire donne $z = ${C1.eqSol}$.`
+        ),
+        c: [C(0.5, "وضع $z = x + iy$", "Forme algébrique"), C(0.5, "استنتاج الحل $z$", "Solution")],
+      },
+      {
+        q: L(
+          `نعتبر في المستوى العقدي النقط $A$ و $B$ و $C$ التي ألحاقها $z_A = ${C1.zAExpr}$ و $z_B = ${C1.zBExpr}$ و $z_C = ${C1.zC}$. بين أن $z_A = ${C1.zA}$ و $z_B = ${C1.zB}$.`,
+          `Dans le plan complexe, on considère $A, B, C$ d'affixes $z_A = ${C1.zAExpr}$, $z_B = ${C1.zBExpr}$ et $z_C = ${C1.zC}$. Montrer que $z_A = ${C1.zA}$ et $z_B = ${C1.zB}$.`
+        ),
+        s: L(
+          `بالنشر نجد $z_A = ${C1.zA}$، وبالضرب في مرافق المقام نجد $z_B = ${C1.zB}$.`,
+          `Par développement $z_A = ${C1.zA}$, et en multipliant par le conjugué du dénominateur $z_B = ${C1.zB}$.`
+        ),
+        c: [C(0.5, "الشكل الجبري لـ $z_A$", "Calcul de $z_A$"), C(0.5, "الشكل الجبري لـ $z_B$", "Calcul de $z_B$")],
+      },
+      {
+        q: L(
+          v === 0
+            ? `احسب $z_C^2$ ثم استنتج أن العدد $z_C^{2026}$ تخيلي صرف.`
+            : `نضع $w = 1 + i$. احسب $w^2$ ثم استنتج أن العدد $w^{2026}$ تخيلي صرف.`,
+          v === 0
+            ? `Calculer $z_C^2$ puis en déduire que $z_C^{2026} \\in i\\mathbb{R}$.`
+            : `On pose $w = 1 + i$. Calculer $w^2$ puis en déduire que $w^{2026} \\in i\\mathbb{R}$.`
+        ),
+        s: L(
+          v === 0
+            ? `$z_C^2 = (2 - 2i)^2 = -8i$، ومنه $z_C^{2026} = (-8i)^{1013} = ${C1.zC2026}$.`
+            : `$w^2 = (1 + i)^2 = 2i$، ومنه $w^{2026} = (2i)^{1013} = ${C1.zC2026}$.`,
+          v === 0
+            ? `$z_C^2 = -8i$, donc $z_C^{2026} = (-8i)^{1013} = ${C1.zC2026}$.`
+            : `$w^2 = 2i$, donc $w^{2026} = (2i)^{1013} = ${C1.zC2026}$.`
+        ),
+        c: [C(0.25, "حساب المربع", "Calcul du carré"), C(0.5, "استنتاج القوة $2026$", "Puissance $2026$")],
+      },
+      {
+        q: L(
+          `حدد لاحق المتجهة $\\overrightarrow{AB}$ ولاحق $I$ منتصف $[AB]$ والمسافة $AC$، ثم احسب $\\frac{z_B - z_A}{z_A - z_C}$ واستنتج أن النقط $A$ و $B$ و $C$ مستقيمية.`,
+          `Déterminer l'affixe de $\\overrightarrow{AB}$, l'affixe de $I$ milieu de $[AB]$ et la distance $AC$, puis calculer $\\frac{z_B - z_A}{z_A - z_C}$ et conclure sur l'alignement de $A, B, C$.`
+        ),
+        s: L(
+          `لاحق $\\overrightarrow{AB}$ هو $${C1.affAB}$، و $z_I = ${C1.zI}$، و $AC = |z_C - z_A| = ${C1.AC}$. ولدينا $\\frac{z_B - z_A}{z_A - z_C} = ${C1.quot} \\in \\mathbb{R}$ إذن $A, B, C$ مستقيمية.`,
+          `$\\text{aff}(\\overrightarrow{AB}) = ${C1.affAB}$, $z_I = ${C1.zI}$, $AC = ${C1.AC}$, et $\\frac{z_B - z_A}{z_A - z_C} = ${C1.quot} \\in \\mathbb{R}$ donc $A, B, C$ sont alignés.`
+        ),
+        c: [C(0.75, "لاحق $\\overrightarrow{AB}$ و $z_I$ و $AC$", "Affixes et distance"), C(0.5, "النسبة والاستقامية", "Quotient réel et alignement")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 29. المتتاليات الحسابية والهندسية (الأولى بكالوريا آداب — مطابق للبرنامج الرسمي دون متتاليات ترجعية هوموغرافية)
+// ---------------------------------------------------------------------------
+const suitesArithGeomLettres: DedicatedSpec = {
+  id: "SUITES_ARITH_GEOM_LETTRES",
+  match: /^suites numériques \(arithmétiques et géométriques\)$/i,
+  build: (v) => {
+    const S =
+      v === 0
+        ? { u0: 5, r: 3, u10: 35, s10: 220, v0: 2, q: 3, v4: 162 }
+        : { u0: 4, r: 5, u10: 54, s10: 319, v0: 3, q: 2, v4: 48 };
+    return [
+      {
+        q: L(
+          `لتكن $(u_n)_{n \\in \\mathbb{N}}$ متتالية حسابية حدها الأول $u_0 = ${S.u0}$ وأساسها $r = ${S.r}$. اكتب $u_n$ بدلالة $n$ ثم احسب الحد $u_{10}$.`,
+          `Soit $(u_n)_{n \\in \\mathbb{N}}$ une suite arithmétique de premier terme $u_0 = ${S.u0}$ et de raison $r = ${S.r}$. Exprimer $u_n$ en fonction de $n$ et calculer $u_{10}$.`
+        ),
+        s: L(
+          `$u_n = u_0 + nr = ${S.u0} + ${S.r}n$، ومنه $u_{10} = ${S.u0} + 10 \\times ${S.r} = ${S.u10}$.`,
+          `$u_n = ${S.u0} + ${S.r}n$, d'où $u_{10} = ${S.u10}$.`
+        ),
+        c: [C(0.5, "صيغة الحد العام $u_n$", "Terme général $u_n$"), C(0.5, "حساب $u_{10}$", "Calcul de $u_{10}$")],
+      },
+      {
+        q: L(
+          `احسب المجموع $S = u_0 + u_1 + \\dots + u_{10}$.`,
+          `Calculer la somme $S = u_0 + u_1 + \\dots + u_{10}$.`
+        ),
+        s: L(
+          `عدد الحدود هو $11$، إذن $S = 11 \\times \\frac{u_0 + u_{10}}{2} = ${S.s10}$.`,
+          `Il y a $11$ termes, donc $S = 11 \\times \\frac{${S.u0} + ${S.u10}}{2} = ${S.s10}$.`
+        ),
+        c: [C(0.5, "عدد الحدود وصيغة المجموع", "Formule de la somme"), C(0.5, "النتيجة العددية", "Valeur de $S$")],
+      },
+      {
+        q: L(
+          `لتكن $(v_n)_{n \\in \\mathbb{N}}$ متتالية هندسية حدها الأول $v_0 = ${S.v0}$ وأساسها $q = ${S.q}$. اكتب $v_n$ بدلالة $n$ واحسب $v_4$.`,
+          `Soit $(v_n)_{n \\in \\mathbb{N}}$ une suite géométrique de premier terme $v_0 = ${S.v0}$ et de raison $q = ${S.q}$. Exprimer $v_n$ en fonction de $n$ et calculer $v_4$.`
+        ),
+        s: L(
+          `$v_n = v_0 \\times q^n = ${S.v0} \\times ${S.q}^n$، ومنه $v_4 = ${S.v0} \\times ${S.q}^4 = ${S.v4}$.`,
+          `$v_n = ${S.v0} \\times ${S.q}^n$, d'où $v_4 = ${S.v4}$.`
+        ),
+        c: [C(0.5, "صيغة الحد العام $v_n$", "Terme général $v_n$"), C(0.5, "حساب $v_4$", "Calcul de $v_4$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 30. مسألة الدوال اللوغاريتمية المترابطة (الجزء I والجزء II) — مطابق حرفياً لـ 01-a.tex (DS3 2BAC)
+// ---------------------------------------------------------------------------
+const fonctionsLogSynthese2Bac: DedicatedSpec = {
+  id: "FONCTIONS_LOG_SYNTHESE_2BAC",
+  match: /^fonctions logarithmiques$/i,
+  build: (v) => {
+    const k = v === 0 ? 1 : 2;
+    const fExpr = k === 1 ? "\\frac{x^2 - \\ln(x)}{x}" : "\\frac{2x^2 - 2\\ln(x)}{x}";
+    const lineY = k === 1 ? "x" : "2x";
+    const fSplit = k === 1 ? "x - \\frac{\\ln(x)}{x}" : "2x - \\frac{2\\ln(x)}{x}";
+    const fPrime = k === 1 ? "\\frac{g(x)}{x^2}" : "\\frac{2g(x)}{x^2}";
+    const fMin = k === 1 ? "1" : "2";
+    const fSecond = k === 1 ? "\\frac{3 - 2\\ln(x)}{x^3}" : "\\frac{2(3 - 2\\ln(x))}{x^3}";
+    const primF =
+      k === 1
+        ? "\\frac{1}{2}x^2 - \\frac{1}{2}(\\ln x)^2 + \\frac{3}{2}"
+        : "x^2 - (\\ln x)^2 + 1";
+
+    return [
+      {
+        q: L(
+          `الجزء الأول : نعتبر الدالة المساعدة $g$ المعرفة على $]0; +\\infty[$ بـ : $g(x) = x^2 - 1 + \\ln(x)$. احسب $\\lim_{x \\to 0^+} g(x)$ و $\\lim_{x \\to +\\infty} g(x)$، ثم بين أن $g'(x) = \\frac{2x^2 + 1}{x}$ واحسب $g(1)$ واستنتج جدول إشارة $g(x)$ على $]0; +\\infty[$.`,
+          `Partie I : Soit $g$ la fonction définie sur $]0; +\\infty[$ par : $g(x) = x^2 - 1 + \\ln(x)$. Calculer $\\lim_{x \\to 0^+} g(x)$ et $\\lim_{x \\to +\\infty} g(x)$, montrer que $g'(x) = \\frac{2x^2 + 1}{x}$, calculer $g(1)$ et en déduire le signe de $g(x)$ sur $]0; +\\infty[$.`
+        ),
+        s: L(
+          `$\\lim_{x \\to 0^+} g(x) = -\\infty$ و $\\lim_{x \\to +\\infty} g(x) = +\\infty$. لدينا $g'(x) = 2x + \\frac{1}{x} = \\frac{2x^2 + 1}{x} > 0$ فالدالة تزايدية قطعا؛ وبما أن $g(1) = 0$ فإن $g(x) \\le 0$ على $]0; 1]$ و $g(x) \\ge 0$ على $[1; +\\infty[$.`,
+          `$\\lim_{0^+} g = -\\infty$, $\\lim_{+\\infty} g = +\\infty$, $g'(x) = \\frac{2x^2 + 1}{x} > 0$ et $g(1) = 0$. Donc $g(x) \\le 0$ sur $]0; 1]$ et $g(x) \\ge 0$ sur $[1; +\\infty[$.`
+        ),
+        c: [C(0.5, "النهايتان والمشتقة", "Limites et dérivée"), C(0.75, "حساب $g(1)$ وجدول الإشارة", "$g(1)$ et signe de $g$")],
+      },
+      {
+        q: L(
+          `الجزء الثاني : نعتبر الدالة $f$ المعرفة على $]0; +\\infty[$ بـ : $f(x) = ${fExpr}$. بين أن $\\lim_{x \\to 0^+} f(x) = +\\infty$ وأول النتيجة هندسياً، ثم احسب $\\lim_{x \\to +\\infty} f(x)$ و $\\lim_{x \\to +\\infty} (f(x) - ${lineY})$ وادرس الوضع النسبي للمنحنى $(C_f)$ والمقارب المائل $(\\Delta) : y = ${lineY}$.`,
+          `Partie II : On considère $f$ définie sur $]0; +\\infty[$ par : $f(x) = ${fExpr}$. Montrer que $\\lim_{x \\to 0^+} f(x) = +\\infty$ (interpréter), calculer $\\lim_{x \\to +\\infty} f(x)$ et $\\lim_{x \\to +\\infty} (f(x) - ${lineY})$, puis étudier la position relative de $(C_f)$ et de l'asymptote $(\\Delta) : y = ${lineY}$.`
+        ),
+        s: L(
+          `$\\lim_{0^+} f(x) = +\\infty$ إذن محور الأراتيب $x = 0$ مقارب عمودي. ولدينا $f(x) = ${fSplit}$ ومنه $\\lim_{+\\infty} f(x) = +\\infty$ و $\\lim_{+\\infty}(f(x) - ${lineY}) = 0$؛ إشارة الفرق هي عكس إشارة $\\ln x$: $(C_f)$ فوق $(\\Delta)$ على $]0; 1[$ وتحت $(\\Delta)$ على $]1; +\\infty[$ ويتقاطعان في $A(1; ${fMin})$.`,
+          `$\\lim_{0^+} f = +\\infty$ ($x=0$ asymptote verticale). $f(x) - ${lineY} = -\\frac{${k === 1 ? "" : "2"}\\ln x}{x} \\to 0$ en $+\\infty$ : $(\\Delta) : y = ${lineY}$ est asymptote oblique ; $(C_f)$ est au-dessus de $(\\Delta)$ sur $]0; 1[$ et au-dessous sur $]1; +\\infty[$.`
+        ),
+        c: [C(0.75, "النهايات والمقاربان", "Limites et asymptotes"), C(0.75, "الوضع النسبي", "Position relative")],
+      },
+      {
+        q: L(
+          `بين أنه لكل $x \\in ]0; +\\infty[$ لدينا $f'(x) = ${fPrime}$ وضع جدول تغيرات $f$، ثم بين أن $f''(x) = ${fSecond}$ وادرس تقعر المنحنى $(C_f)$ محدداً أفصول نقطة الانعطاف.`,
+          `Montrer que pour tout $x > 0$, $f'(x) = ${fPrime}$ et dresser le tableau de variations de $f$, puis vérifier que $f''(x) = ${fSecond}$ et étudier la concavité de $(C_f)$.`
+        ),
+        s: L(
+          `باشتقاق $f(x) = ${fSplit}$ نجد $f'(x) = ${fPrime}$: $f$ تناقصية على $]0; 1]$ وتزايدية على $[1; +\\infty[$ وقيمتها الدنيا $f(1) = ${fMin}$. وبحساب $f''(x) = ${fSecond}$ تنعدم وتغير إشارتها في $x_I = e^{3/2}$ (نقطة انعطاف).`,
+          `$f'(x) = ${fPrime}$ a le signe de $g(x)$ (minimum $f(1) = ${fMin}$). $f''(x) = ${fSecond}$ s'annule en changeant de signe en $x_I = e^{3/2}$ (point d'inflexion).`
+        ),
+        c: [C(0.75, "المشتقة الأولى وجدول التغيرات", "$f'(x)$ et variations"), C(0.75, "التقعر ونقطة الانعطاف", "Concavité et inflexion")],
+      },
+      {
+        q: L(
+          `أنشئ المستقيم $(\\Delta)$ والمنحنى $(C_f)$ في معلم متعامد ممنظم $(O; \\vec{i}; \\vec{j})$، ثم تحقق أن $h(x) = \\frac{1}{2}(\\ln x)^2$ دالة أصلية لـ $u(x) = \\frac{\\ln x}{x}$ واستنتج الدالة الأصلية $F$ لـ $f$ على $]0; +\\infty[$ التي تحقق $F(1) = 2$.`,
+          `Construire $(\\Delta)$ et $(C_f)$ dans un repère orthonormé $(O; \\vec{i}; \\vec{j})$, puis montrer que $h(x) = \\frac{1}{2}(\\ln x)^2$ est une primitive de $u(x) = \\frac{\\ln x}{x}$ et en déduire la primitive $F$ de $f$ sur $]0; +\\infty[$ vérifiant $F(1) = 2$.`
+        ),
+        s: L(
+          `$h'(x) = \\frac{1}{2} \\cdot 2\\frac{\\ln x}{x} = \\frac{\\ln x}{x}$. وبما أن $f(x) = ${fSplit}$ وبشرط $F(1) = 2$ نجد $F(x) = ${primF}$.`,
+          `$h'(x) = \\frac{\\ln x}{x}$. En intégrant $f(x) = ${fSplit}$ avec $F(1) = 2$, on obtient $F(x) = ${primF}$.`
+        ),
+        c: [C(0.75, "إنشاء $(\\Delta)$ و $(C_f)$", "Construction de $(\\Delta)$ et $(C_f)$"), C(0.75, "الدالة الأصلية $F$", "Primitive $F$ avec $F(1)=2$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 31. المرجح في المستوى (الأولى بكالوريا علوم — الفرض المحروس 2 الدورة 1: التجميعية، تلاقي المستقيمات، الإحداثيات والمجموعات)
+// ---------------------------------------------------------------------------
+const barycentre1Bac: DedicatedSpec = {
+  id: "BARYCENTRE_1BAC",
+  match: /barycentre dans le plan/i,
+  build: (v) => {
+    const B =
+      v === 0
+        ? {
+            aW: 2,
+            bW: 3,
+            cW: 1,
+            sumAB: 5,
+            sumAC: 3,
+            sumAll: 6,
+            agFrac: "\\frac{3}{5}",
+            aiFrac: "\\frac{1}{3}",
+            chFrac: "\\frac{5}{6}",
+            pts: "A(1; -2),\\; B(6; 3) \\text{ et } C(-2; 7)",
+            ptsAr: "A(1; -2) \\text{ و } B(6; 3) \\text{ و } C(-2; 7)",
+            coordG: "G(4; 1)",
+            coordH: "H(3; 2)",
+            norm1: "\\|2\\overrightarrow{MA} + 3\\overrightarrow{MB}\\| = 15",
+            r1: 3,
+            norm2: "\\|2\\overrightarrow{MA} + 3\\overrightarrow{MB}\\| = \\frac{5}{3}\\|2\\overrightarrow{MA} + \\overrightarrow{MC}\\|",
+          }
+        : {
+            aW: 1,
+            bW: 3,
+            cW: 2,
+            sumAB: 4,
+            sumAC: 3,
+            sumAll: 6,
+            agFrac: "\\frac{3}{4}",
+            aiFrac: "\\frac{2}{3}",
+            chFrac: "\\frac{2}{3}",
+            pts: "A(2; -1),\\; B(6; 3) \\text{ et } C(-1; 5)",
+            ptsAr: "A(2; -1) \\text{ و } B(6; 3) \\text{ و } C(-1; 5)",
+            coordG: "G(5; 2)",
+            coordH: "H(3; 3)",
+            norm1: "\\|\\overrightarrow{MA} + 3\\overrightarrow{MB}\\| = 16",
+            r1: 4,
+            norm2: "\\|\\overrightarrow{MA} + 3\\overrightarrow{MB}\\| = \\frac{4}{3}\\|\\overrightarrow{MA} + 2\\overrightarrow{MC}\\|",
+          };
+
+    return [
+      {
+        q: L(
+          `ليكن $ABC$ مثلثاً في المستوى. علل وجود النقطة $G$ مرجح النقطتين المتزنتين $(A, ${B.aW})$ و $(B, ${B.bW})$، ثم عبر عن $\\overrightarrow{AG}$ بدلالة $\\overrightarrow{AB}$ وأنشئ $G$.`,
+          `Soit $ABC$ un triangle du plan. Justifier l'existence du barycentre $G$ des points pondérés $(A, ${B.aW})$ et $(B, ${B.bW})$, exprimer $\\overrightarrow{AG}$ en fonction de $\\overrightarrow{AB}$ puis construire $G$.`
+        ),
+        s: L(
+          `مجموع المعاملين $${B.aW} + ${B.bW} = ${B.sumAB} \\neq 0$ إذن $G$ موجودة ووحيدة، ولدينا $\\overrightarrow{AG} = ${B.agFrac}\\overrightarrow{AB}$.`,
+          `La somme des coefficients vaut $${B.aW} + ${B.bW} = ${B.sumAB} \\neq 0$, donc $G$ existe et est unique, avec $\\overrightarrow{AG} = ${B.agFrac}\\overrightarrow{AB}$.`
+        ),
+        c: [C(0.5, "شرط الوجود", "Condition d'existence"), C(1.0, "العلاقة المتجهية والإنشاء", "Relation vectorielle et construction")],
+      },
+      {
+        q: L(
+          `نعتبر النقطة $I$ المعرفة بـ $\\overrightarrow{AI} = ${B.aiFrac}\\overrightarrow{AC}$ والنقطة $H = \\mathrm{bar}\\{(A, ${B.aW}); (B, ${B.bW}); (C, ${B.cW})\\}$. بين أن $I = \\mathrm{bar}\\{(A, ${B.aW}); (C, ${B.cW})\\}$.`,
+          `On considère le point $I$ défini par $\\overrightarrow{AI} = ${B.aiFrac}\\overrightarrow{AC}$ et le point $H = \\mathrm{bar}\\{(A, ${B.aW}); (B, ${B.bW}); (C, ${B.cW})\\}$. Montrer que $I = \\mathrm{bar}\\{(A, ${B.aW}); (C, ${B.cW})\\}$.`
+        ),
+        s: L(
+          `لدينا $${B.sumAC}\\overrightarrow{AI} = ${B.cW}\\overrightarrow{AC} = ${B.cW}(\\overrightarrow{AI} + \\overrightarrow{IC}) \\iff ${B.aW}\\overrightarrow{IA} + ${B.cW}\\overrightarrow{IC} = \\vec{0}$ مع $${B.aW} + ${B.cW} = ${B.sumAC} \\neq 0$، إذن $I = \\mathrm{bar}\\{(A, ${B.aW}); (C, ${B.cW})\\}$.`,
+          `$\\overrightarrow{AI} = ${B.aiFrac}\\overrightarrow{AC} \\iff ${B.aW}\\overrightarrow{IA} + ${B.cW}\\overrightarrow{IC} = \\vec{0}$ avec $${B.aW} + ${B.cW} = ${B.sumAC} \\neq 0$, donc $I = \\mathrm{bar}\\{(A, ${B.aW}); (C, ${B.cW})\\}$.`
+        ),
+        c: [C(0.75, "تحويل العلاقة المتجهية بعلاقة شال", "Relation de Chasles"), C(0.5, "استنتاج المرجح $I$", "Conclusion")],
+      },
+      {
+        q: L(
+          `باستعمال خاصية التجميعية، بين أن $H$ منتصف القطعة $[IB]$ وأن النقط $C$ و $G$ و $H$ مستقيمية، ثم استنتج طريقة لإنشاء $H$.`,
+          `En utilisant l'associativité du barycentre, montrer que $H$ est le milieu du segment $[IB]$ et que les points $C$, $G$ et $H$ sont alignés, puis préciser la construction de $H$.`
+        ),
+        s: L(
+          `بالتجميعية $H = \\mathrm{bar}\\{(I, 3); (B, 3)\\}$ إذن $H$ منتصف $[IB]$. كما أن $H = \\mathrm{bar}\\{(G, ${B.sumAB}); (C, ${B.cW})\\}$ أي $\\overrightarrow{CH} = ${B.chFrac}\\overrightarrow{CG}$ فالنقط $C, G, H$ مستقيمية، ومنه $H$ نقطة تقاطع $(IB)$ و $(CG)$.`,
+          `Par associativité, $H = \\mathrm{bar}\\{(I, 3); (B, 3)\\}$ donc $H$ est le milieu de $[IB]$, et $H = \\mathrm{bar}\\{(G, ${B.sumAB}); (C, ${B.cW})\\}$ ($\\overrightarrow{CH} = ${B.chFrac}\\overrightarrow{CG}$) donc $C, G, H$ sont alignés : $H$ est l'intersection de $(IB)$ et $(CG)$.`
+        ),
+        c: [C(0.75, "$H$ منتصف $[IB]$", "$H$ milieu de $[IB]$"), C(0.75, "استقامية $C, G, H$ والإنشاء", "Alignement de $C, G, H$")],
+      },
+      {
+        q: L(
+          `في المستوى المنسوب إلى معلم $(O; \\vec{i}; \\vec{j})$ نعتبر النقط $${B.ptsAr}$. احسب زوج إحداثيتي كل من $G$ و $H$.`,
+          `Dans le plan rapporté à un repère $(O; \\vec{i}; \\vec{j})$, on donne $${B.pts}$. Calculer les coordonnées des points $G$ et $H$.`
+        ),
+        s: L(
+          `بتطبيق صيغة إحداثيات المرجح نجد $${B.coordG}$ و $${B.coordH}$.`,
+          `Par les formules des coordonnées barycentriques ($x_G = \\frac{${B.aW}x_A + ${B.bW}x_B}{${B.sumAB}}$, $x_H = \\frac{${B.aW}x_A + ${B.bW}x_B + ${B.cW}x_C}{${B.sumAll}}$), on trouve $${B.coordG}$ et $${B.coordH}$.`
+        ),
+        c: [C(0.75, "إحداثيتا $G$", "Coordonnées de $G$"), C(0.75, "إحداثيتا $H$", "Coordonnées de $H$")],
+      },
+      {
+        q: L(
+          `حدد طبيعة وعناصر كل من المجموعة $(\\Gamma_1)$ للنقط $M$ التي تحقق $${B.norm1}$ والمجموعة $(\\Gamma_2)$ للنقط $M$ التي تحقق $${B.norm2}$.`,
+          `Déterminer la nature et les éléments caractéristiques de l'ensemble $(\\Gamma_1)$ des points $M$ vérifiant $${B.norm1}$, puis de l'ensemble $(\\Gamma_2)$ des points $M$ vérifiant $${B.norm2}$.`
+        ),
+        s: L(
+          `بالخاصية المميزة للمرجح: $(\\Gamma_1)$ تكافئ $${B.sumAB}MG = ${B.sumAB * B.r1}$ أي $MG = ${B.r1}$ وهي الدائرة التي مركزها $G$ وشعاعها $${B.r1}$. و $(\\Gamma_2)$ تكافئ $${B.sumAB}MG = \\frac{${B.sumAB}}{3}(3MI) \\iff MG = MI$ وهي واسط القطعة $[GI]$.`,
+          `Par réduction barycentrique : $(\\Gamma_1) \\iff ${B.sumAB}MG = ${B.sumAB * B.r1} \\iff MG = ${B.r1}$ (cercle de centre $G$ et de rayon $R = ${B.r1}$) ; $(\\Gamma_2) \\iff MG = MI$ (médiatrice du segment $[GI]$).`
+        ),
+        c: [C(0.75, "تحديد الدائرة $(\\Gamma_1)$", "Cercle $(\\Gamma_1)$"), C(0.75, "تحديد الواسط $(\\Gamma_2)$", "Médiatrice $(\\Gamma_2)$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 32. الدراسة التحليلية للجداء السلمي والدائرة (الأولى بكالوريا علوم — الفرض المحروس 2 الدورة 1)
+// ---------------------------------------------------------------------------
+const produitScalaireAnalytique1Bac: DedicatedSpec = {
+  id: "PRODUIT_SCALAIRE_ANALYTIQUE_1BAC",
+  match: /(étude analytique du produit scalaire|produit scalaire.*applications)/i,
+  build: (v) => {
+    const P =
+      v === 0
+        ? {
+            pts: "A(4; 6),\\; B(1; -3) \\text{ et } C(-4; 2)",
+            ptsAr: "A(4; 6) \\text{ و } B(1; -3) \\text{ و } C(-4; 2)",
+            vAB: "(-3; -9)",
+            vAC: "(-8; -4)",
+            AB: "3\\sqrt{10}",
+            AC: "4\\sqrt{5}",
+            dot: 60,
+            detVal: -60,
+            aire: 30,
+            eqAlt: "x - y + 2 = 0",
+            eqC: "x^2 + y^2 - 2x - 4y - 20 = 0",
+            ineqC: "x^2 + y^2 - 2x - 4y - 20 \\le 0",
+            omega: "\\Omega(1; 2)",
+            R: 5,
+            vOmA: "(3; 4)",
+            eqTang: "3x + 4y - 36 = 0",
+            eqD: "3x + 4y + 4 = 0",
+            ineqD: "3x + 4y + 4 \\ge 0",
+            distD: 3,
+          }
+        : {
+            pts: "A(6; 2),\\; B(2; -6) \\text{ et } C(-3; -1)",
+            ptsAr: "A(6; 2) \\text{ و } B(2; -6) \\text{ و } C(-3; -1)",
+            vAB: "(-4; -8)",
+            vAC: "(-9; -3)",
+            AB: "4\\sqrt{5}",
+            AC: "3\\sqrt{10}",
+            dot: 60,
+            detVal: -60,
+            aire: 30,
+            eqAlt: "x - y - 4 = 0",
+            eqC: "x^2 + y^2 - 4x + 2y - 20 = 0",
+            ineqC: "x^2 + y^2 - 4x + 2y - 20 \\le 0",
+            omega: "\\Omega(2; -1)",
+            R: 5,
+            vOmA: "(4; 3)",
+            eqTang: "4x + 3y - 30 = 0",
+            eqD: "4x + 3y + 15 = 0",
+            ineqD: "4x + 3y + 15 \\ge 0",
+            distD: 4,
+          };
+
+    return [
+      {
+        q: L(
+          `في المستوى المنسوب إلى معلم متعامد ممنظم مباشر $(O; \\vec{i}; \\vec{j})$، نعتبر النقط $${P.ptsAr}$. احسب الجداء السلمي $\\overrightarrow{AB} \\cdot \\overrightarrow{AC}$ والمسافتين $AB$ و $AC$، ثم استنتج $\\cos(\\widehat{BAC})$ وقياس الزاوية $\\widehat{BAC}$.`,
+          `Dans le plan muni d'un repère orthonormé direct $(O; \\vec{i}; \\vec{j})$, on considère les points $${P.pts}$. Calculer $\\overrightarrow{AB} \\cdot \\overrightarrow{AC}$ ainsi que les distances $AB$ et $AC$, puis en déduire $\\cos(\\widehat{BAC})$ et la mesure de l'angle $\\widehat{BAC}$.`
+        ),
+        s: L(
+          `$\\overrightarrow{AB}${P.vAB}$ و $\\overrightarrow{AC}${P.vAC}$، ومنه $\\overrightarrow{AB} \\cdot \\overrightarrow{AC} = ${P.dot}$ و $AB = ${P.AB}$ و $AC = ${P.AC}$. إذن $\\cos(\\widehat{BAC}) = \\frac{${P.dot}}{60\\sqrt{2}} = \\frac{\\sqrt{2}}{2}$ ومنه $\\widehat{BAC} = \\frac{\\pi}{4}$.`,
+          `$\\overrightarrow{AB}${P.vAB}$, $\\overrightarrow{AC}${P.vAC}$, donc $\\overrightarrow{AB} \\cdot \\overrightarrow{AC} = ${P.dot}$, $AB = ${P.AB}$ et $AC = ${P.AC}$. Ainsi $\\cos(\\widehat{BAC}) = \\frac{${P.dot}}{60\\sqrt{2}} = \\frac{\\sqrt{2}}{2}$, d'où $\\widehat{BAC} = \\frac{\\pi}{4}$.`
+        ),
+        c: [C(1.0, "حساب $\\overrightarrow{AB} \\cdot \\overrightarrow{AC}$ و $AB$ و $AC$", "Produit scalaire et normes"), C(1.0, "استنتاج $\\cos(\\widehat{BAC})$ والزاوية", "Cosinus et angle")],
+      },
+      {
+        q: L(
+          `احسب $\\det(\\overrightarrow{AB}, \\overrightarrow{AC})$ واستنتج مساحة المثلث $ABC$، ثم حدد معادلة ديكارتية للارتفاع $(\\Delta)$ المار من $A$ في المثلث $ABC$.`,
+          `Calculer $\\det(\\overrightarrow{AB}, \\overrightarrow{AC})$ et en déduire l'aire du triangle $ABC$, puis déterminer une équation cartésienne de la hauteur $(\\Delta)$ issue de $A$ dans le triangle $ABC$.`
+        ),
+        s: L(
+          `$\\det(\\overrightarrow{AB}, \\overrightarrow{AC}) = ${P.detVal}$، فمساحة المثلث هي $S_{ABC} = \\frac{1}{2}|${P.detVal}| = ${P.aire}$. المتجهة $\\overrightarrow{BC}(-5; 5)$ منظمية على $(\\Delta)$ المار من $A$، إذن معادلته $${P.eqAlt}$.`,
+          `$\\det(\\overrightarrow{AB}, \\overrightarrow{AC}) = ${P.detVal}$, donc $S_{ABC} = \\frac{1}{2}|${P.detVal}| = ${P.aire}$. $\\overrightarrow{BC}(-5; 5)$ est normal à $(\\Delta)$ passant par $A$, d'où $(\\Delta) : ${P.eqAlt}$.`
+        ),
+        c: [C(1.0, "المحددة ومساحة المثلث", "Déterminant et aire"), C(1.0, "معادلة الارتفاع $(\\Delta)$", "Équation de la hauteur $(\\Delta)$")],
+      },
+      {
+        q: L(
+          `نعتبر المجموعة $(\\mathcal{C})$ ذات المعادلة : $${P.eqC}$. بين أن $(\\mathcal{C})$ دائرة محدداً مركزها $\\Omega$ وشعاعها $R$، ثم تحقق أن النقطة $A$ تنتمي إلى $(\\mathcal{C})$.`,
+          `On considère l'ensemble $(\\mathcal{C})$ d'équation : $${P.eqC}$. Montrer que $(\\mathcal{C})$ est un cercle dont on déterminera le centre $\\Omega$ et le rayon $R$, puis vérifier que $A \\in (\\mathcal{C})$.`
+        ),
+        s: L(
+          `بالشكل القانوني نجد $(\\mathcal{C})$ دائرة مركزها $${P.omega}$ وشعاعها $R = ${P.R}$. وبالتعويض بإحداثيتي $A$ نجد $\\Omega A^2 = 25 = R^2$، إذن $A \\in (\\mathcal{C})$.`,
+          `Sous forme canonique, $(\\mathcal{C})$ est le cercle de centre $${P.omega}$ et de rayon $R = ${P.R}$. En remplaçant les coordonnées de $A$, on vérifie $\\Omega A^2 = 25 = R^2$, donc $A \\in (\\mathcal{C})$.`
+        ),
+        c: [C(1.25, "المركز $\\Omega$ والشعاع $R$", "Centre $\\Omega$ et rayon $R$"), C(0.75, "التحقق من $A \\in (\\mathcal{C})$", "Vérification $A \\in (\\mathcal{C})$")],
+      },
+      {
+        q: L(
+          `حدد معادلة ديكارتية للمماس $(T)$ للدائرة $(\\mathcal{C})$ في النقطة $A$.`,
+          `Déterminer une équation cartésienne de la tangente $(T)$ au cercle $(\\mathcal{C})$ au point $A$.`
+        ),
+        s: L(
+          `المتجهة $\\overrightarrow{\\Omega A}${P.vOmA}$ منظمية على المماس $(T)$ في $A$، ومنه $\\overrightarrow{\\Omega A} \\cdot \\overrightarrow{AM} = 0 \\iff ${P.eqTang}$.`,
+          `Le vecteur $\\overrightarrow{\\Omega A}${P.vOmA}$ est normal à $(T)$ en $A$ : $\\overrightarrow{\\Omega A} \\cdot \\overrightarrow{AM} = 0 \\iff (T) : ${P.eqTang}$.`
+        ),
+        c: [C(1.0, "شرط التعامد $\\overrightarrow{\\Omega A} \\cdot \\overrightarrow{AM} = 0$", "Orthogonalité"), C(1.0, "المعادلة الديكارتية لـ $(T)$", "Équation de $(T)$")],
+      },
+      {
+        q: L(
+          `احسب مسافة النقطة $\\Omega$ عن المستقيم $(D) : ${P.eqD}$، واستنتج الوضع النسبي للدائرة $(\\mathcal{C})$ والمستقيم $(D)$.`,
+          `Calculer la distance du centre $\\Omega$ à la droite $(D) : ${P.eqD}$, puis en déduire la position relative du cercle $(\\mathcal{C})$ et de la droite $(D)$.`
+        ),
+        s: L(
+          `$d(\\Omega, (D)) = \\frac{${5 * P.distD}}{5} = ${P.distD} < R = ${P.R}$، إذن المستقيم $(D)$ يقطع الدائرة $(\\mathcal{C})$ في نقطتين مختلفتين.`,
+          `$d(\\Omega, (D)) = \\frac{${5 * P.distD}}{5} = ${P.distD} < R = ${P.R}$, donc la droite $(D)$ coupe le cercle $(\\mathcal{C})$ en deux points distincts.`
+        ),
+        c: [C(1.0, "حساب $d(\\Omega, (D))$", "Calcul de $d(\\Omega, (D))$"), C(1.0, "المقارنة مع $R$ والاستنتاج", "Comparaison avec $R$")],
+      },
+      {
+        q: L(
+          `حل مبيانياً في المستوى نظمة المتراجحتين : $\\begin{cases} ${P.ineqC} \\\\ ${P.ineqD} \\end{cases}$.`,
+          `Résoudre graphiquement dans le plan le système d'inéquations : $\\begin{cases} ${P.ineqC} \\\\ ${P.ineqD} \\end{cases}$.`
+        ),
+        s: L(
+          `مجموعة الحلول هي تقاطع القرص المغلق الذي مركزه $${P.omega}$ وشعاعه $R = ${P.R}$ مع نصف المستوى المغلق المحدد بالمستقيم $(D)$ والذي يتضمن النقطة $\\Omega$.`,
+          `L'ensemble des solutions est l'intersection du disque fermé de centre $${P.omega}$ et de rayon $R = ${P.R}$ avec le demi-plan fermé de frontière $(D)$ contenant le point $\\Omega$.`
+        ),
+        c: [C(1.0, "تأويل القرص المغلق", "Disque fermé"), C(1.0, "تأويل نصف المستوى والتقاطع", "Demi-plan et intersection")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
 // السجل: ترتيب البحث مهم (الأكثر تخصيصاً أولاً)
 // ---------------------------------------------------------------------------
 const SPECS: Array<DedicatedSpec & { cycles?: string[] }> = [
@@ -847,6 +2048,21 @@ const SPECS: Array<DedicatedSpec & { cycles?: string[] }> = [
   { ...primitives },
   { ...differentialEquations },
   { ...integralCalculus },
+  { ...fonctionsLogSynthese2Bac, cycles: ["2BAC"] },
+  { ...continuiteTviReciproque2Bac, cycles: ["2BAC"] },
+  { ...complexesPartie1_2Bac, cycles: ["2BAC"] },
+  { ...notionsLogique1Bac, cycles: ["1BAC"] },
+  { ...fonctionsComposition1Bac, cycles: ["1BAC"] },
+  { ...barycentre1Bac, cycles: ["1BAC"] },
+  { ...produitScalaireAnalytique1Bac, cycles: ["1BAC"] },
+  { ...suitesArithGeomLettres, cycles: ["1BAC"] },
+  { ...ensemblesNombresTcs, cycles: ["TC"] },
+  { ...ordreDansRTcs, cycles: ["TC"] },
+  { ...droitePlanTcs, cycles: ["TC"] },
+  { ...projectionPlanTcs, cycles: ["TC"] },
+  { ...polynomesTcs, cycles: ["TC"] },
+  { ...equationsSystemesTcs, cycles: ["TC"] },
+  { ...fonctionsLectureGraphiqueTcs, cycles: ["TC"] },
   { ...rotation },
   { ...arithmeticZ2 },
   { ...arithmeticZ1, cycles: ["1BAC"] },
@@ -894,13 +2110,15 @@ export function registerDedicatedLessonTracks(
 export function getDedicatedExercise(
   lessonFr: string,
   model: string,
-  context?: { hours?: string }
+  context?: { hours?: string; seed?: number }
 ): DedicatedExercise | null {
   const title = (lessonFr || "").trim();
   // تقتصر هذه التمارين على دروس المنهاج الوطني (لا تمس دروس البعثة الفرنسية)
   const indexed = LESSON_TRACK_INDEX?.get(title);
   if (!indexed) return null;
-  const v: 0 | 1 = model === "B" || model === "D" ? 1 : 0;
+  const baseV = model === "B" || model === "D" ? 1 : 0;
+  const seedShift = Math.abs(Math.trunc(context?.seed || 0)) % 2;
+  const v: 0 | 1 = ((baseV + seedShift) % 2) as 0 | 1;
   const cycles = indexed.cycle.split("|");
   const codes = indexed.code.split("|");
   for (const spec of SPECS) {
@@ -911,6 +2129,9 @@ export function getDedicatedExercise(
     if (spec.id === "ARITH_Z_1BAC" && context?.hours === "20h") continue;
     // نفس العنوان في TCS (10h) وفي مسلكي الآداب (9h): التمرين المبسط لمسالك الآداب فقط
     if (spec.id === "EQUATIONS_LETTRES" && context?.hours !== "9h") continue;
+    if (spec.id === "EQUATIONS_SYSTEMES_TCS" && context?.hours === "9h") continue;
+    // في 1BAC الآداب عنوان عموميات الدوال له 10h أيضاً لكن نحتفظ بالتركيب للشعب العلمية والاقتصادية
+    if (spec.id === "FONCTIONS_COMPOSITION_1BAC" && context?.hours === "10h" && !codes.includes("1BAC_ECO")) continue;
     return { id: spec.id, questions: spec.build(v) };
   }
   return null;

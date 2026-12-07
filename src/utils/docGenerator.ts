@@ -71,6 +71,15 @@ import {
   stripLeadingQuestionIndex,
   SubQuestionDecompositionMode,
 } from "./dsSupervisedExamEnhancements";
+import {
+  buildKouziberAuthenticLatexPreamble,
+  buildKouziberBoxoneCartoucheLatex,
+  buildStudentCoordinateGridLatex,
+  extractParallelMathSubItems,
+  formatKouziberCommaPoints,
+  highlightBoxedFunctionInText,
+  isKouziberAuthenticTemplate,
+} from "./kouziberAuthenticExamEngine";
 
 export interface GeneratorParams {
   track: TrackData;
@@ -722,7 +731,21 @@ export function generateOfflineSourceCode(params: GeneratorParams): string {
   const latexPaperOption =
     smartPageBreakConfig?.paperFormat === "LETTER" ? "letterpaper" : "a4paper";
 
-  const preamble = isPureFr
+  const isKouziberTheme = isKouziberAuthenticTemplate(printLayoutTemplateId);
+
+  const preamble = isKouziberTheme
+    ? buildKouziberAuthenticLatexPreamble({
+        themeId: printLayoutTemplateId,
+        school,
+        direction,
+        prof,
+        trackLabel: latexAmp(isAr ? track.labelAr : track.labelFr),
+        year,
+        isPureFr,
+        docLang,
+        isDualModelAB: examModel === "BOTH",
+      })
+    : isPureFr
     ? `\\documentclass[11pt,${latexPaperOption}]{article}
 \\usepackage[utf8]{inputenc}
 \\usepackage[T1]{fontenc}
@@ -827,6 +850,31 @@ ${
       : isAr
       ? defaultLatexSubMetaAr
       : defaultLatexSubMeta;
+
+    if (isKouziberTheme && activeModule === "DS_142_08") {
+      const kzModelSuffix = modelLabel
+        ? isAr
+          ? ` (النموذج ${modelLabel === "B" ? "ب" : "أ"})`
+          : ` (Modèle ${modelLabel})`
+        : "";
+      const kzTitle = customDocTitle.trim()
+        ? `${customDocTitle.trim()}${kzModelSuffix}`
+        : isAr
+        ? `الفرض المحروس رقم ${dsKey.replace("DS", "")} --- ${sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"}${kzModelSuffix}`
+        : `Devoir Surveillé n$^\\circ$ ${dsKey.replace("DS", "")} --- Semestre ${sem === "S1" ? "I" : "II"}${kzModelSuffix}`;
+      const kzNote =
+        customHeaderNote.trim() ||
+        (isAr
+          ? "يؤخذ بعين الاعتبار حسن تقديم الأجوبة: تنظيمها، سلامة التحرير والتسلسل المنطقي."
+          : "Il sera tenu compte de la bonne présentation des réponses, de la clarté de la rédaction et du raisonnement logique.");
+      return buildKouziberBoxoneCartoucheLatex({
+        durationLabel: isAr ? track.durationAr || track.durationFr : track.durationFr,
+        docTitle: kzTitle,
+        trackShortLabel: latexAmp(isAr ? track.cycleAr || track.labelAr : track.labelFr),
+        headerNote: kzNote,
+        isAr,
+      });
+    }
 
     return `\\noindent
 \\renewcommand{\\arraystretch}{1.25}
@@ -992,24 +1040,27 @@ ${
 
     return `% [SYNC_SECTION:HEADER]
 ${renderLatexCartouche(m)}
-${gradingStripLatex}
+${isKouziberTheme ? "" : gradingStripLatex}
 % [SYNC_SECTION:EXERCISES]
-\\section*{${
-      isAr
-        ? `نص الفرض المحروس (${dsKey} - ${sem}) — النموذج (${modelArabicLabel(m)})`
-        : `Énoncé du Devoir Surveillé (${dsKey} - ${sem}) — Modèle ${m} ${
-            docLang === "BILINGUAL"
-              ? `(Bilingue : ${
-                  bilingualLayout === "SIDE_BY_SIDE"
-                    ? "côte à côte"
-                    : bilingualLayout === "QUESTION_BY_QUESTION"
-                    ? "question par question"
-                    : "deux versions"
-                })`
-              : ""
-          }`
-    }}
-${qcmLatex}${
+${
+  isKouziberTheme
+    ? ""
+    : `\\section*{${
+        isAr
+          ? `نص الفرض المحروس (${dsKey} - ${sem}) — النموذج (${modelArabicLabel(m)})`
+          : `Énoncé du Devoir Surveillé (${dsKey} - ${sem}) — Modèle ${m} ${
+              docLang === "BILINGUAL"
+                ? `(Bilingue : ${
+                    bilingualLayout === "SIDE_BY_SIDE"
+                      ? "côte à côte"
+                      : bilingualLayout === "QUESTION_BY_QUESTION"
+                      ? "question par question"
+                      : "deux versions"
+                  })`
+                : ""
+            }`
+      }}\n`
+}${qcmLatex}${
       activeLayoutTpl.columnsCount === 2 ? "\n\\begin{multicols}{2}\n" : ""
     }
 ${orderedLessons
@@ -1066,7 +1117,18 @@ ${orderedLessons
     const ptsStr = formatQuarterPoints(scaledPts);
     const resolvedIcon = resolveLessonHeaderIcon(l);
     const iconLatex = resolvedIcon?.latexPrefix ? `${resolvedIcon.latexPrefix} ` : "";
-    const exHeader = customExTitle
+    const kzPtsBadge = formatKouziberCommaPoints(
+      scaledPts,
+      isMission || isPureFr,
+      true
+    );
+    const exHeader = isKouziberTheme
+      ? customExTitle
+        ? `${customExTitle} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
+        : isMission || isPureFr
+        ? `Exercice ${displayExNum} : ${l.lessonFr} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
+        : `التمرين ${displayExNum} : ${l.lessonAr} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
+      : customExTitle
       ? `${iconLatex}${customExTitle} (${ptsStr} points — ${scaledWeightPct}\\%)`
       : isMission || isPureFr
       ? `${iconLatex}Exercice ${displayExNum} : ${l.lessonFr} (${ptsStr} points — ${scaledWeightPct}\\%)`
@@ -1091,7 +1153,7 @@ ${activeQs
     const meta = qMetas[qIdx];
     const parentPts = Number(meta?.points) || 1.0;
     const parentLvl = (meta?.level || "N1") as "N1" | "N2" | "N3";
-    const decomp =
+    const decompRaw =
       subQuestionDecompositionMode !== "NONE"
         ? decomposeQuestionIntoSubQuestions({
             questionAr: questionsAr[qIdx] || q,
@@ -1104,6 +1166,16 @@ ${activeQs
             lessonTitleFr: l.lessonFr,
           })
         : null;
+    const decomp =
+      decompRaw &&
+      isKouziberTheme &&
+      decompRaw.subQuestions.some((sq) =>
+        /résultat algébrique ou géométrique correspondant|النتيجة الجبرية أو الهندسية الموافقة/i.test(
+          `${sq.textFr} ${sq.textAr}`
+        )
+      )
+        ? null
+        : decompRaw;
     const subItemsLatex =
       decomp && decomp.isDecomposed && decomp.subQuestions.length > 1
         ? `\n  \\begin{itemize}\n${decomp.subQuestions
@@ -1121,7 +1193,12 @@ ${activeQs
         : "";
     const baremeLatex =
       showQuestionBareme && meta
-        ? ` \\hfill \\textbf{[${meta.points} pt $\\cdot$ ${meta.level}]}`
+        ? isKouziberTheme
+          ? ` \\dotfill \\textcolor{mainblue}{\\textbf{(${formatKouziberCommaPoints(
+              meta.points,
+              isMission || isPureFr
+            )})}}`
+          : ` \\hfill \\textbf{[${meta.points} pt $\\cdot$ ${meta.level}]}`
         : "";
     const wsSpec = analyzeFullAnswerWorkspaceRequirement({
       questionText: q,
@@ -1135,18 +1212,33 @@ ${activeQs
           isMission || isPureFr ? "lignes" : "أسطر"
         } $\\cdot$ ${meta?.level || "N1"}]}\\vspace{${wsSpec.heightCmLatex}}}}\\vspace{0.12cm}`
       : "";
+    const rawStrippedQ = stripLeadingQuestionIndex(q);
+    const styledStrippedQ = isKouziberTheme
+      ? highlightBoxedFunctionInText(rawStrippedQ)
+      : rawStrippedQ;
+    const parallelSub =
+      isKouziberTheme && !(decomp && decomp.isDecomposed && decomp.subQuestions.length > 1)
+        ? extractParallelMathSubItems(styledStrippedQ)
+        : null;
     const itemMainTextLatex =
       decomp && decomp.isDecomposed && decomp.subQuestions.length > 1
         ? (isMission || isPureFr ? decomp.stemFr : decomp.stemAr) ||
           (isMission || isPureFr
             ? "Répondre méthodiquement aux sous-questions suivantes :"
             : "أجب عن الأسئلة الفرعية التالية بتدرج منهجي:")
-        : stripLeadingQuestionIndex(q);
+        : parallelSub
+        ? `\\textbf{${parallelSub.stem}}`
+        : styledStrippedQ;
+    const parallelMulticolLatex = parallelSub
+      ? `\n  \\begin{multicols}{${parallelSub.columns}}\n  \\begin{itemize}\n${parallelSub.items
+          .map((it) => `    \\item ${it}`)
+          .join("\n")}\n  \\end{itemize}\n  \\end{multicols}`
+      : "";
     return `  \\item ${
       fillBlanks && idx === 0 && qIdx === 0
         ? `\\textit{(${isMission || isPureFr ? "Preuve guidée à trous" : "برهان موجه بملء الفراغات"})} ${itemMainTextLatex}`
         : itemMainTextLatex
-    }${baremeLatex}${subItemsLatex}${workspaceLatex}`;
+    }${baremeLatex}${parallelMulticolLatex}${subItemsLatex}${workspaceLatex}`;
   })
   .join("\n")}
 \\end{enumerate}${ggbLatex}${exQrLatex}`;
@@ -1156,7 +1248,7 @@ ${activeQs
         ? `\\newpage % [SMART_PAGE_BREAK_${smartPageBreakConfig.paperFormat}]\n`
         : "";
 
-    if (latexPackageTheme === "TCOLORBOX") {
+    if (isKouziberTheme || latexPackageTheme === "TCOLORBOX") {
       return `${smartPageBreakPrefix}\\begin{exoBox}{${exHeader}}
 ${enumItems}
 \\end{exoBox}`;
@@ -1165,9 +1257,23 @@ ${enumItems}
     return `${smartPageBreakPrefix}\\subsection*{${exHeader}}
 ${enumItems}`;
   })
-  .join("\n\n\\vspace{0.25cm}\n")}${
+  .join(isKouziberTheme ? "\n\n" : "\n\n\\vspace{0.25cm}\n")}${
       activeLayoutTpl.columnsCount === 2 ? "\n\\end{multicols}\n" : ""
-    }${synthLatex}`;
+    }${synthLatex}${
+      isKouziberTheme
+        ? `\n\\begin{center}\n  \\footnotesize\\textbf{\\textcolor{mainpurple}{${
+            isAr
+              ? "« لا تستسلم، ثق بقدراتك --- حظاً موفقاً ! »"
+              : "« N'abandonnez pas, faites confiance à vos capacités --- Bonne chance ! »"
+          }}}\n\\end{center}${
+            printLayoutTemplateId === "KOUZIBER_SARITH20_CIRCUIT"
+              ? `\n\\newpage\n${buildStudentCoordinateGridLatex({
+                  isFr: isMission || isPureFr,
+                })}`
+              : ""
+          }`
+        : ""
+    }`;
   };
 
   const renderLatexDMSerieModel = (m: "A" | "B") => {
@@ -1357,12 +1463,16 @@ ${bodyLatex}${hwQrLatexBlock}${dmSerieSolutionsLatex}`;
 
   return sanitizeLatexDocumentBody(`${preamble}
 
-\\pagestyle{fancy}
+${
+  isKouziberTheme
+    ? ""
+    : `\\pagestyle{fancy}
 \\fancyhf{}
 \\lhead{\\small \\textbf{${school}} (${year})}
 \\chead{\\small \\textbf{${latexAmp(isAr ? track.labelAr : track.labelFr)}}}
 \\rhead{\\small \\textbf{${prof}}}
-\\renewcommand{\\headrulewidth}{0.4pt}
+\\renewcommand{\\headrulewidth}{0.4pt}`
+}
 
 \\begin{document}
 

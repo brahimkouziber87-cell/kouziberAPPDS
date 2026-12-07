@@ -1571,6 +1571,39 @@ export const PrintLayoutTemplatesModal: React.FC<PrintLayoutTemplatesModalProps>
                             <div className="h-6 bg-slate-800/80 rounded"></div>
                           </div>
                         )}
+
+                        {template.id === "KOUZIBER_PURPLE_MODERN_AB" && (
+                          <div className="border border-purple-500 border-l-[3px] rounded p-1 w-full space-y-1">
+                            <div className="grid grid-cols-3 gap-0.5">
+                              <div className="h-2 bg-purple-500/30 rounded"></div>
+                              <div className="h-2 bg-emerald-500/40 rounded"></div>
+                              <div className="h-2 bg-slate-700 rounded"></div>
+                            </div>
+                            <div className="h-5 border border-teal-500/60 rounded bg-teal-950/20"></div>
+                            <div className="h-5 border border-teal-500/60 rounded bg-teal-950/20"></div>
+                          </div>
+                        )}
+
+                        {template.id === "KOUZIBER_SARITH20_CIRCUIT" && (
+                          <div className="border border-teal-500/70 rounded p-1 w-full space-y-1">
+                            <div className="h-2 bg-teal-500/40 rounded w-full"></div>
+                            <div className="h-5 border-b-2 border-red-500/70 bg-slate-800/80 rounded-t"></div>
+                            <div className="h-6 border border-slate-600 bg-slate-900/80 grid grid-cols-4 grid-rows-2 gap-px p-0.5">
+                              <div className="bg-teal-500/20"></div>
+                              <div className="bg-teal-500/20"></div>
+                              <div className="bg-teal-500/20"></div>
+                              <div className="bg-teal-500/20"></div>
+                            </div>
+                          </div>
+                        )}
+
+                        {template.id === "KOUZIBER_ARABESQUE_RIBBON" && (
+                          <div className="border-r-[4px] border-violet-500 pr-1.5 w-full space-y-1">
+                            <div className="h-2.5 border-y border-amber-500/60 bg-slate-800 rounded"></div>
+                            <div className="h-5 border-b border-rose-500/60 bg-slate-800/80 rounded"></div>
+                            <div className="h-2 bg-violet-600/50 rounded w-full"></div>
+                          </div>
+                        )}
                       </div>
 
                       {/* اسم وتفاصيل القالب */}

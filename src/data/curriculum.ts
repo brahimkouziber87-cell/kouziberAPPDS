@@ -1960,7 +1960,10 @@ export function getVariantQuestions(
   // تمارين مخصصة للدروس التي لا يناسبها أي قالب عام (انظر dedicatedExercises.ts)
   const dedicated =
     !lesson.hasCustomQuestions && !lesson.isImportedSimulation
-      ? getDedicatedExercise(lesson.lessonFr, model, { hours: lesson.hours })
+      ? getDedicatedExercise(lesson.lessonFr, model, {
+          hours: lesson.hours,
+          seed: variantSeed,
+        })
       : null;
 
   if (dedicated) {

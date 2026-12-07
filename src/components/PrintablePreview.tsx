@@ -79,6 +79,17 @@ import {
   renderExerciseQrSvg,
   getQrPixelSizeFromPreset,
 } from "../utils/exerciseSolutionQrEngine";
+import {
+  buildParabolaGraphReadingSvg,
+  buildSarith20CircuitHeaderSvg,
+  buildStudentCoordinateGridSvg,
+  extractParallelMathSubItems,
+  formatKouziberCommaPoints,
+  highlightBoxedFunctionInText,
+  isKouziberAuthenticTemplate,
+  KouziberAuthenticThemeId,
+  triggerKouziberVectorPrint,
+} from "../utils/kouziberAuthenticExamEngine";
 import { InteractiveExamQrFooter } from "./InteractiveExamQrFooter";
 import { HomeworkSolutionQrCard } from "./HomeworkSolutionQrCard";
 import {
@@ -918,6 +929,12 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
     [printLayoutTemplateId]
   );
 
+  const [includeStudentCoordinateGrid, setIncludeStudentCoordinateGrid] =
+    React.useState<boolean>(false);
+  const isKouziberThemeActive = isKouziberAuthenticTemplate(printLayoutTemplateId);
+  const showStudentCoordinateGrid =
+    includeStudentCoordinateGrid || printLayoutTemplateId === "KOUZIBER_SARITH20_CIRCUIT";
+
   const smartPageBreakPlan = React.useMemo(
     () =>
       computeOptimizedPageBreakPlan(
@@ -1319,14 +1336,16 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
     LATEX_PACKAGE_OPTIONS[0];
   const customTcbStyles = getTcolorboxClasses(tcolorboxConfig, false);
   const problemTcbStyles = getTcolorboxClasses(tcolorboxConfig, true);
-  const effectiveExerciseBoxClass =
-    latexPackageTheme === "TCOLORBOX"
-      ? customTcbStyles.boxClass
-      : selectedLatexPkg.exerciseBoxClass;
-  const effectiveExerciseHeaderClass =
-    latexPackageTheme === "TCOLORBOX"
-      ? customTcbStyles.headerClass
-      : selectedLatexPkg.exerciseHeaderClass;
+  const effectiveExerciseBoxClass = isKouziberThemeActive
+    ? activePrintTemplate.exerciseCardClass
+    : latexPackageTheme === "TCOLORBOX"
+    ? customTcbStyles.boxClass
+    : selectedLatexPkg.exerciseBoxClass;
+  const effectiveExerciseHeaderClass = isKouziberThemeActive
+    ? activePrintTemplate.exerciseHeaderClass
+    : latexPackageTheme === "TCOLORBOX"
+    ? customTcbStyles.headerClass
+    : selectedLatexPkg.exerciseHeaderClass;
   const selectedPaperSurf =
     PAPER_SURFACE_OPTIONS.find((s) => s.id === paperSurface) ||
     PAPER_SURFACE_OPTIONS[0];
@@ -2496,6 +2515,80 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
         ? ` — النموذج (${arLetter})`
         : ` — النموذج ${arLetter} / Sujet ${modelBadge}`
       : "";
+
+    if (isKouziberThemeActive && (activeModule === "DS_142_08" || activeModule === "DM_SERIE")) {
+      const kzAccent =
+        printLayoutTemplateId === "KOUZIBER_SARITH20_CIRCUIT"
+          ? "#0f766e"
+          : printLayoutTemplateId === "KOUZIBER_ARABESQUE_RIBBON"
+          ? "#6d28d9"
+          : "#7e22ce";
+      const kzModelLabel = modelBadge
+        ? isFr
+          ? ` (Modèle ${modelBadge})`
+          : ` (النموذج ${arLetter})`
+        : "";
+      const kzDefaultTitle =
+        activeModule === "DS_142_08"
+          ? isFr
+            ? `Devoir Surveillé n° ${dsKey.replace("DS", "")} — Semestre ${sem === "S1" ? "I" : "II"}`
+            : `الفرض المحروس رقم ${dsKey.replace("DS", "")} — ${sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"}`
+          : isDM
+          ? isFr
+            ? `Devoir Maison n° ${dmNumber} — Semestre ${sem === "S1" ? "I" : "II"}`
+            : `الفرض المنزلي رقم ${dmNumber} — ${sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"}`
+          : isFr
+          ? `Série d'Exercices — ${sem}`
+          : `سلسلة تمارين — ${sem}`;
+      const kzNote =
+        customHeaderNote?.trim() ||
+        (isFr
+          ? "Il sera tenu compte de la bonne présentation des réponses, de la clarté de la rédaction et du raisonnement logique."
+          : "يؤخذ بعين الاعتبار حسن تقديم الأجوبة: تنظيمها، سلامة التحرير والتسلسل المنطقي.");
+
+      return (
+        <div className="avoid-break space-y-2 print-exact-color">
+          <div
+            style={{ borderColor: kzAccent, color: kzAccent }}
+            className="flex flex-wrap items-center justify-between gap-2 border-b-2 pb-1.5 text-xs font-extrabold"
+          >
+            <span>{school}</span>
+            <span
+              style={{ backgroundColor: kzAccent }}
+              className="text-white px-3 py-0.5 rounded-full text-[11px] font-black tracking-wider"
+            >
+              α &nbsp;•&nbsp; β &nbsp;•&nbsp; π &nbsp;•&nbsp; γ
+            </span>
+            <span
+              style={{ backgroundColor: kzAccent }}
+              className="text-white px-3 py-0.5 rounded-full text-[11px] font-extrabold"
+            >
+              {direction}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-stretch text-xs">
+            <div
+              style={{ color: kzAccent }}
+              className="md:col-span-2 bg-slate-50 border border-amber-900 border-x-[3px] rounded px-2 py-1.5 flex items-center justify-center text-center font-black"
+            >
+              {isFr ? `Durée : ${track.durationFr}` : `المدة : ${track.durationAr || track.durationFr}`}
+            </div>
+            <div className="md:col-span-7 bg-slate-50 border border-amber-900 border-x-[3px] rounded px-3 py-1.5 flex items-center justify-center text-center font-black text-emerald-900 text-sm">
+              ❖ {customDocTitle?.trim() || kzDefaultTitle}
+              {kzModelLabel} ❖
+            </div>
+            <div className="md:col-span-3 bg-slate-50 border border-amber-900 border-x-[3px] rounded px-2 py-1.5 flex items-center justify-center text-center font-extrabold text-slate-900">
+              {isFr ? track.labelFr : track.cycleAr || track.labelAr}
+            </div>
+          </div>
+
+          <div className="text-center text-[11px] italic font-bold text-amber-950">
+            {kzNote}
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div
@@ -4466,11 +4559,161 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                 type="button"
                 onClick={onOpenPrintLayoutTemplatesModal}
                 className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 text-cyan-200 border border-indigo-600 font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs hover:from-indigo-800 hover:to-indigo-900"
-                title={toolbarFr ? "Bibliothèque de gabarits et structures de mise en page (7 formats)" : "مكتبة قوالب وهياكل الطباعة للوثائق الرياضية (7 هياكل)"}
+                title={toolbarFr ? "Bibliothèque de gabarits et structures de mise en page (10 formats)" : "مكتبة قوالب وهياكل الطباعة للوثائق الرياضية (10 هياكل)"}
               >
                 <LayoutTemplate className="w-3.5 h-3.5 text-cyan-400" />
                 <span>{toolbarFr ? activePrintTemplate.shortBadgeFr : activePrintTemplate.shortBadgeAr}</span>
               </button>
+            )}
+
+            {onChangePrintLayoutTemplate && activeModule === "DS_142_08" && (
+              <button
+                type="button"
+                onClick={() => {
+                  const cycle: PrintLayoutTemplateId[] = [
+                    "KOUZIBER_PURPLE_MODERN_AB",
+                    "KOUZIBER_SARITH20_CIRCUIT",
+                    "KOUZIBER_ARABESQUE_RIBBON",
+                    "STANDARD_ACADEMIC",
+                  ];
+                  const curIdx = cycle.indexOf(printLayoutTemplateId);
+                  const nextTpl = cycle[(curIdx + 1) % cycle.length];
+                  onChangePrintLayoutTemplate(nextTpl);
+                }}
+                className={`px-2.5 py-1.5 rounded-xl font-extrabold transition flex items-center gap-1.5 cursor-pointer border shadow-2xs ${
+                  isKouziberThemeActive
+                    ? "bg-purple-700 text-white border-purple-900 hover:bg-purple-800"
+                    : "bg-purple-50 text-purple-950 border-purple-300 hover:bg-purple-100"
+                }`}
+                title="التبديل السريع بين قوالب الأستاذ كوزيبر الثلاثة (البنفسجي المزدوج 1p A/B · Sarith20 المتجهي · الشريط الزخرفي)"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>
+                  {isKouziberThemeActive
+                    ? toolbarFr
+                      ? "Style Kouziber Actif ↻"
+                      : "قالب كوزيبر مفعّل ↻"
+                    : toolbarFr
+                    ? "Style Kouziber (1p A/B)"
+                    : "قالب كوزيبر الأصيل (1p A/B)"}
+                </span>
+              </button>
+            )}
+
+            {activeModule === "DS_142_08" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIncludeStudentCoordinateGrid((v) => !v)}
+                  className={`px-2.5 py-1.5 rounded-xl font-extrabold transition flex items-center gap-1.5 cursor-pointer border ${
+                    showStudentCoordinateGrid
+                      ? "bg-teal-700 text-white border-teal-900"
+                      : "bg-teal-50 text-teal-950 border-teal-300 hover:bg-teal-100"
+                  }`}
+                  title="إرفاق ورقة المعلم المتعامد الممنظم (O, i, j) مع خانة تعريف التلميذ لإنشاء المنحنى (C_f)"
+                >
+                  <span>📈</span>
+                  <span>{toolbarFr ? "Repère Élève (O,i,j)" : "شبكة المعلم للتلميذ"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const modelsList: Array<"A" | "B"> =
+                      examModel === "BOTH" ? ["A", "B"] : [examModel === "B" ? "B" : "A"];
+                    const activeTheme: KouziberAuthenticThemeId = isKouziberAuthenticTemplate(
+                      printLayoutTemplateId
+                    )
+                      ? printLayoutTemplateId
+                      : "KOUZIBER_PURPLE_MODERN_AB";
+                    const hasQCM =
+                      dsStructureMode === "QCM_ET_EXERCICES" ||
+                      dsStructureMode === "COMPLETE_EXAM_MAROC";
+                    const hasSynth =
+                      dsStructureMode === "EXERCICES_ET_PROBLEME" ||
+                      dsStructureMode === "COMPLETE_EXAM_MAROC";
+                    const qPts = hasQCM ? Number(((qcmConfig?.questionCount || 4) * 1.0).toFixed(2)) : 0;
+                    const pPts = hasSynth ? 8.5 : 0;
+                    const budget = Math.max(4, 20 - qPts - pPts);
+                    const weights = computeExactExerciseEffectiveWeights(baseDsLessons, budget);
+
+                    const builtModels = modelsList.map((mc) => {
+                      const lessonsForM =
+                        shuffleExercises && mc === "B" ? [...baseDsLessons].reverse() : baseDsLessons;
+                      const exs = lessonsForM.map((les, eIdx) => {
+                        const rawQs = getVariantQuestions(
+                          les,
+                          mc,
+                          shuffleQuestions,
+                          variationSeed,
+                          dsQuestionDensity
+                        );
+                        const effW = weights[eIdx] ?? les.weight;
+                        const metas = getQuestionBaremesAndLevels(
+                          effW,
+                          rawQs.questionsFr.length,
+                          n1,
+                          n2,
+                          n3,
+                          les.customQuestionBaremes,
+                          les.customQuestionLevels
+                        );
+                        const totalPts = Number(
+                          metas.reduce((acc, mt) => acc + (parseFloat(mt.points) || 0), 0).toFixed(2)
+                        );
+                        const hasInlineParabola = /قراءة مبيانية لشلجم|lecture graphique de la parabole/i.test(
+                          `${rawQs.questionsAr.join(" ")} ${rawQs.questionsFr.join(" ")}`
+                        );
+                        return {
+                          number: eIdx + 1,
+                          titleAr: customExerciseTitles[eIdx]?.trim() || les.lessonAr,
+                          titleFr: customExerciseTitles[eIdx]?.trim() || les.lessonFr,
+                          totalPoints: totalPts || Number(((effW * 20) / 100).toFixed(2)),
+                          inlineGraphVariant: hasInlineParabola
+                            ? ((mc === "B" ? 1 : 0) as 0 | 1)
+                            : null,
+                          questions: rawQs.questionsAr.map((qa, qi) => ({
+                            textAr: stripLeadingQuestionIndex(qa),
+                            textFr: stripLeadingQuestionIndex(rawQs.questionsFr[qi] || qa),
+                            points: parseFloat(metas[qi]?.points || "1") || 1,
+                          })),
+                        };
+                      });
+                      return { modelCode: mc, exercises: exs };
+                    });
+
+                    const docTitleBase =
+                      customDocTitle?.trim() ||
+                      (isFr
+                        ? `Devoir Surveillé n° ${dsKey.replace("DS", "")} — Semestre ${
+                            sem === "S1" ? "I" : "II"
+                          }`
+                        : `الفرض المحروس رقم ${dsKey.replace("DS", "")} — ${
+                            sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"
+                          }`);
+
+                    triggerKouziberVectorPrint({
+                      themeId: activeTheme,
+                      isFr,
+                      school,
+                      direction,
+                      prof,
+                      year,
+                      trackLabel: isFr ? track.labelFr : track.cycleAr || track.labelAr,
+                      durationLabel: isFr ? track.durationFr : track.durationAr || track.durationFr,
+                      docTitleBase,
+                      headerNote: customHeaderNote,
+                      includeStudentCoordinateGrid: showStudentCoordinateGrid,
+                      models: builtModels,
+                    });
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-900 font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  title="طباعة أو حفظ PDF متجهي فائق الحدة 1200 DPI (صفحة A4 مستقلة لكل نموذج A/B بدون أي تصوير نقطي)"
+                >
+                  <span>🖨</span>
+                  <span>{toolbarFr ? "PDF Vectoriel 1200 DPI (1p)" : "طباعة متجهية 1200 DPI (1p)"}</span>
+                </button>
+              </>
             )}
 
             {onOpenExerciseSolutionQrModal && (
@@ -5368,7 +5611,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                   {renderDocumentHeader(modelCode)}
 
                   {/* الشريط الفردي المصغر لتنقيط الأسئلة على ورقة التلميذ (Mini-Barème Individuel par Question) */}
-                  {includeIndividualGradingStrip && liveExamGridSummary.allQuestions.length > 0 && (
+                  {!isKouziberThemeActive && includeIndividualGradingStrip && liveExamGridSummary.allQuestions.length > 0 && (
                     <div className="avoid-break border-2 border-indigo-950/80 rounded-xl p-2.5 bg-white shadow-2xs space-y-1.5 text-[10.5px]">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-1">
                         <span className="font-black text-indigo-950 flex items-center gap-1.5">
@@ -5459,7 +5702,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                   )}
 
                   {/* إطار التوجيهات والإرشادات الرسمية للمترشح وفق المذكرة الوزارية 142-08 والأطر المرجعية المغربية */}
-                  {!isMission && includeMoroccanExamDirectives && (
+                  {!isKouziberThemeActive && !isMission && includeMoroccanExamDirectives && (
                     <div className="avoid-break bg-slate-50/90 border border-slate-300 rounded-xl px-4 py-2.5 text-[11px] text-slate-800 space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 font-extrabold text-indigo-950 border-b border-slate-200 pb-1">
                         <span>
@@ -6099,7 +6342,14 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                     });
                                     return (
                                       <li key={qIdx} className="space-y-1.5">
-                                        {decomp.isDecomposed && decomp.subQuestions.length > 0 ? (
+                                        {decomp.isDecomposed &&
+                                  decomp.subQuestions.length > 0 &&
+                                  (!isKouziberThemeActive ||
+                                    !decomp.subQuestions.some((sq) =>
+                                      /résultat algébrique ou géométrique correspondant|النتيجة الجبرية أو الهندسية الموافقة/i.test(
+                                        `${sq.textFr} ${sq.textAr}`
+                                      )
+                                    )) ? (
                                           <>
                                             <div className="inline">
                                               <span className="font-semibold">
@@ -6208,7 +6458,14 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                     });
                                     return (
                                       <li key={qIdx} className="space-y-1.5">
-                                        {decomp.isDecomposed && decomp.subQuestions.length > 0 ? (
+                                        {decomp.isDecomposed &&
+                                  decomp.subQuestions.length > 0 &&
+                                  (!isKouziberThemeActive ||
+                                    !decomp.subQuestions.some((sq) =>
+                                      /résultat algébrique ou géométrique correspondant|النتيجة الجبرية أو الهندسية الموافقة/i.test(
+                                        `${sq.textFr} ${sq.textAr}`
+                                      )
+                                    )) ? (
                                           <>
                                             <div className="inline">
                                               <span className="font-semibold">
@@ -6365,9 +6622,27 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                 : ""
                             }`}
                           >
+                          {printLayoutTemplateId === "KOUZIBER_SARITH20_CIRCUIT" ? (
+                            <div
+                              className="mb-1"
+                              dangerouslySetInnerHTML={{
+                                __html: buildSarith20CircuitHeaderSvg({
+                                  title: customExerciseTitles[idx]?.trim()
+                                    ? customExerciseTitles[idx].trim()
+                                    : isFr
+                                    ? `Exercice ${displayExNum} : ${lesson.lessonFr}`
+                                    : `التمرين ${displayExNum} : ${lesson.lessonAr}`,
+                                  pointsBadge: formatKouziberCommaPoints(exPoints, isFr, true),
+                                  isRtl: !isFr,
+                                }),
+                              }}
+                            />
+                          ) : (
                           <div
                             style={
-                              lessonBranchTheme
+                              isKouziberThemeActive
+                                ? undefined
+                                : lessonBranchTheme
                                 ? latexPackageTheme === "TCOLORBOX"
                                   ? {
                                       backgroundImage:
@@ -6382,7 +6657,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                 : undefined
                             }
                             className={`font-extrabold text-sm flex flex-wrap justify-between items-center gap-2 print-exact-color ${effectiveExerciseHeaderClass} ${
-                              lessonBranchTheme
+                              !isKouziberThemeActive && lessonBranchTheme
                                 ? latexPackageTheme === "TCOLORBOX"
                                   ? "rounded-lg px-3 py-2 border text-white shadow-2xs"
                                   : "rounded-lg px-2.5 py-1.5 border"
@@ -6390,6 +6665,9 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                             }`}
                           >
                             <div className="flex flex-wrap items-center gap-2">
+                              {printLayoutTemplateId === "KOUZIBER_ARABESQUE_RIBBON" && (
+                                <span className="text-rose-600 font-black">✎</span>
+                              )}
                               {latexPackageTheme === "BCLOGO" && (
                                 <span className="text-amber-700 font-black">★</span>
                               )}
@@ -6423,7 +6701,9 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                               )}
                               <span
                                 style={
-                                  lessonBranchTheme
+                                  isKouziberThemeActive
+                                    ? { color: "#1d4ed8" }
+                                    : lessonBranchTheme
                                     ? latexPackageTheme === "TCOLORBOX"
                                       ? { color: "#ffffff" }
                                       : { color: lessonBranchTheme.accentColorHex }
@@ -6441,7 +6721,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                   ? `التمرين ${displayExNum} : ${lesson.lessonAr}`
                                   : `التمرين ${displayExNum} / Exercice ${displayExNum} : ${lesson.lessonAr} — ${lesson.lessonFr}`}
                               </span>
-                              {lesson.subCategory && (
+                              {!isKouziberThemeActive && lesson.subCategory && (
                                 <span
                                   className={`text-[11px] font-normal ${
                                     latexPackageTheme === "TCOLORBOX"
@@ -6452,7 +6732,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                   · {isFr ? lesson.subCategoryFr || lesson.category : lesson.subCategory}
                                 </span>
                               )}
-                              {lessonBranchTheme && (
+                              {!isKouziberThemeActive && lessonBranchTheme && (
                                 <span
                                   style={
                                     latexPackageTheme === "TCOLORBOX"
@@ -6478,18 +6758,23 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                             <div className="flex items-center gap-2">
                               <span
                                 className={`font-mono font-bold tabular-nums text-xs ${
-                                  latexPackageTheme === "TCOLORBOX"
+                                  isKouziberThemeActive
+                                    ? "text-red-600 font-black"
+                                    : latexPackageTheme === "TCOLORBOX"
                                     ? customTcbStyles.badgeClass
                                     : latexPackageTheme === "EXAM_OFFICIAL"
                                     ? "border-2 border-slate-900 px-2 py-0.5 bg-slate-50 text-slate-950"
                                     : "text-indigo-950"
                                 }`}
                               >
-                                {exPoints} {isFr ? "points" : "نقط"} · {effectiveWeight}%
+                                {isKouziberThemeActive
+                                  ? `(${formatKouziberCommaPoints(exPoints, isFr, true)})`
+                                  : `${exPoints} ${isFr ? "points" : "نقط"} · ${effectiveWeight}%`}
                               </span>
                               {renderExerciseSolutionQrElement(`ex_${idx}`, idx, "HEADER")}
                             </div>
                           </div>
+                          )}
 
                           <ol className="list-decimal list-inside space-y-2.5 text-xs text-slate-800 leading-relaxed">
                             {activeQuestions.map((q, qIdx) => {
@@ -6513,7 +6798,14 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                   : "";
                               return (
                                 <li key={qIdx} className="space-y-1.5">
-                                  {decomp.isDecomposed && decomp.subQuestions.length > 0 ? (
+                                  {decomp.isDecomposed &&
+                                  decomp.subQuestions.length > 0 &&
+                                  (!isKouziberThemeActive ||
+                                    !decomp.subQuestions.some((sq) =>
+                                      /résultat algébrique ou géométrique correspondant|النتيجة الجبرية أو الهندسية الموافقة/i.test(
+                                        `${sq.textFr} ${sq.textAr}`
+                                      )
+                                    )) ? (
                                     <>
                                       <div className="inline">
                                         <span>
@@ -6530,7 +6822,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                             }
                                           />
                                         </span>
-                                        {showQuestionBareme && meta && (
+                                        {showQuestionBareme && meta && !isKouziberThemeActive && (
                                           <span className="inline-block mx-2 font-mono text-[11px] font-bold text-indigo-900 tabular-nums">
                                             [{meta.points} {isFr ? "pt" : "ن"} · {meta.level} ·{" "}
                                             {decomp.subQuestions.length}{" "}
@@ -6540,16 +6832,20 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                       </div>
 
                                       <ul
-                                        className={`mt-1.5 space-y-1.5 ${
+                                        className={`mt-1 space-y-1 ${
                                           isFr
-                                            ? "pl-4 border-l-2 border-indigo-200/90"
-                                            : "pr-4 border-r-2 border-indigo-200/90"
+                                            ? "pl-4 border-l-2 border-teal-300/80"
+                                            : "pr-4 border-r-2 border-teal-300/80"
                                         }`}
                                       >
                                         {decomp.subQuestions.map((sub) => (
                                           <li
                                             key={sub.id}
-                                            className="flex items-baseline justify-between gap-2 text-xs bg-slate-50/65 rounded-lg px-2.5 py-1 border border-slate-200/75"
+                                            className={
+                                              isKouziberThemeActive
+                                                ? "flex items-baseline gap-1.5 text-xs py-0.5"
+                                                : "flex items-baseline justify-between gap-2 text-xs bg-slate-50/65 rounded-lg px-2.5 py-1 border border-slate-200/75"
+                                            }
                                           >
                                             <div>
                                               <span className="font-mono font-black text-indigo-950 mx-1">
@@ -6571,30 +6867,97 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                               )}
                                             </div>
                                             {showQuestionBareme && (
-                                              <span className="font-mono text-[10.5px] font-bold text-indigo-900 bg-white px-2 py-0.5 rounded border border-indigo-200 shrink-0 tabular-nums">
-                                                [{sub.pointsFormatted} {isFr ? "pt" : "ن"} ·{" "}
-                                                {sub.level}]
-                                              </span>
+                                              isKouziberThemeActive ? (
+                                                <>
+                                                  <span className="flex-1 border-b border-dotted border-slate-400 mx-1 min-w-[16px]" />
+                                                  <span className="font-mono text-[11px] font-black text-blue-700 shrink-0 tabular-nums">
+                                                    ({formatKouziberCommaPoints(sub.pointsFormatted, isFr)})
+                                                  </span>
+                                                </>
+                                              ) : (
+                                                <span className="font-mono text-[10.5px] font-bold text-indigo-900 bg-white px-2 py-0.5 rounded border border-indigo-200 shrink-0 tabular-nums">
+                                                  [{sub.pointsFormatted} {isFr ? "pt" : "ن"} ·{" "}
+                                                  {sub.level}]
+                                                </span>
+                                              )
                                             )}
                                           </li>
                                         ))}
                                       </ul>
                                     </>
-                                  ) : (
+                                  ) : (() => {
+                                    const rawCleanQ = stripLeadingQuestionIndex(q);
+                                    const styledQ = isKouziberThemeActive
+                                      ? highlightBoxedFunctionInText(rawCleanQ)
+                                      : rawCleanQ;
+                                    const parallelItems = isKouziberThemeActive
+                                      ? extractParallelMathSubItems(styledQ)
+                                      : null;
+                                    return (
                                     <>
-                                      <div className="inline">
-                                        <span>
-                                          {prefix && (
-                                            <span className="font-semibold">{prefix}</span>
+                                      {isKouziberThemeActive ? (
+                                        <div className="space-y-1">
+                                          <div className="flex items-baseline gap-1.5">
+                                            <span>
+                                              {prefix && (
+                                                <span className="font-semibold">{prefix}</span>
+                                              )}
+                                              <MathText
+                                                text={parallelItems ? parallelItems.stem : styledQ}
+                                              />
+                                            </span>
+                                            {showQuestionBareme && meta && (
+                                              <>
+                                                <span className="flex-1 border-b border-dotted border-slate-400 mx-1 min-w-[16px]" />
+                                                <span className="font-mono text-[11px] font-black text-blue-700 shrink-0 tabular-nums">
+                                                  ({formatKouziberCommaPoints(meta.points, isFr)})
+                                                </span>
+                                              </>
+                                            )}
+                                          </div>
+                                          {parallelItems && (
+                                            <div
+                                              className={`grid gap-1.5 pt-0.5 px-3 ${
+                                                parallelItems.columns === 3
+                                                  ? "grid-cols-1 sm:grid-cols-3"
+                                                  : "grid-cols-1 sm:grid-cols-2"
+                                              }`}
+                                            >
+                                              {parallelItems.items.map((pIt, pIdx) => (
+                                                <div key={pIdx} className="text-xs">
+                                                  • <MathText text={pIt} />
+                                                </div>
+                                              ))}
+                                            </div>
                                           )}
-                                          <MathText text={stripLeadingQuestionIndex(q)} />
-                                        </span>
-                                        {showQuestionBareme && meta && (
-                                          <span className="inline-block mx-2 font-mono text-[11px] font-bold text-indigo-900 tabular-nums">
-                                            [{meta.points} {isFr ? "pt" : "ن"} · {meta.level}]
+                                          {/قراءة مبيانية لشلجم|lecture graphique de la parabole/i.test(
+                                            styledQ
+                                          ) && (
+                                            <div
+                                              className="pt-1"
+                                              dangerouslySetInnerHTML={{
+                                                __html: buildParabolaGraphReadingSvg(
+                                                  modelCode === "B" ? 1 : 0
+                                                ),
+                                              }}
+                                            />
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <div className="inline">
+                                          <span>
+                                            {prefix && (
+                                              <span className="font-semibold">{prefix}</span>
+                                            )}
+                                            <MathText text={rawCleanQ} />
                                           </span>
-                                        )}
-                                      </div>
+                                          {showQuestionBareme && meta && (
+                                            <span className="inline-block mx-2 font-mono text-[11px] font-bold text-indigo-900 tabular-nums">
+                                              [{meta.points} {isFr ? "pt" : "ن"} · {meta.level}]
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
                                       {isBi && questionsFr[qIdx] && (
                                         <div
                                           dir="ltr"
@@ -6604,7 +6967,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                                         </div>
                                       )}
                                     </>
-                                  )}
+                                    );
+                                  })()}
                                   {includeRescueHintsAndContinuity && meta?.level === "N3" && (
                                     <div className="mt-1 px-2.5 py-1 rounded-lg bg-amber-50/80 border border-amber-300/90 text-[10.5px] text-amber-950 flex flex-wrap items-center justify-between gap-2">
                                       <span>
@@ -7041,6 +7405,64 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                         </div>
                       );
                     })()}
+
+                    {isKouziberThemeActive && (
+                      <div className="avoid-break pt-2 space-y-2 print-exact-color">
+                        <div className="text-center text-xs font-black text-purple-800">
+                          {isFr
+                            ? "« N'abandonnez pas, faites confiance à vos capacités — Bonne chance ! »"
+                            : "« لا تستسلم، ثق بقدراتك — حظاً موفقاً ! »"}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-purple-700 pt-1.5 text-[11px] font-extrabold text-purple-800">
+                          <span className="px-2.5 py-0.5 rounded-full border border-purple-700 bg-purple-50">
+                            {prof}
+                          </span>
+                          <span>
+                            {isFr ? "Mathématiques" : "مادة الرياضيات"} —{" "}
+                            {isFr ? track.labelFr : track.cycleAr || track.labelAr} ({year})
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded bg-purple-700 text-white">
+                            {isFr
+                              ? `Modèle ${modelCode} — Page 1 / 1`
+                              : `النموذج ${getArabicModelLetter(modelCode)} — صفحة 1 / 1`}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {showStudentCoordinateGrid && (
+                      <div className="page-break avoid-break mt-4 p-4 rounded-xl border-2 border-teal-700 bg-white space-y-2.5 print-exact-color">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-double border-slate-700 pb-2 text-xs font-extrabold text-slate-900">
+                          <span>
+                            {isFr
+                              ? "Nom & Prénom : .................................................."
+                              : "الاسم الكامل : .................................................."}
+                          </span>
+                          <span>
+                            {isFr ? "N° : ..................." : "الرقم الترتيبي : ..................."}
+                          </span>
+                          <span>
+                            {isFr ? "Classe : ..................." : "القسم : ..................."}
+                          </span>
+                        </div>
+                        <div className="text-center text-xs font-black text-teal-900">
+                          {isFr
+                            ? `Annexe Graphique — Repère orthonormé (O, i⃗, j⃗) pour la construction de (C_f) (Modèle ${modelCode})`
+                            : `ملحق الإنشاء المبياني — معلم متعامد ممنظم (O, i⃗, j⃗) لتمثيل المنحنى (C_f) (النموذج ${getArabicModelLetter(modelCode)})`}
+                        </div>
+                        <div
+                          dangerouslySetInnerHTML={{
+                            __html: buildStudentCoordinateGridSvg({
+                              xmin: -7,
+                              xmax: 9,
+                              ymin: -5,
+                              ymax: 7,
+                              isFr,
+                            }),
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               );

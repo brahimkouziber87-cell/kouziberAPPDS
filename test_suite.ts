@@ -940,8 +940,8 @@ try {
 
   // 2. Print Layout Templates Library
   assert(
-    PRINT_LAYOUT_TEMPLATES.length === 7,
-    `Print Layout Templates library provides ${PRINT_LAYOUT_TEMPLATES.length} predefined layout structures`
+    PRINT_LAYOUT_TEMPLATES.length === 10,
+    `Print Layout Templates library provides ${PRINT_LAYOUT_TEMPLATES.length} predefined layout structures (including 3 Kouziber Authentic themes)`
   );
   const dualColTpl = getPrintLayoutTemplate("DUAL_COLUMN_COMPACT");
   const examBorderTpl = getPrintLayoutTemplate("OFFICIAL_EXAM_BORDERED");
@@ -4562,6 +4562,167 @@ try {
   );
 } catch (e: any) {
   assert(false, `Section 54 Arabic LaTeX test crashed: ${e.message}`);
+}
+
+// ----------------------------------------------------------------------
+// 55. TEST KOUZIBER AUTHENTIC DS STUDIO (3 THEMES, VECTOR PDF, XELATEX A/B, & ISOMORPHIC BANK)
+// ----------------------------------------------------------------------
+console.log("\n--- 55. Testing Kouziber Authentic DS Studio (Themes, Vector PDF, XeLaTeX A/B, & Isomorphic Bank) ---");
+try {
+  const {
+    buildKouziberVectorPrintHtml,
+    buildParabolaGraphReadingSvg,
+    buildSarith20CircuitHeaderSvg,
+    buildStudentCoordinateGridLatex,
+    buildStudentCoordinateGridSvg,
+    formatKouziberCommaPoints,
+    highlightBoxedFunctionInText,
+    isKouziberAuthenticTemplate,
+  } = await import("./src/utils/kouziberAuthenticExamEngine.ts");
+  const { generateOfflineSourceCode } = await import("./src/utils/docGenerator.ts");
+  const { getVariantQuestions } = await import("./src/data/curriculum.ts");
+  const { generateExerciseCorrection } = await import("./src/utils/correctionGenerator.ts");
+
+  assert(
+    isKouziberAuthenticTemplate("KOUZIBER_PURPLE_MODERN_AB") &&
+      isKouziberAuthenticTemplate("KOUZIBER_SARITH20_CIRCUIT") &&
+      isKouziberAuthenticTemplate("KOUZIBER_ARABESQUE_RIBBON") &&
+      !isKouziberAuthenticTemplate("STANDARD_ACADEMIC"),
+    "Kouziber Authentic template type guard recognizes all 3 signature themes"
+  );
+
+  assert(
+    formatKouziberCommaPoints(0.75, true) === "0,75 pt" &&
+      formatKouziberCommaPoints(4.5, true, true) === "4,5 pts" &&
+      formatKouziberCommaPoints(0.75, false) === "0,75 ن" &&
+      highlightBoxedFunctionInText("Soit f définie par : $f(x) = x^2 - 2x$").includes("\\boxed{f(x) = x^2 - 2x}"),
+    "Kouziber comma bareme formatter (0,75 pt / 0,75 ن) and \\boxed{f(x)=...} highlighter work accurately"
+  );
+
+  const gridSvg = buildStudentCoordinateGridSvg({ xmin: -5, xmax: 7, ymin: -4, ymax: 6, isFr: true });
+  const gridTex = buildStudentCoordinateGridLatex({ isFr: false });
+  const parabolaSvg = buildParabolaGraphReadingSvg(0);
+  const circuitSvg = buildSarith20CircuitHeaderSvg({ title: "Exercice 1", pointsBadge: "5 pts", isRtl: false });
+  assert(
+    gridSvg.includes("<svg") &&
+      gridTex.includes("\\begin{tikzpicture}") &&
+      parabolaSvg.includes("(C_f)") &&
+      circuitSvg.includes("(5 pts)"),
+    "Pure vector SVG & TikZ generators produce valid Student Coordinate Grid, Parabola Graph Reading, and Sarith20 Circuit Banner"
+  );
+
+  // Verify self-contained XeLaTeX for 1BAC_SE Dual Model A & B (zero external PNGs or Khmer fonts)
+  const kzTex = generateOfflineSourceCode({
+    track: CURRICULUM_DB["1BAC_SE"],
+    sem: "S1",
+    dsKey: "DS1",
+    school: "Lycée Mohammed El Fakih Er-Ragragui",
+    prof: "Pr. Brahim KOUZIBER",
+    year: "2026-2027",
+    academy: "Tanger-Tétouan-Al Hoceïma",
+    direction: "Tanger - Assilah",
+    headerStyle: "OFFICIAL_AREF",
+    includeStudentBox: false,
+    includeGradeBox: false,
+    examModel: "BOTH",
+    shuffleQuestions: false,
+    shuffleExercises: false,
+    docLang: "FR",
+    bilingualLayout: "SIDE_BY_SIDE",
+    exportFormat: "LATEX",
+    activeModule: "DS_142_08",
+    n1: 40,
+    n2: 40,
+    n3: 20,
+    fillBlanks: false,
+    includeTICE: false,
+    selectedLessonIdx: 0,
+    diagDuration: "1h",
+    showQuestionBareme: true,
+    printLayoutTemplateId: "KOUZIBER_PURPLE_MODERN_AB",
+  } as any);
+
+  assert(
+    kzTex.includes("\\begin{exoBox}") &&
+      kzTex.includes("\\dotfill") &&
+      kzTex.includes("Modèle A") &&
+      kzTex.includes("Modèle B") &&
+      !kzTex.includes("Khmer") &&
+      !kzTex.includes(".png"),
+    "Kouziber Purple Modern A/B LaTeX exporter generates 100% self-contained portable code with exoBox, dotted baremes, and Models A & B"
+  );
+
+  // Verify 1200-DPI Vector Print HTML output
+  const vecHtml = buildKouziberVectorPrintHtml({
+    themeId: "KOUZIBER_PURPLE_MODERN_AB",
+    isFr: true,
+    school: "Lycée Mohammed El Fakih Er-Ragragui",
+    direction: "Tanger - Assilah",
+    prof: "Pr. Brahim KOUZIBER",
+    year: "2026-2027",
+    trackLabel: "1ère Bac Sc. Exp.",
+    durationLabel: "2h",
+    docTitleBase: "Devoir Surveillé n° 1 — Semestre I",
+    includeStudentCoordinateGrid: true,
+    models: [
+      {
+        modelCode: "A",
+        exercises: [
+          {
+            number: 1,
+            titleAr: "مبادئ في المنطق",
+            titleFr: "Notions de logique",
+            totalPoints: 5,
+            questions: [{ textAr: "سؤال $x^2+1$", textFr: "Montrer que $\\forall x \\in \\mathbb{R}, x^2+1 > 0$", points: 1.5 }],
+          },
+        ],
+      },
+    ],
+  });
+  assert(
+    vecHtml.includes("@page { size: A4 portrait; margin: 0; }") &&
+      vecHtml.includes("katex") &&
+      !vecHtml.includes("undefined") &&
+      !vecHtml.includes("NaN"),
+    "Kouziber 1200-DPI Vector Print HTML contains A4 @page rule, vector KaTeX math, and zero undefined/NaN tokens"
+  );
+
+  // Verify newly added authentic exercises differentiate Model A vs Model B & seed AND match exact parametric corrections
+  const sampleChecks: Array<[string, string]> = [
+    ["1BAC_SE", "Notions de logique"],
+    ["1BAC_SE", "Généralités sur les fonctions numériques"],
+    ["1BAC_SE", "Le barycentre dans le plan"],
+    ["1BAC_SE", "Étude analytique du produit scalaire"],
+    ["2BAC_PC", "Fonctions logarithmiques"],
+    ["TCS", "La projection dans le plan"],
+    ["TCS", "Les ensembles de nombres N, Z, D, Q et R"],
+    ["TCS", "L'ordre dans R"],
+    ["TCS", "La droite dans le plan"],
+    ["TCS", "Les polynômes"],
+    ["TCS", "Généralités sur les fonctions numériques (Partie 1)"],
+    ["2BAC_SVT_AGRO", "Continuité sur un intervalle, TVI et Fonction réciproque"],
+    ["2BAC_PC", "Nombres complexes (Partie 1)"],
+    ["1BAC_LETTRES", "Suites numériques (arithmétiques et géométriques)"],
+  ];
+  for (const [tCode, lFr] of sampleChecks) {
+    const tr = CURRICULUM_DB[tCode];
+    const allL = [...Object.values(tr.semesters.S1).flat(), ...Object.values(tr.semesters.S2).flat()];
+    const les = allL.find((x) => x.lessonFr === lFr)!;
+    const qA = getVariantQuestions(les, "A", false, 0);
+    const qB = getVariantQuestions(les, "B", false, 0);
+    const qSeed = getVariantQuestions(les, "A", false, 1);
+    const corrA = generateExerciseCorrection(les, 0, "A", qA.questionsAr, qA.questionsFr);
+    const corrB = generateExerciseCorrection(les, 0, "B", qB.questionsAr, qB.questionsFr);
+    assert(
+      qA.questionsFr.join("|") !== qB.questionsFr.join("|") &&
+        qA.questionsFr.join("|") !== qSeed.questionsFr.join("|") &&
+        corrA.solutions.length === qA.questionsFr.length &&
+        corrB.solutions.length === qB.questionsFr.length,
+      `Authentic exercise [${tCode} :: ${lFr}] differentiates Model A vs B, renews with seed, and aligns 1-to-1 with parametric correction`
+    );
+  }
+} catch (e: any) {
+  assert(false, `Section 55 Kouziber Authentic DS test crashed: ${e.message}`);
 }
 
 
