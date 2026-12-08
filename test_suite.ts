@@ -940,8 +940,8 @@ try {
 
   // 2. Print Layout Templates Library
   assert(
-    PRINT_LAYOUT_TEMPLATES.length === 10,
-    `Print Layout Templates library provides ${PRINT_LAYOUT_TEMPLATES.length} predefined layout structures (including 3 Kouziber Authentic themes)`
+    PRINT_LAYOUT_TEMPLATES.length === 12,
+    `Print Layout Templates library provides ${PRINT_LAYOUT_TEMPLATES.length} predefined layout structures (including 5 Kouziber Authentic DS, Cours & Fiche Chapitre themes)`
   );
   const dualColTpl = getPrintLayoutTemplate("DUAL_COLUMN_COMPACT");
   const examBorderTpl = getPrintLayoutTemplate("OFFICIAL_EXAM_BORDERED");
@@ -4777,6 +4777,163 @@ try {
   );
 } catch (e: any) {
   assert(false, `Section 56 Moroccan DS zero-defect gate crashed: ${e.message}`);
+}
+
+
+// --- 57. Kouziber Authentic Cours (cours.sty & Fiche Chapitre) + Thematic Series Engine ---
+console.log("\n--- 57. Testing Kouziber Authentic Cours (cours.sty & Fiche Chapitre) & Thematic Series ---");
+try {
+  const dg = await import("./src/utils/docGenerator.ts");
+  const fg = await import("./src/utils/ficheGenerator.ts");
+  const csBank = await import("./src/data/kouziberAuthenticCoursSeriesBank.ts");
+  const csEng = await import("./src/utils/kouziberCoursAndSeriesEngine.ts");
+
+  assert(
+    csEng.isKouziberCoursSeriesTemplate("KOUZIBER_COURS_STY") &&
+      csEng.isKouziberCoursSeriesTemplate("KOUZIBER_FICHE_CHAPITRE_RIBBON") &&
+      !csEng.isKouziberCoursSeriesTemplate("STANDARD_ACADEMIC"),
+    "isKouziberCoursSeriesTemplate accurately identifies KOUZIBER_COURS_STY and KOUZIBER_FICHE_CHAPITRE_RIBBON"
+  );
+
+  const seTrack = CURRICULUM_DB["1BAC_SE"];
+  const all1BacLessons = [
+    ...Object.values(seTrack.semesters.S1).flat(),
+    ...Object.values(seTrack.semesters.S2).flat(),
+  ];
+  const baryIdx = all1BacLessons.findIndex((l) => /barycentre/i.test(l.lessonFr));
+  const derivIdx = all1BacLessons.findIndex((l) => /d[ée]rivation/i.test(l.lessonFr));
+  const logIdx = all1BacLessons.findIndex((l) => /logique/i.test(l.lessonFr));
+  assert(
+    baryIdx >= 0 && derivIdx >= 0 && logIdx >= 0,
+    `1BAC_SE contains Logique (#${logIdx}), Barycentre (#${baryIdx}), and Dérivation (#${derivIdx})`
+  );
+
+  const checkBalancedLatex = (src: string, label: string) => {
+    let braceDepth = 0;
+    for (let i = 0; i < src.length; i++) {
+      if (src[i] === "\\" && (src[i + 1] === "{" || src[i + 1] === "}")) {
+        i++;
+        continue;
+      }
+      if (src[i] === "{") braceDepth++;
+      else if (src[i] === "}") braceDepth--;
+    }
+    const body = src.slice(src.indexOf("\\begin{document}"));
+    const unescapedDollars = (body.match(/(?<!\\)\$/g) || []).length;
+    const hasExternalDep = /\.\.\/cours\.sty|\\includegraphics/i.test(src);
+    assert(
+      braceDepth === 0 && unescapedDollars % 2 === 0 && !hasExternalDep && !/undefined|NaN/.test(src),
+      `${label}: balanced braces (${braceDepth}), even $ (${unescapedDollars}), 0 external .sty/images, 0 undefined/NaN`
+    );
+  };
+
+  for (const tpl of ["KOUZIBER_COURS_STY", "KOUZIBER_FICHE_CHAPITRE_RIBBON"] as const) {
+    for (const idx of [logIdx, baryIdx, derivIdx]) {
+      const texFr = dg.generateOfflineSourceCode({
+        track: seTrack,
+        sem: "S1",
+        dsKey: "DS2",
+        school: "Lycée Qualifiant",
+        prof: "Brahim KOUZIBER",
+        year: "2026/2027",
+        academy: "AREF",
+        direction: "Direction Provinciale",
+        headerStyle: "OFFICIAL_AREF",
+        includeStudentBox: false,
+        includeGradeBox: false,
+        examModel: "A",
+        shuffleQuestions: false,
+        shuffleExercises: false,
+        docLang: "FR",
+        exportFormat: "LATEX",
+        activeModule: "FICHE_OP2007",
+        n1: 40,
+        n2: 40,
+        n3: 20,
+        fillBlanks: false,
+        includeTICE: false,
+        selectedLessonIdx: idx,
+        printLayoutTemplateId: tpl,
+        includeDetailedSolutions: true,
+      } as any);
+      checkBalancedLatex(texFr, `${tpl} FR lesson #${idx}`);
+      assert(
+        texFr.includes("\\begin{kzBox}") &&
+          texFr.includes("\\begin{tabularx}") &&
+          texFr.includes("\\begin{multicols}") &&
+          texFr.includes("\\begin{tikzpicture}"),
+        `${tpl} FR lesson #${idx} embeds kzBox, tabularx summary, multicols drills, and inline TikZ vector figure`
+      );
+
+      const texAr = dg.generateOfflineSourceCode({
+        track: seTrack,
+        sem: "S1",
+        dsKey: "DS2",
+        school: "الثانوية التأهيلية",
+        prof: "إبراهيم كوزيبر",
+        year: "2026/2027",
+        academy: "الأكاديمية الجهوية",
+        direction: "المديرية الإقليمية",
+        headerStyle: "OFFICIAL_AREF",
+        includeStudentBox: false,
+        includeGradeBox: false,
+        examModel: "A",
+        shuffleQuestions: false,
+        shuffleExercises: false,
+        docLang: "AR",
+        exportFormat: "LATEX",
+        activeModule: "FICHE_OP2007",
+        n1: 40,
+        n2: 40,
+        n3: 20,
+        fillBlanks: false,
+        includeTICE: false,
+        selectedLessonIdx: idx,
+        printLayoutTemplateId: tpl,
+        includeDetailedSolutions: true,
+      } as any);
+      checkBalancedLatex(texAr, `${tpl} AR lesson #${idx}`);
+      const frLeakLines = texAr
+        .slice(texAr.indexOf("\\begin{document}"))
+        .split("\n")
+        .filter((l) => !/^\s*%/.test(l))
+        .filter((l) => /[A-Za-zéèà]{5,} (de|du|la|le|des|et|en) [A-Za-zéèà]{3,}/.test(l));
+      assert(
+        frLeakLines.length === 0,
+        `${tpl} AR lesson #${idx} contains zero French prose sentences (${frLeakLines[0] || "clean"})`
+      );
+    }
+  }
+
+  // Test SERIE_TD standalone export + Universal fallback adapter on 2BAC_PC + 1200-DPI Vector HTML
+  const pcTrack = CURRICULUM_DB["2BAC_PC"];
+  const pcLesson = pcTrack.semesters.S1.DS2[0];
+  const pcFiche = fg.generateFullMoroccanPedagogicalFiche(pcLesson, pcTrack);
+  const adaptedChap = csBank.resolveAuthenticCourseAndSeriesChapter(pcLesson, pcFiche, 6, "A");
+  const vectorHtml = csEng.buildKouziberCoursSeriesVectorPrintHtml({
+    themeId: "KOUZIBER_FICHE_CHAPITRE_RIBBON",
+    scope: "COURS_ET_SERIE",
+    chapter: csBank.KOUZIBER_AUTHENTIC_CHAPTERS[2], // La dérivation
+    school: "Lycée Qualifiant",
+    direction: "Direction Provinciale",
+    prof: "Brahim KOUZIBER",
+    trackLabel: "1BAC Sciences Expérimentales",
+    year: "2026/2027",
+    isAr: false,
+    isPureFr: true,
+    includeDetailedSolutions: true,
+  });
+  assert(
+    adaptedChap.sections.length > 0 &&
+      adaptedChap.thematicSeries.length >= 4 &&
+      vectorHtml.includes("<svg") &&
+      vectorHtml.includes("katex") &&
+      !vectorHtml.includes("katex-error") &&
+      !/undefined|NaN/.test(vectorHtml),
+    "Universal fallback adapter and 1200-DPI Vector Print HTML render SVG figures and KaTeX formulas with 0 errors"
+  );
+} catch (e: any) {
+  assert(false, `Section 57 Kouziber Cours & Series test crashed: ${e.message}`);
 }
 
 

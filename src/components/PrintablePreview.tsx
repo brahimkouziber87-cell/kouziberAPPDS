@@ -90,6 +90,17 @@ import {
   KouziberAuthenticThemeId,
   triggerKouziberVectorPrint,
 } from "../utils/kouziberAuthenticExamEngine";
+import {
+  buildCoursePedagogicalFigureSvg,
+  getSemanticBlockMeta,
+  isKouziberCoursSeriesTemplate,
+  KouziberCoursSeriesScope,
+  KouziberCoursSeriesThemeId,
+  renderCourseInlineMathHtml,
+  renderCourseRichMathHtml,
+  triggerKouziberCoursSeriesVectorPrint,
+} from "../utils/kouziberCoursAndSeriesEngine";
+import { resolveAuthenticCourseAndSeriesChapter } from "../data/kouziberAuthenticCoursSeriesBank";
 import { InteractiveExamQrFooter } from "./InteractiveExamQrFooter";
 import { HomeworkSolutionQrCard } from "./HomeworkSolutionQrCard";
 import {
@@ -931,7 +942,11 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
   const [includeStudentCoordinateGrid, setIncludeStudentCoordinateGrid] =
     React.useState<boolean>(false);
+  const [includeSeriesWithCours, setIncludeSeriesWithCours] =
+    React.useState<boolean>(true);
   const isKouziberThemeActive = isKouziberAuthenticTemplate(printLayoutTemplateId);
+  const isKouziberCoursSeriesActive =
+    isKouziberCoursSeriesTemplate(printLayoutTemplateId);
   const showStudentCoordinateGrid =
     includeStudentCoordinateGrid || printLayoutTemplateId === "KOUZIBER_SARITH20_CIRCUIT";
 
@@ -4716,6 +4731,132 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
               </>
             )}
 
+            {(activeModule === "FICHE_OP2007" ||
+              (activeModule === "DM_SERIE" && !isDM)) && (
+              <>
+                {onChangePrintLayoutTemplate && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cycle: PrintLayoutTemplateId[] = [
+                        "KOUZIBER_COURS_STY",
+                        "KOUZIBER_FICHE_CHAPITRE_RIBBON",
+                        "STANDARD_ACADEMIC",
+                      ];
+                      const curIdx = cycle.indexOf(printLayoutTemplateId);
+                      const nextTpl = cycle[(curIdx + 1) % cycle.length];
+                      onChangePrintLayoutTemplate(nextTpl);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-xl font-extrabold transition flex items-center gap-1.5 cursor-pointer border shadow-2xs ${
+                      isKouziberCoursSeriesActive
+                        ? printLayoutTemplateId === "KOUZIBER_FICHE_CHAPITRE_RIBBON"
+                          ? "bg-orange-600 text-white border-orange-800 hover:bg-orange-700"
+                          : "bg-teal-700 text-white border-teal-900 hover:bg-teal-800"
+                        : "bg-teal-50 text-teal-950 border-teal-300 hover:bg-teal-100"
+                    }`}
+                    title="التبديل بين قالب كوزيبر للدرس والسلسلة (cours.sty) وقالب جذاذة الفصل بالشريط المرجاني (Fiche Chapitre)"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {printLayoutTemplateId === "KOUZIBER_COURS_STY"
+                        ? toolbarFr
+                          ? "Style cours.sty Actif ↻"
+                          : "قالب cours.sty مفعّل ↻"
+                        : printLayoutTemplateId === "KOUZIBER_FICHE_CHAPITRE_RIBBON"
+                        ? toolbarFr
+                          ? "Fiche Chapitre Active ↻"
+                          : "قالب Fiche Chapitre مفعّل ↻"
+                        : toolbarFr
+                        ? "Style Kouziber (cours.sty / Fiche)"
+                        : "قالب كوزيبر (cours.sty / Fiche)"}
+                    </span>
+                  </button>
+                )}
+
+                {activeModule === "FICHE_OP2007" && isKouziberCoursSeriesActive && (
+                  <button
+                    type="button"
+                    onClick={() => setIncludeSeriesWithCours((v) => !v)}
+                    className={`px-2.5 py-1.5 rounded-xl font-extrabold transition flex items-center gap-1.5 cursor-pointer border ${
+                      includeSeriesWithCours
+                        ? "bg-indigo-700 text-white border-indigo-900"
+                        : "bg-indigo-50 text-indigo-950 border-indigo-300 hover:bg-indigo-100"
+                    }`}
+                    title="إرفاق سلسلة التمارين الموضوعاتية المتدرجة مباشرة بعد خلاصة الدرس كما في مطبوعات الأستاذ كوزيبر"
+                  >
+                    <span>📚</span>
+                    <span>
+                      {includeSeriesWithCours
+                        ? toolbarFr
+                          ? "Cours + Série ✓"
+                          : "الدرس + السلسلة ✓"
+                        : toolbarFr
+                        ? "Cours seul"
+                        : "الدرس فقط"}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetLes =
+                      activeModule === "FICHE_OP2007"
+                        ? ficheLesson
+                        : baseDsLessons[0] || ficheLesson;
+                    const ficheObj = generateFullMoroccanPedagogicalFiche(
+                      targetLes,
+                      track
+                    );
+                    const chapObj = resolveAuthenticCourseAndSeriesChapter(
+                      targetLes,
+                      ficheObj,
+                      serieExerciseCount,
+                      examModel === "B" ? "B" : "A"
+                    );
+                    const activeTheme: KouziberCoursSeriesThemeId =
+                      isKouziberCoursSeriesTemplate(printLayoutTemplateId)
+                        ? printLayoutTemplateId
+                        : "KOUZIBER_COURS_STY";
+                    const scope: KouziberCoursSeriesScope =
+                      activeModule === "FICHE_OP2007"
+                        ? includeSeriesWithCours
+                          ? "COURS_ET_SERIE"
+                          : "COURS_SEUL"
+                        : "SERIE_SEULE";
+                    triggerKouziberCoursSeriesVectorPrint({
+                      themeId: activeTheme,
+                      scope,
+                      chapter: chapObj,
+                      school,
+                      direction,
+                      academy,
+                      prof,
+                      trackLabel: isFr ? track.labelFr : track.labelAr,
+                      year,
+                      isAr: !isFr,
+                      isPureFr: isFr,
+                      includeDetailedSolutions:
+                        includeDetailedSolutions || showAnswerKey,
+                      targetSeriesCount:
+                        activeModule === "DM_SERIE"
+                          ? serieExerciseCount
+                          : undefined,
+                    });
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-900 font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  title="طباعة متجهية عالية الدقة 1200 DPI للدرس الكامل و/أو سلسلة التمارين مع الخطاطات الهندسية"
+                >
+                  <span>🖨</span>
+                  <span>
+                    {toolbarFr
+                      ? "PDF Vectoriel 1200 DPI"
+                      : "طباعة متجهية 1200 DPI"}
+                  </span>
+                </button>
+              </>
+            )}
+
             {onOpenExerciseSolutionQrModal && (
               <button
                 type="button"
@@ -8067,7 +8208,212 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
       )}
 
       {/* 2. وحدة الفروض المنزلية وسلاسل التمارين (DM & Séries d'exercices TD) */}
-      {!onlyPrintEvalGrid && activeModule === "DM_SERIE" && (
+      {!onlyPrintEvalGrid &&
+        activeModule === "DM_SERIE" &&
+        !isDM &&
+        isKouziberCoursSeriesActive && (() => {
+          const targetLes = baseDsLessons[0] || ficheLesson;
+          const ficheObj = generateFullMoroccanPedagogicalFiche(targetLes, track);
+          const chap = resolveAuthenticCourseAndSeriesChapter(
+            targetLes,
+            ficheObj,
+            serieExerciseCount,
+            examModel === "B" ? "B" : "A"
+          );
+          const isRibbon =
+            printLayoutTemplateId === "KOUZIBER_FICHE_CHAPITRE_RIBBON";
+          const isArDoc = !isFr;
+          const seriesToDisplay = chap.thematicSeries.slice(
+            0,
+            Math.max(1, serieExerciseCount)
+          );
+          let prevTheme = "";
+
+          return (
+            <div
+              className={`space-y-4 text-xs md:text-sm ${
+                isRibbon
+                  ? isFr
+                    ? "border-l-[10px] border-orange-600 pl-4"
+                    : "border-r-[10px] border-orange-600 pr-4"
+                  : ""
+              }`}
+            >
+              {/* ترويسة السلسلة الأصيلة */}
+              <div
+                data-sync-section="HEADER"
+                className={`rounded-xl p-4 border-2 ${
+                  isRibbon
+                    ? "border-orange-600 bg-gradient-to-r from-orange-50 to-rose-50"
+                    : "border-teal-800 bg-white"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700">
+                  <span>
+                    {direction} — {school}
+                  </span>
+                  <span>
+                    {isFr ? track.labelFr : track.labelAr} · {prof} ({year})
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <h3
+                    className={`text-lg md:text-xl font-black ${
+                      isRibbon ? "text-orange-900" : "text-teal-900"
+                    }`}
+                  >
+                    {isFr
+                      ? `Série d'exercices thématique — ${chap.chapterTitleFr}`
+                      : `سلسلة التمارين الموضوعاتية المتدرجة — ${chap.chapterTitleAr}`}
+                  </h3>
+                  <span
+                    className={`px-3 py-0.5 rounded-full text-xs font-black text-white ${
+                      isRibbon ? "bg-orange-600" : "bg-teal-700"
+                    }`}
+                  >
+                    {seriesToDisplay.length}{" "}
+                    {isFr ? "exercices gradués" : "تمارين متدرجة"}
+                  </span>
+                </div>
+              </div>
+
+              <div data-sync-section="EXERCISES" className="space-y-3">
+                {seriesToDisplay.map((ex, idx) => {
+                  const theme = isArDoc ? ex.themeAr : ex.themeFr;
+                  const showThemeHeading = theme !== prevTheme;
+                  prevTheme = theme;
+                  const qs = isArDoc ? ex.questionsAr : ex.questionsFr;
+                  const cols =
+                    ex.columns && ex.columns >= 2 && qs.length >= 2
+                      ? ex.columns
+                      : 1;
+                  return (
+                    <React.Fragment key={idx}>
+                      {showThemeHeading && (
+                        <div
+                          className={`font-black text-xs md:text-sm border-b-2 pb-1 pt-2 flex items-center gap-1.5 ${
+                            isRibbon
+                              ? "text-orange-800 border-orange-500"
+                              : "text-teal-900 border-teal-700"
+                          }`}
+                        >
+                          <span>◆</span>
+                          <span
+                            dangerouslySetInnerHTML={{
+                              __html: renderCourseInlineMathHtml(theme),
+                            }}
+                          />
+                        </div>
+                      )}
+                      <div
+                        className={`avoid-break rounded-xl border bg-white p-3.5 space-y-2 shadow-2xs ${
+                          isRibbon
+                            ? "border-orange-300 border-s-4 border-s-orange-600"
+                            : "border-slate-300 border-s-4 border-s-teal-700"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                          <span className="font-black text-slate-950">
+                            {isFr
+                              ? `Exercice ${String(idx + 1).padStart(2, "0")}`
+                              : `التمرين ${String(idx + 1).padStart(2, "0")}`}
+                          </span>
+                          <span
+                            className={`text-xs font-black px-2 py-0.5 rounded ${
+                              isRibbon
+                                ? "bg-orange-100 text-orange-900"
+                                : "bg-teal-50 text-teal-900"
+                            }`}
+                          >
+                            {ex.stars} · {ex.level}
+                          </span>
+                        </div>
+                        {(isArDoc ? ex.introAr : ex.introFr) && (
+                          <div
+                            className="text-slate-800"
+                            dangerouslySetInnerHTML={{
+                              __html: renderCourseRichMathHtml(
+                                (isArDoc ? ex.introAr : ex.introFr) || ""
+                              ),
+                            }}
+                          />
+                        )}
+                        <div
+                          className={`grid gap-2 ${
+                            cols === 3
+                              ? "grid-cols-1 md:grid-cols-3"
+                              : cols === 2
+                              ? "grid-cols-1 md:grid-cols-2"
+                              : "grid-cols-1"
+                          }`}
+                        >
+                          {qs.map((q, qIdx) => (
+                            <div
+                              key={qIdx}
+                              className="flex items-start gap-1.5 leading-relaxed"
+                            >
+                              <span className="font-black text-slate-900 shrink-0">
+                                {qIdx + 1}.
+                              </span>
+                              <div
+                                className="flex-1"
+                                dangerouslySetInnerHTML={{
+                                  __html: renderCourseRichMathHtml(q),
+                                }}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+
+              {(includeDetailedSolutions || showAnswerKey) && (
+                <div
+                  data-sync-section="SOLUTIONS"
+                  className="pt-4 border-t-2 border-emerald-700 space-y-3"
+                >
+                  <h4 className="font-black text-sm md:text-base text-emerald-950 bg-emerald-100 border border-emerald-300 px-3.5 py-2 rounded-lg">
+                    {isFr
+                      ? `Corrigé détaillé de la série — ${chap.chapterTitleFr}`
+                      : `عناصر الإجابة والحلول المفصلة — ${chap.chapterTitleAr}`}
+                  </h4>
+                  {seriesToDisplay.map((ex, idx) => (
+                    <div
+                      key={idx}
+                      className="avoid-break rounded-lg border border-emerald-300 bg-emerald-50/40 p-3 space-y-1.5"
+                    >
+                      <div className="font-black text-emerald-900">
+                        {isFr
+                          ? `Corrigé Exercice ${String(idx + 1).padStart(2, "0")}`
+                          : `حل التمرين ${String(idx + 1).padStart(2, "0")}`}
+                      </div>
+                      <ol className="list-decimal list-inside space-y-1 text-slate-800">
+                        {(isArDoc ? ex.solutionsAr : ex.solutionsFr).map(
+                          (sol, sIdx) => (
+                            <li
+                              key={sIdx}
+                              className="leading-relaxed"
+                              dangerouslySetInnerHTML={{
+                                __html: renderCourseRichMathHtml(sol),
+                              }}
+                            />
+                          )
+                        )}
+                      </ol>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+      {!onlyPrintEvalGrid &&
+        activeModule === "DM_SERIE" &&
+        (isDM || !isKouziberCoursSeriesActive) && (
         <div className="space-y-8">
           {!onlyPrintSolutions && (
             <>
@@ -9216,8 +9562,596 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
         </div>
       )}
 
-      {/* 3. محتوى الجذاذة التربوية الشاملة: السيناريو البيداغوجي الكامل ومحتوى الدرس وفق التوجيهات الرسمية */}
-      {!onlyPrintEvalGrid && activeModule === "FICHE_OP2007" && (() => {
+      {/* 3. محتوى الجذاذة التربوية الشاملة أو الدرس الكامل الأصيل (cours.sty / Fiche Chapitre) */}
+      {!onlyPrintEvalGrid &&
+        activeModule === "FICHE_OP2007" &&
+        isKouziberCoursSeriesActive && (() => {
+          const fiche = generateFullMoroccanPedagogicalFiche(ficheLesson, track);
+          const chap = resolveAuthenticCourseAndSeriesChapter(
+            ficheLesson,
+            fiche,
+            8,
+            examModel === "B" ? "B" : "A"
+          );
+          const isRibbon =
+            printLayoutTemplateId === "KOUZIBER_FICHE_CHAPITRE_RIBBON";
+          const isArDoc = !isFr;
+          const chapTitle = isArDoc
+            ? chap.chapterTitleAr
+            : chap.chapterTitleFr;
+          const volHoraire = isArDoc
+            ? chap.volumeHoraireAr
+            : chap.volumeHoraireFr;
+          let prevSerieTheme = "";
+
+          return (
+            <div
+              className={`relative space-y-5 text-xs md:text-sm ${
+                isRibbon
+                  ? isFr
+                    ? "border-l-[12px] border-orange-600 pl-4"
+                    : "border-r-[12px] border-orange-600 pr-4"
+                  : ""
+              }`}
+            >
+              {/* ترويسة cours.sty أو ترويسة Fiche Chapitre */}
+              <div
+                data-sync-section="HEADER"
+                className={`avoid-break rounded-xl p-4 border-2 shadow-2xs ${
+                  isRibbon
+                    ? "border-orange-600 bg-gradient-to-r from-orange-50 via-amber-50/70 to-rose-50"
+                    : "border-teal-800 bg-white"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 border-b border-slate-200/80 pb-2">
+                  <span>
+                    {direction} · {school}
+                  </span>
+                  <span>
+                    {isFr ? track.labelFr : track.labelAr} ·{" "}
+                    {isFr ? `Prof. : ${prof}` : `الأستاذ : ${prof}`}
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span
+                      className={`text-[10.5px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded ${
+                        isRibbon
+                          ? "bg-orange-600 text-white"
+                          : "bg-teal-900 text-teal-100"
+                      }`}
+                    >
+                      {isRibbon
+                        ? isFr
+                          ? "FICHE CHAPITRE COMPLÈTE"
+                          : "جذاذة الفصل الكاملة"
+                        : isFr
+                        ? "COURS COMPLET & SYNTHÈSE (STYLE COURS.STY)"
+                        : "الدرس الكامل والخلاصة (نمط cours.sty)"}
+                    </span>
+                    <h2
+                      className={`text-xl md:text-2xl font-black mt-1 ${
+                        isRibbon ? "text-orange-950" : "text-teal-950"
+                      }`}
+                    >
+                      {chapTitle}
+                    </h2>
+                  </div>
+                  <div className="text-end text-xs font-bold text-slate-600">
+                    <div>
+                      {isFr ? `Année : ${year}` : `السنة الدراسية : ${year}`}
+                    </div>
+                    <div
+                      className={
+                        isRibbon ? "text-orange-800 font-black" : "text-teal-800 font-black"
+                      }
+                    >
+                      ⏱ {isFr ? `Volume horaire : ${volHoraire}` : `الغلاف الزمني : ${volHoraire}`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* مصفوفة التأطير البيداغوجي 2×2 الملونة (Orientations | Capacités / Pré-requis | Extensions) */}
+              <div
+                data-sync-section="SPEC_TABLE"
+                className="avoid-break grid grid-cols-1 md:grid-cols-2 gap-2.5"
+              >
+                <div className="rounded-xl border border-red-200 bg-red-50/70 p-3 space-y-1.5">
+                  <div className="font-black text-red-800 border-b border-red-200 pb-1">
+                    {isFr
+                      ? "Les orientations pédagogiques"
+                      : "التوجيهات التربوية"}
+                  </div>
+                  <ul className="space-y-1 text-slate-800">
+                    {(isArDoc ? chap.orientationsAr : chap.orientationsFr).map(
+                      (item, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-1.5"
+                        >
+                          <span className="text-red-700 font-black">•</span>
+                          <div
+                            dangerouslySetInnerHTML={{
+                              __html: renderCourseRichMathHtml(item),
+                            }}
+                          />
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-1.5">
+                  <div className="font-black text-emerald-800 border-b border-emerald-200 pb-1">
+                    {isFr ? "Capacités attendues" : "القدرات المنتظرة"}
+                  </div>
+                  <ul className="space-y-1 text-slate-800">
+                    {(isArDoc ? chap.capacitiesAr : chap.capacitiesFr).map(
+                      (item, idx) => (
+                        <li key={idx} className="flex items-start gap-1.5">
+                          <span className="text-emerald-700 font-black">•</span>
+                          <div
+                            dangerouslySetInnerHTML={{
+                              __html: renderCourseRichMathHtml(item),
+                            }}
+                          />
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-1.5">
+                  <div className="font-black text-amber-900 border-b border-amber-200 pb-1">
+                    {isFr ? "Les pré-requis" : "المكتسبات القبلية"}
+                  </div>
+                  <ul className="space-y-1 text-slate-800">
+                    {(isArDoc ? chap.prerequisitesAr : chap.prerequisitesFr).map(
+                      (item, idx) => (
+                        <li key={idx} className="flex items-start gap-1.5">
+                          <span className="text-amber-700 font-black">•</span>
+                          <div
+                            dangerouslySetInnerHTML={{
+                              __html: renderCourseRichMathHtml(item),
+                            }}
+                          />
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 space-y-1.5">
+                  <div className="font-black text-blue-900 border-b border-blue-200 pb-1">
+                    {isFr ? "Les extensions" : "الامتدادات"}
+                  </div>
+                  <ul className="space-y-1 text-slate-800">
+                    {(isArDoc ? chap.extensionsAr : chap.extensionsFr).map(
+                      (item, idx) => (
+                        <li key={idx} className="flex items-start gap-1.5">
+                          <span className="text-blue-700 font-black">•</span>
+                          <div
+                            dangerouslySetInnerHTML={{
+                              __html: renderCourseRichMathHtml(item),
+                            }}
+                          />
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              </div>
+
+              {/* فهرس محاور الدرس (في نمط cours.sty) + لمحة تاريخية وإبستيمولوجية */}
+              {!isRibbon && (
+                <div className="avoid-break rounded-xl border border-teal-700/60 bg-teal-50/40 p-3">
+                  <div className="font-black text-teal-950 mb-1.5">
+                    {isFr ? "Sommaire du chapitre :" : "فهرس محاور الدرس :"}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-slate-800 font-bold">
+                    {chap.sections.map((s, idx) => (
+                      <div key={idx}>
+                        {idx + 1}.{" "}
+                        <span
+                          dangerouslySetInnerHTML={{
+                            __html: renderCourseInlineMathHtml(
+                              isArDoc ? s.titleAr : s.titleFr
+                            ),
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="avoid-break rounded-xl border border-orange-300 border-s-4 border-s-orange-600 bg-orange-50/60 p-3.5">
+                <div className="font-black text-orange-900 mb-1">
+                  {isFr
+                    ? "Observation historique & épistémologique :"
+                    : "لمحة تاريخية وإبستيمولوجية :"}
+                </div>
+                <div
+                  className="text-slate-800 leading-relaxed"
+                  dangerouslySetInnerHTML={{
+                    __html: renderCourseRichMathHtml(
+                      isArDoc
+                        ? chap.historicalObservationAr
+                        : chap.historicalObservationFr
+                    ),
+                  }}
+                />
+              </div>
+
+              {/* فقرات الدرس الكاملة مع الخطاطات المتجهية SVG والصناديق الدلالية */}
+              <div data-sync-section="EXERCISES" className="space-y-6">
+                {chap.sections.map((sec, sIdx) => (
+                  <div key={sIdx} className="space-y-3">
+                    <div
+                      className={`rounded-lg px-3.5 py-2 text-white font-black text-sm md:text-base flex items-center gap-2 shadow-xs ${
+                        isRibbon
+                          ? "bg-gradient-to-r from-orange-600 to-rose-600"
+                          : "bg-teal-900"
+                      }`}
+                    >
+                      <span className="bg-white/20 px-2 py-0.5 rounded font-mono text-xs">
+                        {sIdx + 1}
+                      </span>
+                      <span
+                        dangerouslySetInnerHTML={{
+                          __html: renderCourseInlineMathHtml(
+                            isArDoc ? sec.titleAr : sec.titleFr
+                          ),
+                        }}
+                      />
+                    </div>
+
+                    {sec.activity && (
+                      <div className="avoid-break rounded-xl border-2 border-violet-600/80 bg-violet-50/60 p-3.5 space-y-2">
+                        <div
+                          className="inline-block bg-violet-700 text-white font-black text-xs px-2.5 py-0.5 rounded-md"
+                          dangerouslySetInnerHTML={{
+                            __html: renderCourseInlineMathHtml(
+                              isFr
+                                ? `Activité — ${sec.activity.titleFr}`
+                                : `نشاط بنائي — ${sec.activity.titleAr}`
+                            ),
+                          }}
+                        />
+                        <div
+                          className={`grid gap-4 items-center ${
+                            sec.activity.figureKind
+                              ? "grid-cols-1 md:grid-cols-12"
+                              : "grid-cols-1"
+                          }`}
+                        >
+                          <div
+                            className={
+                              sec.activity.figureKind
+                                ? "md:col-span-7 space-y-2"
+                                : "space-y-2"
+                            }
+                          >
+                            <div
+                              className="text-slate-800"
+                              dangerouslySetInnerHTML={{
+                                __html: renderCourseRichMathHtml(
+                                  isArDoc
+                                    ? sec.activity.bodyAr
+                                    : sec.activity.bodyFr
+                                ),
+                              }}
+                            />
+                            <ol className="list-decimal list-inside space-y-1 text-slate-900">
+                              {(isArDoc
+                                ? sec.activity.questionsAr
+                                : sec.activity.questionsFr
+                              ).map((q, qIdx) => (
+                                <li
+                                  key={qIdx}
+                                  className="leading-relaxed"
+                                  dangerouslySetInnerHTML={{
+                                    __html: renderCourseRichMathHtml(q),
+                                  }}
+                                />
+                              ))}
+                            </ol>
+                          </div>
+                          {sec.activity.figureKind && (
+                            <div
+                              className="md:col-span-5"
+                              dangerouslySetInnerHTML={{
+                                __html: sanitizeTrustedSvgMarkup(
+                                  buildCoursePedagogicalFigureSvg(
+                                    sec.activity.figureKind,
+                                    isArDoc
+                                  )
+                                ),
+                              }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {sec.blocks.map((blk, bIdx) => {
+                      const meta = getSemanticBlockMeta(blk.kind, isArDoc);
+                      const subTitle = isArDoc ? blk.titleAr : blk.titleFr;
+                      const drillList = isArDoc
+                        ? blk.drillItemsAr
+                        : blk.drillItemsFr;
+                      return (
+                        <div
+                          key={bIdx}
+                          style={{
+                            borderColor: meta.borderHex,
+                            backgroundColor: meta.bgHex,
+                          }}
+                          className="avoid-break rounded-xl border border-s-[5px] p-3.5 space-y-2 shadow-2xs"
+                        >
+                          <div
+                            style={{ backgroundColor: meta.headerBgHex }}
+                            className={`inline-block text-white font-black text-xs px-2.5 py-0.5 ${
+                              isRibbon ? "rounded-t-lg rounded-e-lg" : "rounded"
+                            }`}
+                            dangerouslySetInnerHTML={{
+                              __html: renderCourseInlineMathHtml(
+                                subTitle
+                                  ? `${meta.label} — ${subTitle}`
+                                  : meta.label
+                              ),
+                            }}
+                          />
+
+                          <div
+                            className={`grid gap-4 items-center ${
+                              blk.figureKind
+                                ? "grid-cols-1 md:grid-cols-12"
+                                : "grid-cols-1"
+                            }`}
+                          >
+                            <div
+                              className={
+                                blk.figureKind
+                                  ? "md:col-span-7 space-y-2"
+                                  : "space-y-2"
+                              }
+                            >
+                              <div
+                                className="text-slate-900 leading-relaxed"
+                                dangerouslySetInnerHTML={{
+                                  __html: renderCourseRichMathHtml(
+                                    isArDoc ? blk.contentAr : blk.contentFr
+                                  ),
+                                }}
+                              />
+                              {drillList && drillList.length > 0 && (
+                                <div
+                                  style={{ borderColor: meta.borderHex }}
+                                  className={`grid gap-2 bg-white border rounded-lg p-2.5 ${
+                                    blk.drillColumns === 3
+                                      ? "grid-cols-1 md:grid-cols-3"
+                                      : blk.drillColumns === 2
+                                      ? "grid-cols-1 md:grid-cols-2"
+                                      : "grid-cols-1"
+                                  }`}
+                                >
+                                  {drillList.map((item, dIdx) => (
+                                    <div
+                                      key={dIdx}
+                                      className="flex items-start gap-1.5 border-b md:border-b-0 border-slate-100 pb-1 md:pb-0"
+                                    >
+                                      <span className="font-black text-rose-700 shrink-0">
+                                        {dIdx + 1})
+                                      </span>
+                                      <div
+                                        dangerouslySetInnerHTML={{
+                                          __html:
+                                            renderCourseRichMathHtml(item),
+                                        }}
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            {blk.figureKind && (
+                              <div
+                                className="md:col-span-5"
+                                dangerouslySetInnerHTML={{
+                                  __html: sanitizeTrustedSvgMarkup(
+                                    buildCoursePedagogicalFigureSvg(
+                                      blk.figureKind,
+                                      isArDoc
+                                    )
+                                  ),
+                                }}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+
+                {/* جدول خلاصة الدرس (L'essentiel du chapitre / Résumé) */}
+                <div className="avoid-break rounded-xl border-2 border-slate-800 overflow-hidden bg-white">
+                  <div
+                    className={`px-4 py-2 text-white font-black text-sm ${
+                      isRibbon ? "bg-orange-700" : "bg-teal-900"
+                    }`}
+                  >
+                    {isFr
+                      ? "L'essentiel du chapitre — Tableau récapitulatif des formules"
+                      : "خلاصة الدرس — جدول الصيغ والخاصيات الأساسية"}
+                  </div>
+                  <table className="w-full text-xs md:text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-900 border-b border-slate-300">
+                        <th className="p-2.5 text-start w-1/3 border-e border-slate-300 font-black">
+                          {isFr ? "Notion / Théorème" : "المفهوم أو الخاصية"}
+                        </th>
+                        <th className="p-2.5 text-start font-black">
+                          {isFr
+                            ? "Formule / Caractérisation clé"
+                            : "الصيغة الرياضية الأساسية"}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {chap.resumeTable.map((row, rIdx) => (
+                        <tr
+                          key={rIdx}
+                          className={
+                            rIdx % 2 === 0 ? "bg-white" : "bg-slate-50/70"
+                          }
+                        >
+                          <td className="p-2.5 border-t border-e border-slate-200 font-bold text-slate-900">
+                            <div
+                              dangerouslySetInnerHTML={{
+                                __html: renderCourseRichMathHtml(
+                                  isArDoc ? row.notionAr : row.notionFr
+                                ),
+                              }}
+                            />
+                          </td>
+                          <td className="p-2.5 border-t border-slate-200 text-slate-900">
+                            <div
+                              dangerouslySetInnerHTML={{
+                                __html: renderCourseRichMathHtml(
+                                  isArDoc ? row.formulaAr : row.formulaFr
+                                ),
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* المقولة الرياضية الختامية */}
+                <div className="text-center italic text-slate-600 py-2">
+                  «{" "}
+                  {isArDoc
+                    ? chap.closingQuote.quoteAr
+                    : chap.closingQuote.quoteFr}{" "}
+                  » —{" "}
+                  <strong className="text-slate-900 not-italic">
+                    {isArDoc
+                      ? chap.closingQuote.authorAr
+                      : chap.closingQuote.authorFr}
+                  </strong>
+                </div>
+
+                {/* سلسلة التمارين الموضوعاتية المرفقة بالدرس عند تفعيل (الدرس + السلسلة) */}
+                {includeSeriesWithCours && (
+                  <div className="pt-5 border-t-2 border-dashed border-slate-400 space-y-3">
+                    <div className="rounded-xl bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+                      <h3 className="font-black text-sm md:text-base">
+                        {isFr
+                          ? `Série d'exercices d'application et d'approfondissement — ${chapTitle}`
+                          : `سلسلة التمارين التطبيقية والتوليفية — ${chapTitle}`}
+                      </h3>
+                      <span className="text-xs font-mono text-cyan-300 font-bold">
+                        {chap.thematicSeries.length}{" "}
+                        {isFr ? "exercices" : "تمارين"}
+                      </span>
+                    </div>
+
+                    {chap.thematicSeries.map((ex, idx) => {
+                      const theme = isArDoc ? ex.themeAr : ex.themeFr;
+                      const showTheme = theme !== prevSerieTheme;
+                      prevSerieTheme = theme;
+                      const qs = isArDoc ? ex.questionsAr : ex.questionsFr;
+                      const cols =
+                        ex.columns && ex.columns >= 2 && qs.length >= 2
+                          ? ex.columns
+                          : 1;
+                      return (
+                        <React.Fragment key={idx}>
+                          {showTheme && (
+                            <div
+                              className={`font-black text-xs md:text-sm border-b pb-1 pt-1.5 ${
+                                isRibbon
+                                  ? "text-orange-800 border-orange-400"
+                                  : "text-teal-900 border-teal-600"
+                              }`}
+                            >
+                              ◆{" "}
+                              <span
+                                dangerouslySetInnerHTML={{
+                                  __html: renderCourseInlineMathHtml(theme),
+                                }}
+                              />
+                            </div>
+                          )}
+                          <div
+                            className={`avoid-break rounded-xl border bg-white p-3.5 space-y-2 ${
+                              isRibbon
+                                ? "border-orange-300 border-s-4 border-s-orange-600"
+                                : "border-slate-300 border-s-4 border-s-teal-700"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-black text-slate-950">
+                                {isFr
+                                  ? `Exercice ${String(idx + 1).padStart(2, "0")}`
+                                  : `التمرين ${String(idx + 1).padStart(2, "0")}`}
+                              </span>
+                              <span className="text-xs font-black text-teal-800">
+                                {ex.stars} · {ex.level}
+                              </span>
+                            </div>
+                            {(isArDoc ? ex.introAr : ex.introFr) && (
+                              <div
+                                dangerouslySetInnerHTML={{
+                                  __html: renderCourseRichMathHtml(
+                                    (isArDoc ? ex.introAr : ex.introFr) || ""
+                                  ),
+                                }}
+                              />
+                            )}
+                            <div
+                              className={`grid gap-2 ${
+                                cols === 2
+                                  ? "grid-cols-1 md:grid-cols-2"
+                                  : "grid-cols-1"
+                              }`}
+                            >
+                              {qs.map((q, qIdx) => (
+                                <div
+                                  key={qIdx}
+                                  className="flex items-start gap-1.5"
+                                >
+                                  <span className="font-black text-slate-900">
+                                    {qIdx + 1}.
+                                  </span>
+                                  <div
+                                    dangerouslySetInnerHTML={{
+                                      __html: renderCourseRichMathHtml(q),
+                                    }}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+      {!onlyPrintEvalGrid &&
+        activeModule === "FICHE_OP2007" &&
+        !isKouziberCoursSeriesActive && (() => {
         const fiche = generateFullMoroccanPedagogicalFiche(ficheLesson, track);
 
         return (

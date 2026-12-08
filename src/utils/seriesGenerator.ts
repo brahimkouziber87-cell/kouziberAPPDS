@@ -1,5 +1,6 @@
 import { LessonItem, SerieExerciseBlock, getVariantQuestions } from "../data/curriculum";
 import { buildGraduatedSeries, STAR_LEVELS } from "./graduatedSeriesEngine";
+import { findDirectAuthenticChapter } from "../data/kouziberAuthenticCoursSeriesBank";
 
 export interface MoroccanLessonMemo {
   lessonTitleAr: string;
@@ -310,6 +311,50 @@ export function generateCustomCountSerieExercises(
   targetCount: number = 6,
   model: "A" | "B" = "A"
 ): SerieExerciseBlock[] {
+  // إذا توفرت في بنك كوزيبر الأصيل تمارين موضوعاتية مخصصة للدروس المختارة، نستثمرها أولاً بالتدرج النجمي مع الحفاظ على العدد المطلوب بدقة
+  const authenticPool: SerieExerciseBlock[] = [];
+  for (const les of lessons) {
+    const chap = findDirectAuthenticChapter(les);
+    if (!chap) continue;
+    const ordered =
+      model === "B" && chap.thematicSeries.length >= 2
+        ? [...chap.thematicSeries.slice(1), chap.thematicSeries[0]]
+        : chap.thematicSeries;
+    for (const texEx of ordered) {
+      const starNum =
+        texEx.stars === "★" ? 1 : texEx.stars === "★★" ? 2 : texEx.stars === "★★★" ? 3 : 4;
+      const def = STAR_LEVELS[starNum];
+      const introPrefixAr = texEx.introAr ? `${texEx.introAr} ` : "";
+      const introPrefixFr = texEx.introFr ? `${texEx.introFr} ` : "";
+      authenticPool.push({
+        badgeAr: `(${texEx.stars}) [${def.level} · ${texEx.themeAr}] — ${les.lessonAr}`,
+        badgeFr: `(${texEx.stars}) [${def.level} · ${texEx.themeFr}] — ${les.lessonFr}`,
+        stars: texEx.stars,
+        level: texEx.level,
+        questionsAr: texEx.questionsAr.map(
+          (q, i) => `${i + 1}. ${i === 0 ? introPrefixAr : ""}${q}`
+        ),
+        questionsFr: texEx.questionsFr.map(
+          (q, i) => `${i + 1}. ${i === 0 ? introPrefixFr : ""}${q}`
+        ),
+        hintAr: `المحور المستهدف: ${texEx.themeAr}`,
+        hintFr: `Axe visé : ${texEx.themeFr}`,
+        competenciesAr: [texEx.themeAr],
+        competenciesFr: [texEx.themeFr],
+        solutionsAr: texEx.solutionsAr,
+        solutionsFr: texEx.solutionsFr,
+      });
+    }
+  }
+
+  if (authenticPool.length >= targetCount && targetCount > 0) {
+    return authenticPool.slice(0, targetCount).map((b, idx) => ({
+      ...b,
+      badgeAr: `التمرين ${idx + 1} ${b.badgeAr}`,
+      badgeFr: `Exercice ${idx + 1} ${b.badgeFr}`,
+    }));
+  }
+
   // سلسلة متدرجة بالنجوم من تمارين الدرس الحقيقية (انظر graduatedSeriesEngine):
   // ★ و★★ = N1، ★★★ = N2، ★★★★ = N3؛ لا أسئلة عامة ولا خلط بين صيغتين داخل نفس التمرين.
   const series = buildGraduatedSeries(lessons, targetCount, "ALL", model === "B");

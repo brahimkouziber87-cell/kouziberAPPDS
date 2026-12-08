@@ -21,9 +21,11 @@ export type PrintLayoutTemplateId =
   | "DIFFERENTIATED_TIER_SPLIT" // نمط المسارات الفارقية المتمايزة (الأساس والتحدي)
   | "WORKBOOK_ANSWER_ZONES"     // نمط الدفتر الامتحاني مع حيز الإجابة وشبكة التنقيط
   | "MINIMALIST_AEFE_MODERN"    // النمط العصري لمؤسسات البعثة الفرنسية AEFE
-  | "KOUZIBER_PURPLE_MODERN_AB" // قالب الأستاذ كوزيبر البنفسجي المزدوج A/B (صفحة لكل نموذج)
-  | "KOUZIBER_SARITH20_CIRCUIT" // قالب Sarith20 الهندسي المتجهي مع شبكة المعلم الممنظم للتلميذ
-  | "KOUZIBER_ARABESQUE_RIBBON";// قالب الشريط البنفسجي الزخرفي الجانبي (CC Alpha / Beta)
+  | "KOUZIBER_PURPLE_MODERN_AB"     // قالب الأستاذ كوزيبر البنفسجي المزدوج A/B (صفحة لكل نموذج)
+  | "KOUZIBER_SARITH20_CIRCUIT"     // قالب Sarith20 الهندسي المتجهي مع شبكة المعلم الممنظم للتلميذ
+  | "KOUZIBER_ARABESQUE_RIBBON"     // قالب الشريط البنفسجي الزخرفي الجانبي (CC Alpha / Beta)
+  | "KOUZIBER_COURS_STY"            // قالب الأستاذ كوزيبر للدرس الكامل وسلسلة التمارين (cours.sty)
+  | "KOUZIBER_FICHE_CHAPITRE_RIBBON"; // قالب جذاذة الفصل بالشريط المرجاني ومصفوفة التوجيهات 2×2 (Fiche Chapitre)
 
 export type PrintLayoutCategory =
   | "ALL"
@@ -317,6 +319,58 @@ export const PRINT_LAYOUT_TEMPLATES: PrintLayoutTemplate[] = [
     exerciseCardClass: "bg-white rounded-lg border border-violet-300 shadow-2xs p-3 space-y-2 break-inside-avoid",
     exerciseHeaderClass: "border-b-2 border-rose-500/70 pb-1 text-violet-950 font-black text-xs flex justify-between items-center",
     latexEquivalentPreamble: "\\usepackage{tikz,tcolorbox,multicol}\\geometry{a4paper,top=1.5cm,bottom=1.3cm,left=1.2cm,right=0.8cm}",
+  },
+  {
+    id: "KOUZIBER_COURS_STY",
+    labelAr: "قالب الأستاذ كوزيبر للدرس الكامل وسلسلة التمارين (cours.sty)",
+    labelFr: "Gabarit Cours & Série Pr. Kouziber (Style cours.sty)",
+    shortBadgeAr: "درس كامل + خطاطات TikZ/SVG + خلاصة + سلسلة multicols",
+    shortBadgeFr: "Cours complet + TikZ + Résumé + Série",
+    category: "PEDAGOGICAL",
+    descriptionAr:
+      "القالب الأصيل لدروس وسلاسل الأستاذ إبراهيم كوزيبر (cours.sty): ترويسة مؤسساتية، صناديق القدرات والتوجيهات، فهرس المحاور، لمحة تاريخية (Observation)، صناديق tcolorbox الدلالية مع خطاطات هندسية متجهية وجدول تغيرات، جدول خلاصة الدرس (L'essentiel du chapitre)، وسلسلة تمارين متدرجة متعددة الأعمدة.",
+    descriptionFr:
+      "Gabarit authentique cours.sty du Pr. Brahim Kouziber : en-tête institutionnel, boîtes Capacités/Orientations/Observation, environnements tcolorbox sémantiques avec figures TikZ/SVG, tableau Résumé du chapitre et Série d'exercices thématique en multicolonnes.",
+    bestForAr: "مطبوعات الدروس الكاملة للتلاميذ، جذاذات المحتوى النظري، وسلاسل التمارين الموضوعاتية المتدرجة.",
+    bestForFr: "Polycopiés de cours complets, synthèses de chapitre et séries d'exercices thématiques.",
+    columnsCount: 1,
+    paperSavingsPercent: 30,
+    hasOfficialBorder: true,
+    hasStudentIdBox: false,
+    hasDifferentiatedSplit: false,
+    hasAnswerWorkspaceProminent: false,
+    hasAccentRibbon: false,
+    accentColor: "teal",
+    containerClass: "max-w-4xl mx-auto space-y-4 border-2 border-teal-800 rounded-xl p-5 bg-white",
+    exerciseCardClass: "bg-white rounded-lg border border-teal-700/70 border-l-4 p-3.5 space-y-2 break-inside-avoid",
+    exerciseHeaderClass: "bg-teal-900 text-white px-3 py-1 rounded text-xs font-bold flex justify-between items-center",
+    latexEquivalentPreamble: "\\usepackage{tikz,tcolorbox,tabularx,multicol}\\geometry{a4paper,top=1.6cm,bottom=1.5cm,left=1.2cm,right=1.2cm}",
+  },
+  {
+    id: "KOUZIBER_FICHE_CHAPITRE_RIBBON",
+    labelAr: "قالب جذاذة الفصل بالشريط المرجاني ومصفوفة التوجيهات 2×2 (Fiche Chapitre)",
+    labelFr: "Gabarit Fiche Chapitre à Ruban Corail & Matrice 2×2",
+    shortBadgeAr: "شريط مرجاني جانبي · مصفوفة 2×2 ملونة · جداول تدريب مزدوجة",
+    shortBadgeFr: "Fiche Chapitre Ruban Corail & Matrice 2×2",
+    category: "PEDAGOGICAL",
+    descriptionAr:
+      "تصميم جذاذة الفصل العصري (Fiche Chapitre): شريط عمودي مرجاني على هامش الصفحة، مصفوفة رباعية ملونة (التوجيهات التربوية | القدرات المنتظرة | المكتسبات القبلية | الامتدادات)، ألسنة تبويب منحنية للتعاريف والخاصيات والأمثلة، جداول تدريب مزدوجة بإطار أحمر، مقولة رياضية ختامية، وسلسلة تمارين مرقمة.",
+    descriptionFr:
+      "Design Fiche Chapitre moderne : ruban vertical corail en marge, matrice colorée 2×2 (Orientations | Capacités | Pré-requis | Extensions), boîtes à onglets incurvés, grilles d'entraînement à 2 colonnes, citation finale et série d'exercices.",
+    bestForAr: "ملفات الفصول الكاملة (Cours + Série)، الحقائب التربوية، والعروض الصفية عالية الجاذبية البصرية.",
+    bestForFr: "Dossiers complets de chapitre (Cours + Série) à haute lisibilité visuelle.",
+    columnsCount: 1,
+    paperSavingsPercent: 25,
+    hasOfficialBorder: false,
+    hasStudentIdBox: false,
+    hasDifferentiatedSplit: false,
+    hasAnswerWorkspaceProminent: false,
+    hasAccentRibbon: true,
+    accentColor: "orange",
+    containerClass: "max-w-4xl mx-auto space-y-4 border-l-[10px] border-orange-600 pl-4 bg-white",
+    exerciseCardClass: "bg-orange-50/20 rounded-xl border border-orange-300 p-3.5 space-y-2 break-inside-avoid",
+    exerciseHeaderClass: "bg-gradient-to-r from-orange-600 to-rose-600 text-white px-3 py-1 rounded-t-lg text-xs font-black flex justify-between items-center",
+    latexEquivalentPreamble: "\\usepackage{tikz,tcolorbox,tabularx,multicol}\\geometry{a4paper,top=1.5cm,bottom=1.5cm,left=1.7cm,right=1.1cm}",
   },
 ];
 

@@ -80,6 +80,11 @@ import {
   highlightBoxedFunctionInText,
   isKouziberAuthenticTemplate,
 } from "./kouziberAuthenticExamEngine";
+import {
+  buildKouziberCoursAndSeriesLatex,
+  isKouziberCoursSeriesTemplate,
+} from "./kouziberCoursAndSeriesEngine";
+import { resolveAuthenticCourseAndSeriesChapter } from "../data/kouziberAuthenticCoursSeriesBank";
 
 export interface GeneratorParams {
   track: TrackData;
@@ -732,6 +737,45 @@ export function generateOfflineSourceCode(params: GeneratorParams): string {
     smartPageBreakConfig?.paperFormat === "LETTER" ? "letterpaper" : "a4paper";
 
   const isKouziberTheme = isKouziberAuthenticTemplate(printLayoutTemplateId);
+
+  if (
+    isKouziberCoursSeriesTemplate(printLayoutTemplateId) &&
+    (activeModule === "FICHE_OP2007" || (activeModule === "DM_SERIE" && !isDM))
+  ) {
+    const targetLesson =
+      activeModule === "FICHE_OP2007"
+        ? ficheLesson
+        : baseDsLessons[0] || ficheLesson;
+    const ficheForChap = generateFullMoroccanPedagogicalFiche(
+      targetLesson,
+      track
+    );
+    const authenticChap = resolveAuthenticCourseAndSeriesChapter(
+      targetLesson,
+      ficheForChap,
+      serieExerciseCount,
+      examModel === "B" ? "B" : "A"
+    );
+    return sanitizeLatexDocumentBody(
+      buildKouziberCoursAndSeriesLatex({
+        themeId: printLayoutTemplateId,
+        scope:
+          activeModule === "FICHE_OP2007" ? "COURS_ET_SERIE" : "SERIE_SEULE",
+        chapter: authenticChap,
+        school: latexAmp(school),
+        direction: latexAmp(direction),
+        academy: latexAmp(academy),
+        prof: latexAmp(prof),
+        trackLabel: latexAmp(isAr ? track.labelAr : track.labelFr),
+        year,
+        isAr,
+        isPureFr,
+        includeDetailedSolutions,
+        targetSeriesCount:
+          activeModule === "DM_SERIE" ? serieExerciseCount : undefined,
+      })
+    );
+  }
 
   const preamble = isKouziberTheme
     ? buildKouziberAuthenticLatexPreamble({
