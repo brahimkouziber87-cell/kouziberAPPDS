@@ -21,10 +21,10 @@ export type PrintLayoutTemplateId =
   | "DIFFERENTIATED_TIER_SPLIT" // نمط المسارات الفارقية المتمايزة (الأساس والتحدي)
   | "WORKBOOK_ANSWER_ZONES"     // نمط الدفتر الامتحاني مع حيز الإجابة وشبكة التنقيط
   | "MINIMALIST_AEFE_MODERN"    // النمط العصري لمؤسسات البعثة الفرنسية AEFE
-  | "KOUZIBER_PURPLE_MODERN_AB"     // قالب الأستاذ كوزيبر البنفسجي المزدوج A/B (صفحة لكل نموذج)
+  | "KOUZIBER_PURPLE_MODERN_AB"     // قالب الأستاذ قزيبر البنفسجي المزدوج A/B (صفحة لكل نموذج)
   | "KOUZIBER_SARITH20_CIRCUIT"     // قالب Sarith20 الهندسي المتجهي مع شبكة المعلم الممنظم للتلميذ
   | "KOUZIBER_ARABESQUE_RIBBON"     // قالب الشريط البنفسجي الزخرفي الجانبي (CC Alpha / Beta)
-  | "KOUZIBER_COURS_STY"            // قالب الأستاذ كوزيبر للدرس الكامل وسلسلة التمارين (cours.sty)
+  | "KOUZIBER_COURS_STY"            // قالب الأستاذ قزيبر للدرس الكامل وسلسلة التمارين (cours.sty)
   | "KOUZIBER_FICHE_CHAPITRE_RIBBON"; // قالب جذاذة الفصل بالشريط المرجاني ومصفوفة التوجيهات 2×2 (Fiche Chapitre)
 
 export type PrintLayoutCategory =
@@ -244,15 +244,15 @@ export const PRINT_LAYOUT_TEMPLATES: PrintLayoutTemplate[] = [
   },
   {
     id: "KOUZIBER_PURPLE_MODERN_AB",
-    labelAr: "قالب الأستاذ كوزيبر البنفسجي المزدوج (صفحة لكل نموذج A/B)",
-    labelFr: "Gabarit Kouziber Violet Moderne (1 Page / Modèle A & B)",
-    shortBadgeAr: "بصمة كوزيبر · صفحة واحدة لكل نموذج A/B",
-    shortBadgeFr: "Kouziber Violet A/B (1p)",
+    labelAr: "قالب الأستاذ قزيبر البنفسجي المزدوج (صفحة لكل نموذج A/B)",
+    labelFr: "Gabarit KOUZIBER Violet Moderne (1 Page / Modèle A & B)",
+    shortBadgeAr: "بصمة قزيبر · صفحة واحدة لكل نموذج A/B",
+    shortBadgeFr: "KOUZIBER Violet A/B (1p)",
     category: "COMPACT",
     descriptionAr:
-      "القالب الأصيل المعتمد في فروض الأستاذ إبراهيم كوزيبر: إطار بنفسجي بشريط جانبي سميك، 3 بطاقات علوية رشيقة (boxone)، صناديق تمارين فيروزية (Sarith20)، سلم تنقيط منقط، وتوزيع متعدد الأعمدة يضبط كل نموذج في صفحة A4 واحدة جاهزة للنسخ.",
+      "القالب الأصيل المعتمد في فروض الأستاذ قزيبر إبراهيم: إطار بنفسجي بشريط جانبي سميك، 3 بطاقات علوية رشيقة (boxone)، صناديق تمارين فيروزية (Sarith20)، سلم تنقيط منقط، وتوزيع متعدد الأعمدة يضبط كل نموذج في صفحة A4 واحدة جاهزة للنسخ.",
     descriptionFr:
-      "Gabarit authentique Pr. Brahim Kouziber : cadre violet à reliure épaisse, triple cartouche boxone, boîtes Sarith20 turquoise, barème pointillé et compaction 1 page A4 par modèle (A en p.1, B en p.2).",
+      "Gabarit authentique Pr. KOUZIBER Brahim : cadre violet à reliure épaisse, triple cartouche boxone, boîtes Sarith20 turquoise, barème pointillé et compaction 1 page A4 par modèle (A en p.1, B en p.2).",
     bestForAr: "الفروض المحروسة المزدوجة (Modèle A & B) المعدة للنسخ الفوري في صفحة واحدة لكل تلميذ.",
     bestForFr: "Devoirs surveillés A & B prêts au tirage économique (1 page A4 exacte par élève).",
     columnsCount: 1,
@@ -322,15 +322,15 @@ export const PRINT_LAYOUT_TEMPLATES: PrintLayoutTemplate[] = [
   },
   {
     id: "KOUZIBER_COURS_STY",
-    labelAr: "قالب الأستاذ كوزيبر للدرس الكامل وسلسلة التمارين (cours.sty)",
-    labelFr: "Gabarit Cours & Série Pr. Kouziber (Style cours.sty)",
+    labelAr: "قالب الأستاذ قزيبر للدرس الكامل وسلسلة التمارين (cours.sty)",
+    labelFr: "Gabarit Cours & Série Pr. KOUZIBER Brahim (Style cours.sty)",
     shortBadgeAr: "درس كامل + خطاطات TikZ/SVG + خلاصة + سلسلة multicols",
     shortBadgeFr: "Cours complet + TikZ + Résumé + Série",
     category: "PEDAGOGICAL",
     descriptionAr:
-      "القالب الأصيل لدروس وسلاسل الأستاذ إبراهيم كوزيبر (cours.sty): ترويسة مؤسساتية، صناديق القدرات والتوجيهات، فهرس المحاور، لمحة تاريخية (Observation)، صناديق tcolorbox الدلالية مع خطاطات هندسية متجهية وجدول تغيرات، جدول خلاصة الدرس (L'essentiel du chapitre)، وسلسلة تمارين متدرجة متعددة الأعمدة.",
+      "القالب الأصيل لدروس وسلاسل الأستاذ قزيبر إبراهيم (cours.sty): ترويسة مؤسساتية، صناديق القدرات والتوجيهات، فهرس المحاور، لمحة تاريخية (Observation)، صناديق tcolorbox الدلالية مع خطاطات هندسية متجهية وجدول تغيرات، جدول خلاصة الدرس (L'essentiel du chapitre)، وسلسلة تمارين متدرجة متعددة الأعمدة.",
     descriptionFr:
-      "Gabarit authentique cours.sty du Pr. Brahim Kouziber : en-tête institutionnel, boîtes Capacités/Orientations/Observation, environnements tcolorbox sémantiques avec figures TikZ/SVG, tableau Résumé du chapitre et Série d'exercices thématique en multicolonnes.",
+      "Gabarit authentique cours.sty du Pr. KOUZIBER Brahim : en-tête institutionnel, boîtes Capacités/Orientations/Observation, environnements tcolorbox sémantiques avec figures TikZ/SVG, tableau Résumé du chapitre et Série d'exercices thématique en multicolonnes.",
     bestForAr: "مطبوعات الدروس الكاملة للتلاميذ، جذاذات المحتوى النظري، وسلاسل التمارين الموضوعاتية المتدرجة.",
     bestForFr: "Polycopiés de cours complets, synthèses de chapitre et séries d'exercices thématiques.",
     columnsCount: 1,

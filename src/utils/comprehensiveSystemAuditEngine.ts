@@ -542,7 +542,7 @@ export function runComprehensiveApplicationAudit(
         autoInjectPlatformPreamble: true,
         normalizeBaremePoints: true,
         schoolName: "الثانوية التأهيلية محمد الخامس",
-        professorName: "ذ. إبراهيم كوزيبر",
+        professorName: "الأستاذ قزيبر إبراهيم",
         trackLabelAr: track.labelAr,
         academicYear: "2025/2026",
       }
@@ -734,7 +734,7 @@ export function runComprehensiveApplicationAudit(
         n2: 50,
         n3: 20,
         school: "الثانوية التأهيلية محمد الخامس",
-        professor: "ذ. إبراهيم كوزيبر",
+        professor: "الأستاذ قزيبر إبراهيم",
         academicYear: "2025/2026",
         latexSource: "\\documentclass{article}\\begin{document}Test\\end{document}",
         lessons: dsLessons,

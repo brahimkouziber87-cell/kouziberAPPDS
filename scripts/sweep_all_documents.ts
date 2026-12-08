@@ -146,6 +146,55 @@ for (const [code, track] of Object.entries(CURRICULUM_DB)) {
       });
     }
   }
+
+  // فحص قوالب الأستاذ قزيبر إبراهيم الخمسة لكل مسلك (AR & FR)
+  for (const lang of ["AR", "FR"] as const) {
+    for (const tpl of [
+      "KOUZIBER_PURPLE_MODERN_AB",
+      "KOUZIBER_SARITH20_CIRCUIT",
+      "KOUZIBER_ARABESQUE_RIBBON",
+    ] as const) {
+      const where = `${code}/KOUZIBER_DS/${tpl}/${lang}/LATEX`;
+      try {
+        const src = generateOfflineSourceCode(
+          baseParams(track, {
+            activeModule: "DS_142_08",
+            docLang: lang,
+            examModel: "BOTH",
+            printLayoutTemplateId: tpl,
+          })
+        );
+        produced++;
+        checkCommon(src, where);
+        checkLatex(src, where);
+      } catch (e: any) {
+        issues.push({ where, kind: "CRASH", detail: String(e?.message || e) });
+      }
+    }
+    for (const tpl of ["KOUZIBER_COURS_STY", "KOUZIBER_FICHE_CHAPITRE_RIBBON"] as const) {
+      for (const mod of [
+        { activeModule: "FICHE_OP2007" as const, tag: "COURS_ET_SERIE" },
+        { activeModule: "DM_SERIE" as const, dmSubType: "SERIE_TD" as const, tag: "SERIE_SEULE" },
+      ]) {
+        const where = `${code}/KOUZIBER_COURS/${tpl}/${mod.tag}/${lang}/LATEX`;
+        try {
+          const src = generateOfflineSourceCode(
+            baseParams(track, {
+              activeModule: mod.activeModule,
+              dmSubType: mod.dmSubType,
+              docLang: lang,
+              printLayoutTemplateId: tpl,
+            })
+          );
+          produced++;
+          checkCommon(src, where);
+          checkLatex(src, where);
+        } catch (e: any) {
+          issues.push({ where, kind: "CRASH", detail: String(e?.message || e) });
+        }
+      }
+    }
+  }
 }
 
 // تجميع: نوع العيب ← عدد، مع أمثلة

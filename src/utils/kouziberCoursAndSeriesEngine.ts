@@ -1,8 +1,8 @@
 /**
- * محرك الدروس الكاملة وسلاسل التمارين الأصيل للأستاذ إبراهيم كوزيبر
- * Kouziber Authentic Course (cours.sty & Fiche Chapitre) & Thematic Series Engine
+ * محرك الدروس الكاملة وسلاسل التمارين الأصيل للأستاذ قزيبر إبراهيم
+ * KOUZIBER Brahim Authentic Course (cours.sty & Fiche Chapitre) & Thematic Series Engine
  *
- * يوفر قالبين أصيلين مستلهمين بدقة من ملفات الأستاذ إبراهيم كوزيبر:
+ * يوفر قالبين أصيلين مستلهمين بدقة من ملفات الأستاذ قزيبر إبراهيم:
  * 1) KOUZIBER_COURS_STY            : قالب cours.sty (ترويسة مؤسساتية، قدرات/توجيهات/لمحة تاريخية، صناديق tcolorbox الدلالية، خطاطات TikZ/SVG، جدول الخلاصة، وسلسلة التمارين الموضوعاتية بـ multicols).
  * 2) KOUZIBER_FICHE_CHAPITRE_RIBBON: قالب Fiche Chapitre (شريط مرجاني جانبي عمودي، مصفوفة التوجيهات 2×2 الملونة، ألسنة تبويب منحنية، جداول تدريب مزدوجة بإطار أحمر، مقولة ختامية، وسلسلة مرقمة).
  *
@@ -756,8 +756,8 @@ ${
   const preamble = `% ============================================================================
 % ${
     isAr
-      ? "قالب الأستاذ إبراهيم كوزيبر المستقل 100% للدرس الكامل وسلسلة التمارين"
-      : "Gabarit Authentique Pr. Brahim KOUZIBER — 100% Autonome pour Overleaf / XeLaTeX"
+      ? "قالب الأستاذ قزيبر إبراهيم المستقل 100% للدرس الكامل وسلسلة التمارين"
+      : "Gabarit Authentique Pr. KOUZIBER Brahim — 100% Autonome pour Overleaf / XeLaTeX"
   }
 % ============================================================================
 \\documentclass[11pt,a4paper]{article}

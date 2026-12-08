@@ -160,8 +160,8 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
 
   const [teacherConfig, setTeacherConfig] = useState<TeacherModePrintConfig>(() => {
     const fallback: TeacherModePrintConfig = {
-      profAr: profName || "ذ. إبراهيم كوزيبر",
-      profFr: "Prof. Brahim Kouziber",
+      profAr: profName || "الأستاذ قزيبر إبراهيم",
+      profFr: "Prof. KOUZIBER Brahim",
       schoolAr: schoolName || "ثانوية الخوارزمي التأهيلية",
       schoolFr: "Lycée Qualifiant Al Khawarizmi",
       cityAr: directionName || "الرباط",
@@ -1549,7 +1549,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                       onChange={(e) =>
                         setTeacherConfig((p) => ({ ...p, watermarkText: e.target.value }))
                       }
-                      placeholder="مثال: ذ. إبراهيم كوزيبر — ثانوية الخوارزمي"
+                      placeholder="مثال: الأستاذ قزيبر إبراهيم — ثانوية الخوارزمي"
                       className="w-full h-8 px-2.5 rounded-lg bg-white border border-slate-300 text-slate-900 font-bold"
                     />
                   </div>

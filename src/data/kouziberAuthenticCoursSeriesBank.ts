@@ -1,8 +1,8 @@
 /**
- * بنك الدروس الكاملة وسلاسل التمارين الأصيل للأستاذ إبراهيم كوزيبر
- * Kouziber Authentic Course & Thematic Graduated Exercise Series Bank
+ * بنك الدروس الكاملة وسلاسل التمارين الأصيل للأستاذ قزيبر إبراهيم
+ * KOUZIBER Brahim Authentic Course & Thematic Graduated Exercise Series Bank
  *
- * مستلهم ومُعاير بنيوياً ورياضياً على ملفات الأستاذ كوزيبر المرجعية:
+ * مستلهم ومُعاير بنيوياً ورياضياً على ملفات الأستاذ قزيبر إبراهيم المرجعية:
  * - logique_1bac.tex    (cours.sty — مبادئ في المنطق + 10 تمارين متدرجة)
  * - barycentre_1bac.tex (cours.sty — المرجح في المستوى + خطاطات TikZ/SVG + 10 تمارين)
  * - derivation_1bac.tex (cours.sty — الاشتقاق وتطبيقاته + جدول التغيرات + 12 تمريناً)

@@ -639,7 +639,7 @@ export function validateAndNormalizeExamConfigJSON(
         obj.educationSystem ||
         "MAROC_NATIONAL",
       school: obj.identity?.school || obj.school || "ROOSEVELT SCHOOL 2",
-      prof: obj.identity?.prof || obj.prof || "Prof. Brahim KOUZIBER",
+      prof: obj.identity?.prof || obj.prof || "Prof. KOUZIBER Brahim",
       year: obj.identity?.year || obj.year || "2026-2027",
       academy:
         obj.identity?.academy ||

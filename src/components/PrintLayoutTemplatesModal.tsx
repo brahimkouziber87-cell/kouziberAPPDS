@@ -1604,6 +1604,42 @@ export const PrintLayoutTemplatesModal: React.FC<PrintLayoutTemplatesModalProps>
                             <div className="h-2 bg-violet-600/50 rounded w-full"></div>
                           </div>
                         )}
+
+                        {template.id === "KOUZIBER_COURS_STY" && (
+                          <div className="border border-teal-500/70 rounded p-1 w-full space-y-1">
+                            <div className="grid grid-cols-3 gap-0.5">
+                              <div className="h-2 bg-teal-500/40 rounded"></div>
+                              <div className="h-2 bg-amber-500/40 rounded"></div>
+                              <div className="h-2 bg-indigo-500/40 rounded"></div>
+                            </div>
+                            <div className="h-4 border-l-2 border-teal-400 bg-teal-950/30 rounded-r px-1 flex items-center">
+                              <div className="h-1 bg-teal-300/60 w-2/3 rounded"></div>
+                            </div>
+                            <div className="h-4 border-l-2 border-red-400 bg-red-950/30 rounded-r px-1 flex items-center">
+                              <div className="h-1 bg-red-300/60 w-3/4 rounded"></div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-1">
+                              <div className="h-3 bg-slate-800 rounded border border-slate-700"></div>
+                              <div className="h-3 bg-slate-800 rounded border border-slate-700"></div>
+                            </div>
+                          </div>
+                        )}
+
+                        {template.id === "KOUZIBER_FICHE_CHAPITRE_RIBBON" && (
+                          <div className="border-r-[4px] border-orange-500 pr-1.5 w-full space-y-1">
+                            <div className="grid grid-cols-2 gap-0.5">
+                              <div className="h-3 bg-emerald-500/30 border border-emerald-500/50 rounded-xs"></div>
+                              <div className="h-3 bg-sky-500/30 border border-sky-500/50 rounded-xs"></div>
+                              <div className="h-3 bg-amber-500/30 border border-amber-500/50 rounded-xs"></div>
+                              <div className="h-3 bg-rose-500/30 border border-rose-500/50 rounded-xs"></div>
+                            </div>
+                            <div className="h-4 border border-red-500/60 bg-slate-900/80 rounded grid grid-cols-2 gap-px p-0.5">
+                              <div className="bg-red-500/20 rounded-xs"></div>
+                              <div className="bg-orange-500/20 rounded-xs"></div>
+                            </div>
+                            <div className="h-2 bg-orange-500/40 rounded w-full"></div>
+                          </div>
+                        )}
                       </div>
 
                       {/* اسم وتفاصيل القالب */}

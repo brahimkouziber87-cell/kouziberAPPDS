@@ -311,7 +311,7 @@ export function generateCustomCountSerieExercises(
   targetCount: number = 6,
   model: "A" | "B" = "A"
 ): SerieExerciseBlock[] {
-  // إذا توفرت في بنك كوزيبر الأصيل تمارين موضوعاتية مخصصة للدروس المختارة، نستثمرها أولاً بالتدرج النجمي مع الحفاظ على العدد المطلوب بدقة
+  // إذا توفرت في بنك قزيبر الأصيل تمارين موضوعاتية مخصصة للدروس المختارة، نستثمرها أولاً بالتدرج النجمي مع الحفاظ على العدد المطلوب بدقة
   const authenticPool: SerieExerciseBlock[] = [];
   for (const les of lessons) {
     const chap = findDirectAuthenticChapter(les);

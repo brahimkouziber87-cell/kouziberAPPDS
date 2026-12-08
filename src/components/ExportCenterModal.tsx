@@ -86,7 +86,7 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
   onNotify,
   onOpenJsonConfigModal,
   school = "Lycée d'Excellence",
-  prof = "Prof. Brahim KOUZIBER",
+  prof = "Prof. KOUZIBER Brahim",
   trackLabelAr = "2 باك علوم رياضية وتجريبية",
   trackLabelFr = "2BAC Sciences / Terminale Spécialité",
   academy = "الأكاديمية الجهوية للتربية والتكوين",

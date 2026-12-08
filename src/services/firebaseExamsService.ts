@@ -246,7 +246,7 @@ function getDefaultSeedExams(): SavedExamRecord[] {
       n2: 50,
       n3: 20,
       school: "الثانوية التأهيلية محمد الخامس",
-      professor: "ذ. إبراهيم كوزيبر",
+      professor: "الأستاذ قزيبر إبراهيم",
       academicYear: "2025/2026",
       latexSource: `\\documentclass[11pt,a4paper]{article}
 \\usepackage[utf8]{inputenc}

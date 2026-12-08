@@ -4600,17 +4600,17 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                     ? "bg-purple-700 text-white border-purple-900 hover:bg-purple-800"
                     : "bg-purple-50 text-purple-950 border-purple-300 hover:bg-purple-100"
                 }`}
-                title="التبديل السريع بين قوالب الأستاذ كوزيبر الثلاثة (البنفسجي المزدوج 1p A/B · Sarith20 المتجهي · الشريط الزخرفي)"
+                title="التبديل السريع بين قوالب الأستاذ قزيبر إبراهيم الثلاثة (البنفسجي المزدوج 1p A/B · Sarith20 المتجهي · الشريط الزخرفي)"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>
                   {isKouziberThemeActive
                     ? toolbarFr
-                      ? "Style Kouziber Actif ↻"
-                      : "قالب كوزيبر مفعّل ↻"
+                      ? "Style KOUZIBER Actif ↻"
+                      : "قالب قزيبر مفعّل ↻"
                     : toolbarFr
-                    ? "Style Kouziber (1p A/B)"
-                    : "قالب كوزيبر الأصيل (1p A/B)"}
+                    ? "Style KOUZIBER (1p A/B)"
+                    : "قالب قزيبر الأصيل (1p A/B)"}
                 </span>
               </button>
             )}
@@ -4754,7 +4754,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           : "bg-teal-700 text-white border-teal-900 hover:bg-teal-800"
                         : "bg-teal-50 text-teal-950 border-teal-300 hover:bg-teal-100"
                     }`}
-                    title="التبديل بين قالب كوزيبر للدرس والسلسلة (cours.sty) وقالب جذاذة الفصل بالشريط المرجاني (Fiche Chapitre)"
+                    title="التبديل بين قالب قزيبر للدرس والسلسلة (cours.sty) وقالب جذاذة الفصل بالشريط المرجاني (Fiche Chapitre)"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>
@@ -4767,8 +4767,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                           ? "Fiche Chapitre Active ↻"
                           : "قالب Fiche Chapitre مفعّل ↻"
                         : toolbarFr
-                        ? "Style Kouziber (cours.sty / Fiche)"
-                        : "قالب كوزيبر (cours.sty / Fiche)"}
+                        ? "Style KOUZIBER (cours.sty / Fiche)"
+                        : "قالب قزيبر (cours.sty / Fiche)"}
                     </span>
                   </button>
                 )}
@@ -4782,7 +4782,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                         ? "bg-indigo-700 text-white border-indigo-900"
                         : "bg-indigo-50 text-indigo-950 border-indigo-300 hover:bg-indigo-100"
                     }`}
-                    title="إرفاق سلسلة التمارين الموضوعاتية المتدرجة مباشرة بعد خلاصة الدرس كما في مطبوعات الأستاذ كوزيبر"
+                    title="إرفاق سلسلة التمارين الموضوعاتية المتدرجة مباشرة بعد خلاصة الدرس كما في مطبوعات الأستاذ قزيبر إبراهيم"
                   >
                     <span>📚</span>
                     <span>

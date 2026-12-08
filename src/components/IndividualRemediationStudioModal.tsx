@@ -90,7 +90,7 @@ export const IndividualRemediationStudioModal: React.FC<IndividualRemediationStu
   onClose,
   onNotify,
   schoolName = "ثانوية التميز التأهيلية",
-  profName = "ذ. إبراهيم كوزيبر",
+  profName = "الأستاذ قزيبر إبراهيم",
   trackLabel = "2 باك علوم تجريبية / رياضية",
 }) => {
   const [selectedStudentName, setSelectedStudentName] = useState<string>("يوسف العلمي");

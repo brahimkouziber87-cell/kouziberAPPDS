@@ -396,7 +396,7 @@ try {
     titleFr: "Devoir Surveillé N°1",
     schoolAr: "ثانوية مولاي يوسف التأهيلية",
     schoolFr: "Lycée Moulay Youssef",
-    prof: "ذ. كوزيبر",
+    prof: "ذ. قزيبر",
     trackCode: "2BAC_PC",
     system: "MAROC_NATIONAL",
     durationMinutes: 45,
@@ -617,7 +617,7 @@ try {
   // Proposal 1 & 2: Domain State Partitioning into 4 Slices
   const storeSnap = buildPedagogicalDomainStoreSnapshot({
     school: "ثانوية مولاي يوسف",
-    prof: "الأستاذ كوزيبر إبراهيم",
+    prof: "الأستاذ قزيبر إبراهيم",
     year: "2026/2027",
     academy: "الرباط سلا القنيطرة",
     direction: "الرباط",
@@ -699,7 +699,7 @@ try {
   const beamerDeck = generateBeamerPresentationAndSlides({
     docTitle: "الفرض المحروس 1 (الدورة 1)",
     subtitle: CURRICULUM_DB["2BAC_PC"].labelAr,
-    prof: "الأستاذ كوزيبر إبراهيم",
+    prof: "الأستاذ قزيبر إبراهيم",
     school: "ثانوية مولاي يوسف",
     year: "2026/2027",
     trackLabel: CURRICULUM_DB["2BAC_PC"].labelAr,
@@ -1428,7 +1428,7 @@ try {
     semester: "S1" as const,
     dsKey: "DS1",
     school: "الثانوية التأهيلية للرياضيات",
-    prof: "ذ. إبراهيم كوزيبر",
+    prof: "الأستاذ قزيبر إبراهيم",
     year: "2025/2026",
     lessons: sampleLessons,
     n1: 35,
@@ -2715,7 +2715,7 @@ try {
       autoInjectPlatformPreamble: true,
       normalizeBaremePoints: true,
       schoolName: "ثانوية محمد الخامس",
-      professorName: "ذ. إبراهيم كوزيبر",
+      professorName: "الأستاذ قزيبر إبراهيم",
       trackLabelAr: "الثانية باكالوريا علوم فيزيائية",
       academicYear: "2025/2026",
     }
@@ -2773,7 +2773,7 @@ try {
       n2: 50,
       n3: 20,
       school: "ثانوية محمد الخامس",
-      professor: "ذ. إبراهيم كوزيبر",
+      professor: "الأستاذ قزيبر إبراهيم",
       academicYear: "2025/2026",
       latexSource: normBundle.platformFormattedTex,
       lessons: normBundle.extractedLessonItems,
@@ -3097,7 +3097,7 @@ try {
     dsKey: "DS1",
     lessons: pcLessons,
     school: "ثانوية محمد الخامس التأهيلية",
-    prof: "الأستاذ كوزيبر ابراهيم",
+    prof: "الأستاذ قزيبر إبراهيم",
     year: "2025/2026",
   });
 
@@ -4870,7 +4870,7 @@ try {
         sem: "S1",
         dsKey: "DS2",
         school: "الثانوية التأهيلية",
-        prof: "إبراهيم كوزيبر",
+        prof: "الأستاذ قزيبر إبراهيم",
         year: "2026/2027",
         academy: "الأكاديمية الجهوية",
         direction: "المديرية الإقليمية",
@@ -4916,7 +4916,7 @@ try {
     chapter: csBank.KOUZIBER_AUTHENTIC_CHAPTERS[2], // La dérivation
     school: "Lycée Qualifiant",
     direction: "Direction Provinciale",
-    prof: "Brahim KOUZIBER",
+    prof: "KOUZIBER Brahim",
     trackLabel: "1BAC Sciences Expérimentales",
     year: "2026/2027",
     isAr: false,

@@ -85,7 +85,7 @@ export interface SavedPreferences {
 export const DEFAULT_PREFS: SavedPreferences = {
   educationSystem: "MAROC_NATIONAL",
   school: "ROOSEVELT SCHOOL 2",
-  prof: "Prof. Brahim KOUZIBER",
+  prof: "Prof. KOUZIBER Brahim",
   year: "2026-2027",
   academy: "الأكاديمية الجهوية للتربية والتكوين لجهة الدار البيضاء-سطات",
   direction: "المديرية الإقليمية أنفا",

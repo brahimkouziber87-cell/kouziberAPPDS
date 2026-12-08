@@ -1,5 +1,5 @@
 /**
- * محرك الفروض الأصيل للأستاذ إبراهيم كوزيبر (Kouziber Authentic DS Studio Engine)
+ * محرك الفروض الأصيل للأستاذ قزيبر إبراهيم (KOUZIBER Brahim Authentic DS Studio Engine)
  *
  * مستلهم ومُعاير بدقة 100% على النماذج الحقيقية المعتمدة في القسم:
  * 1) KOUZIBER_PURPLE_MODERN_AB : القالب البنفسجي المزدوج (Modèle A في ص1 / Modèle B في ص2 — اقتصاد الصفحة الواحدة).
@@ -54,7 +54,7 @@ export function formatKouziberCommaPoints(
 
 /**
  * يضع الدالة الرئيسية المعرفة في مقدمة السؤال أو التمرين داخل إطار رياضي أنيق \boxed{...}
- * كما في نماذج الأستاذ كوزيبر: \( \boxed{f(x) = ...} \)
+ * كما في نماذج الأستاذ قزيبر إبراهيم: \( \boxed{f(x) = ...} \)
  */
 export function highlightBoxedFunctionInText(text: string): string {
   if (!text || text.includes("\\boxed")) return text;
@@ -406,7 +406,7 @@ export function renderMathProseToVectorHtml(raw: string): string {
 }
 
 /**
- * يبني مستند HTML متجهي فائق الدقة (1200 DPI Vector Print PDF) مطابق لنماذج الأستاذ كوزيبر
+ * يبني مستند HTML متجهي فائق الدقة (1200 DPI Vector Print PDF) مطابق لنماذج الأستاذ قزيبر إبراهيم
  * بصفحة A4 مستقلة لكل نموذج (Modèle A في ص1، Modèle B في ص2) مع خيار إرفاق ورقة المعلم الممنظم.
  */
 export function buildKouziberVectorPrintHtml(
@@ -794,7 +794,7 @@ export function triggerKouziberVectorPrint(
 }
 
 /**
- * يبني ديباجة XeLaTeX/LaTeX نظيفة ومستقلة 100% لقوالب الأستاذ إبراهيم كوزيبر
+ * يبني ديباجة XeLaTeX/LaTeX نظيفة ومستقلة 100% لقوالب الأستاذ قزيبر إبراهيم
  * (تعمل على Overleaf وأي توزيعة TeX Live بدون صور خارجية ولا خطوط مفقودة)
  */
 export function buildKouziberAuthenticLatexPreamble(params: {
@@ -951,7 +951,7 @@ ${langBlock}
 }
 
 /**
- * يبني الترويسة الثلاثية الرشيقة (boxone × 3) المطابقة لفرض الأستاذ كوزيبر المزدوج
+ * يبني الترويسة الثلاثية الرشيقة (boxone × 3) المطابقة لفرض الأستاذ قزيبر إبراهيم المزدوج
  */
 export function buildKouziberBoxoneCartoucheLatex(params: {
   durationLabel: string;
