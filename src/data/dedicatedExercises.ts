@@ -8,6 +8,8 @@
  * - مرفق بعناصر إجابة وسلم تنقيط مفصل لكل سؤال (يُعاد توزيعه آلياً على نقطة السؤال الفعلية).
  */
 
+import { getAefeDedicatedExercise } from "./aefeDedicatedExercises";
+
 type Lang = { ar: string; fr: string };
 type Criterion = [number, Lang];
 
@@ -1603,7 +1605,7 @@ const continuiteTviReciproque2Bac: DedicatedSpec = {
 // ---------------------------------------------------------------------------
 const complexesPartie1_2Bac: DedicatedSpec = {
   id: "COMPLEXES_PARTIE1_2BAC",
-  match: /^nombres complexes \(partie 1\)$/i,
+  match: /^nombres complexes \(partie 1/i,
   build: (v) => {
     const C1 =
       v === 0
@@ -1922,7 +1924,7 @@ const barycentre1Bac: DedicatedSpec = {
 // ---------------------------------------------------------------------------
 const produitScalaireAnalytique1Bac: DedicatedSpec = {
   id: "PRODUIT_SCALAIRE_ANALYTIQUE_1BAC",
-  match: /(étude analytique du produit scalaire|produit scalaire.*applications)/i,
+  match: /(étude analytique du produit scalaire|produit scalaire.*(applications|étude analytique))/i,
   build: (v) => {
     const P =
       v === 0
@@ -2041,6 +2043,1718 @@ const produitScalaireAnalytique1Bac: DedicatedSpec = {
 };
 
 // ---------------------------------------------------------------------------
+// 33. الحساب المثلثي (الجذع المشترك العلمي والتكنولوجي — مطابق لفرض الأستاذ كوزيبر CC4alpha.tex)
+// ---------------------------------------------------------------------------
+const trigonometrieTc: DedicatedSpec = {
+  id: "TRIGONOMETRIE_TC",
+  match: /calcul trigonométrique/i,
+  build: (v) => {
+    const T =
+      v === 0
+        ? {
+            pts: "A\\left(\\frac{3\\pi}{4}\\right),\\; B\\left(-\\frac{59\\pi}{3}\\right),\\; C\\left(\\frac{37\\pi}{6}\\right)",
+            princ: "A : \\frac{3\\pi}{4},\\; B : \\frac{\\pi}{3} \\; (-20\\pi + \\frac{\\pi}{3}),\\; C : \\frac{\\pi}{6} \\; (6\\pi + \\frac{\\pi}{6})",
+            angOCOB: "\\frac{\\pi}{6}",
+            sumExpr: "\\cos\\left(\\frac{37\\pi}{6}\\right) + \\sin\\left(-\\frac{59\\pi}{3}\\right)",
+            sumVal: "\\frac{\\sqrt{3}}{2} + \\frac{\\sqrt{3}}{2} = \\sqrt{3}",
+            simpExpr: "E(x) = \\sin(x + 5\\pi) + \\sin\\left(\\frac{9\\pi}{2} - x\\right) + \\sin(13\\pi - x) + \\sin\\left(\\frac{17\\pi}{2} + x\\right)",
+            simpSteps: "-\\sin x + \\cos x + \\sin x + \\cos x = 2\\cos x",
+            polyExpr: "P(x) = \\cos^4 x - \\sin^4 x",
+            polyRed: "2\\cos^2 x - 1",
+            polyFac: "(\\sqrt{2}\\cos x - 1)(\\sqrt{2}\\cos x + 1)",
+            eqSol: "\\left\\{-\\frac{3\\pi}{4}; -\\frac{\\pi}{4}; \\frac{\\pi}{4}; \\frac{3\\pi}{4}\\right\\}",
+            ineqSol: "\\left]-\\pi; -\\frac{3\\pi}{4}\\right] \\cup \\left[-\\frac{\\pi}{4}; \\frac{\\pi}{4}\\right] \\cup \\left[\\frac{3\\pi}{4}; \\pi\\right]",
+            bc: "1",
+            ab: "\\sqrt{3} - 1",
+            ac: "\\frac{\\sqrt{6} - \\sqrt{2}}{2}",
+            aire: "\\frac{\\sqrt{3} - 1}{4}",
+          }
+        : {
+            pts: "A\\left(-\\frac{2\\pi}{3}\\right),\\; B\\left(\\frac{49\\pi}{4}\\right),\\; C\\left(-\\frac{35\\pi}{6}\\right)",
+            princ: "A : -\\frac{2\\pi}{3},\\; B : \\frac{\\pi}{4} \\; (12\\pi + \\frac{\\pi}{4}),\\; C : \\frac{\\pi}{6} \\; (-6\\pi + \\frac{\\pi}{6})",
+            angOCOB: "\\frac{\\pi}{12}",
+            sumExpr: "\\cos\\left(-\\frac{35\\pi}{6}\\right) + \\sin\\left(\\frac{49\\pi}{4}\\right)",
+            sumVal: "\\frac{\\sqrt{3} + \\sqrt{2}}{2}",
+            simpExpr: "E(x) = \\cos(x + 7\\pi) + \\cos\\left(\\frac{9\\pi}{2} - x\\right) + \\cos(12\\pi - x) + \\sin(11\\pi - x)",
+            simpSteps: "-\\cos x + \\sin x + \\cos x + \\sin x = 2\\sin x",
+            polyExpr: "P(x) = \\sin^4 x - \\cos^4 x",
+            polyRed: "2\\sin^2 x - 1",
+            polyFac: "(\\sqrt{2}\\sin x - 1)(\\sqrt{2}\\sin x + 1)",
+            eqSol: "\\left\\{-\\frac{3\\pi}{4}; -\\frac{\\pi}{4}; \\frac{\\pi}{4}; \\frac{3\\pi}{4}\\right\\}",
+            ineqSol: "\\left[-\\frac{3\\pi}{4}; -\\frac{\\pi}{4}\\right] \\cup \\left[\\frac{\\pi}{4}; \\frac{3\\pi}{4}\\right]",
+            bc: "2",
+            ab: "2(\\sqrt{3} - 1)",
+            ac: "\\sqrt{6} - \\sqrt{2}",
+            aire: "\\sqrt{3} - 1",
+          };
+    return [
+      {
+        q: L(
+          `لتكن $(\\mathcal{C})$ دائرة مثلثية مرتبطة بمعلم متعامد ممنظم مباشر $(O; \\overrightarrow{OI}; \\overrightarrow{OJ})$. حدد الأفصول المنحني الرئيسي لكل من النقط $${T.pts}$، ثم حدد القياس الرئيسي للزاوية الموجهة $(\\overrightarrow{OC}; \\overrightarrow{OB})$ واحسب $${T.sumExpr}$.`,
+          `Soit $(\\mathcal{C})$ un cercle trigonométrique muni d'un repère orthonormé direct $(O; \\overrightarrow{OI}; \\overrightarrow{OJ})$. Déterminer l'abscisse curviligne principale des points $${T.pts}$, la mesure principale de $(\\overrightarrow{OC}; \\overrightarrow{OB})$ et calculer $${T.sumExpr}$.`
+        ),
+        s: L(
+          `الأفاصيل الرئيسية في $]-\\pi; \\pi]$ هي $${T.princ}$. القياس الرئيسي لـ $(\\overrightarrow{OC}; \\overrightarrow{OB})$ هو $${T.angOCOB}$، و $${T.sumExpr} = ${T.sumVal}$.`,
+          `Abscisses principales dans $]-\\pi; \\pi]$ : $${T.princ}$. Mesure principale de $(\\overrightarrow{OC}; \\overrightarrow{OB}) = ${T.angOCOB}$, et $${T.sumExpr} = ${T.sumVal}$.`
+        ),
+        c: [C(0.75, "الأفاصيل المنحنية الرئيسية", "Abscisses principales"), C(0.5, "الزاوية الموجهة والمجموع", "Angle orienté et somme")],
+      },
+      {
+        q: L(
+          `بسط لكل عدد حقيقي $x$ التعبير المثلثي : $${T.simpExpr}$.`,
+          `Simplifier pour tout réel $x$ l'expression trigonométrique : $${T.simpExpr}$.`
+        ),
+        s: L(
+          `باستعمال علاقات الزوايا المرتبطة والدورية نجد : $E(x) = ${T.simpSteps}$.`,
+          `Par périodicité et angles associés : $E(x) = ${T.simpSteps}$.`
+        ),
+        c: [C(0.75, "تبسيط كل حد بالزوايا المرتبطة", "Angles associés"), C(0.25, "التبسيط النهائي", "Résultat simplifié")],
+      },
+      {
+        q: L(
+          `نضع لكل $x \\in \\mathbb{R}$ : $${T.polyExpr}$. بين أن $P(x) = ${T.polyRed} = ${T.polyFac}$، ثم حل في المجال $]-\\pi; \\pi]$ المعادلة $P(x) = 0$ والمتراجحة $P(x) \\ge 0$.`,
+          `Pour tout $x \\in \\mathbb{R}$, on pose $${T.polyExpr}$. Montrer que $P(x) = ${T.polyRed} = ${T.polyFac}$, puis résoudre dans $]-\\pi; \\pi]$ l'équation $P(x) = 0$ et l'inéquation $P(x) \\ge 0$.`
+        ),
+        s: L(
+          `بالتعميل واستعمال $\\cos^2 x + \\sin^2 x = 1$ نجد $P(x) = ${T.polyRed} = ${T.polyFac}$. على $]-\\pi; \\pi]$: مجموعة حلول $P(x) = 0$ هي $S_1 = ${T.eqSol}$، ومجموعة حلول $P(x) \\ge 0$ هي $S_2 = ${T.ineqSol}$.`,
+          `En factorisant avec $\\cos^2 x + \\sin^2 x = 1$, $P(x) = ${T.polyRed} = ${T.polyFac}$. Sur $]-\\pi; \\pi]$ : $S_{P(x)=0} = ${T.eqSol}$ et $S_{P(x)\\ge 0} = ${T.ineqSol}$.`
+        ),
+        c: [C(0.5, "إثبات التعميل", "Factorisation"), C(0.75, "حل المعادلة $P(x)=0$", "Équation $P(x)=0$"), C(0.75, "حل المتراجحة $P(x)\\ge 0$", "Inéquation $P(x)\\ge 0$")],
+      },
+      {
+        q: L(
+          `ليكن $ABC$ مثلثاً بحيث $BC = ${T.bc}$ و $AB = ${T.ab}$ و $\\widehat{ACB} = \\frac{\\pi}{4}$ و $\\widehat{ABC} = \\frac{\\pi}{6}$. احسب الطول $AC$ ومساحة المثلث $ABC$ وقياس الزاوية $\\widehat{CAB}$، ثم استنتج القيمة المضبوطة لكل من $\\sin\\left(\\frac{7\\pi}{12}\\right)$ و $\\cos\\left(\\frac{7\\pi}{12}\\right)$.`,
+          `Soit $ABC$ un triangle tel que $BC = ${T.bc}$, $AB = ${T.ab}$, $\\widehat{ACB} = \\frac{\\pi}{4}$ et $\\widehat{ABC} = \\frac{\\pi}{6}$. Calculer $AC$, l'aire $S$ du triangle et la mesure de $\\widehat{CAB}$, puis en déduire les valeurs exactes de $\\sin\\left(\\frac{7\\pi}{12}\\right)$ et $\\cos\\left(\\frac{7\\pi}{12}\\right)$.`
+        ),
+        s: L(
+          `بمبرهنة الكاشي نجد $AC = ${T.ac}$، والمساحة $S = \\frac{1}{2} AB \\cdot BC \\sin\\frac{\\pi}{6} = ${T.aire}$. ولدينا $\\widehat{CAB} = \\pi - \\left(\\frac{\\pi}{4} + \\frac{\\pi}{6}\\right) = \\frac{7\\pi}{12}$؛ وبقانون الجيوب $\\frac{BC}{\\sin\\widehat{A}} = \\frac{AB}{\\sin\\widehat{C}}$ نستنتج $\\sin\\left(\\frac{7\\pi}{12}\\right) = \\frac{\\sqrt{6} + \\sqrt{2}}{4}$ ثم $\\cos\\left(\\frac{7\\pi}{12}\\right) = -\\frac{\\sqrt{6} - \\sqrt{2}}{4}$.`,
+          `Par Al-Kashi, $AC = ${T.ac}$ et $S = \\frac{1}{2} AB \\cdot BC \\sin\\frac{\\pi}{6} = ${T.aire}$. $\\widehat{CAB} = \\frac{7\\pi}{12}$, et la loi des sinus $\\frac{BC}{\\sin\\widehat{A}} = \\frac{AB}{\\sin\\widehat{C}}$ donne $\\sin\\left(\\frac{7\\pi}{12}\\right) = \\frac{\\sqrt{6} + \\sqrt{2}}{4}$ puis $\\cos\\left(\\frac{7\\pi}{12}\\right) = -\\frac{\\sqrt{6} - \\sqrt{2}}{4}$.`
+        ),
+        c: [C(0.75, "حساب $AC$ والمساحة $S$", "Calcul de $AC$ et $S$"), C(0.75, "قانون الجيوب واستنتاج $\\sin(7\\pi/12)$ و $\\cos(7\\pi/12)$", "Loi des sinus et valeurs en $7\\pi/12$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 34. الإحصاء الوصفي (الجذوع المشتركة: TCS, TCT, TCLSH)
+// ---------------------------------------------------------------------------
+const statistiquesTc: DedicatedSpec = {
+  id: "STATISTIQUES_TC",
+  match: /^(statistiques?|statistique descriptive)$/i,
+  build: (v) => {
+    const S =
+      v === 0
+        ? { eff: "4, 7, 5, 4", ecc: "4,\\; 11,\\; 16,\\; 20", mode: 10, modeEff: 7, med: 10, medEcc: 11, sumX: 218, mean: "10{,}9", pct: "80\\%", sumX2: 2460, varVal: "4{,}19", stdVal: "2{,}05", newMean: "12{,}9" }
+        : { eff: "3, 5, 8, 4", ecc: "3,\\; 8,\\; 16,\\; 20", mode: 12, modeEff: 8, med: 12, medEcc: 16, sumX: 226, mean: "11{,}3", pct: "85\\%", sumX2: 2628, varVal: "3{,}71", stdVal: "1{,}93", newMean: "13{,}3" };
+    return [
+      {
+        q: L(
+          `يمثل كشف نقط قسم في فرض للرياضيات القيم $x_i \\in \\{8, 10, 12, 14\\}$ بالحصيصات الموافقة $n_i \\in \\{${S.eff}\\}$. أنشئ جدول الحصيصات المتراكمة الصاعدة وحدد الحصيص الإجمالي $N$.`,
+          `Le relevé des notes d'une classe donne les valeurs $x_i \\in \\{8, 10, 12, 14\\}$ d'effectifs respectifs $n_i \\in \\{${S.eff}\\}$. Dresser le tableau des effectifs cumulés croissants (ECC) et déterminer l'effectif total $N$.`
+        ),
+        s: L(
+          `الحصيصات المتراكمة الصاعدة على التوالي هي $${S.ecc}$، والحصيص الإجمالي هو $N = 20$.`,
+          `Les effectifs cumulés croissants sont respectivement $${S.ecc}$, et l'effectif total vaut $N = 20$.`
+        ),
+        c: [C(0.75, "جدول الحصيصات المتراكمة", "Tableau des ECC"), C(0.25, "الحصيص الإجمالي $N = 20$", "Effectif total $N = 20$")],
+      },
+      {
+        q: L(
+          `حدد منوال هذه المتسلسلة الإحصائية، ثم حدد القيمة الوسطية $M_e$ مع التعليل.`,
+          `Déterminer le mode de cette série statistique, puis déterminer sa médiane $M_e$ en justifiant.`
+        ),
+        s: L(
+          `المنوال هو $${S.mode}$ (أكبر حصيص $${S.modeEff}$). وبما أن $\\frac{N}{2} = 10$ وأصغر حصيص متراكم أكبر من أو يساوي $10$ هو $${S.medEcc}$ الموافق للقيمة $${S.med}$، فإن $M_e = ${S.med}$.`,
+          `Le mode est $${S.mode}$ (effectif maximal $${S.modeEff}$). Comme $\\frac{N}{2} = 10$ et que le premier ECC $\\ge 10$ est $${S.medEcc}$ (associé à $${S.med}$), la médiane vaut $M_e = ${S.med}$.`
+        ),
+        c: [C(0.5, "تحديد المنوال", "Mode"), C(0.75, "تحديد القيمة الوسطية مع التعليل", "Médiane justifiée")],
+      },
+      {
+        q: L(
+          `احسب المعدل الحسابي $\\bar{x}$ لهذه المتسلسلة، ثم حدد النسبة المئوية للتلاميذ الذين حصلوا على نقطة أكبر من أو تساوي $10$.`,
+          `Calculer la moyenne arithmétique $\\bar{x}$ de cette série, puis déterminer le pourcentage d'élèves ayant obtenu une note supérieure ou égale à $10$.`
+        ),
+        s: L(
+          `$\\bar{x} = \\frac{\\sum n_i x_i}{N} = \\frac{${S.sumX}}{20} = ${S.mean}$، ونسبة التلاميذ الحاصلين على $x_i \\ge 10$ هي $${S.pct}$.`,
+          `$\\bar{x} = \\frac{\\sum n_i x_i}{N} = \\frac{${S.sumX}}{20} = ${S.mean}$, et le pourcentage d'élèves ayant $x_i \\ge 10$ est de $${S.pct}$.`
+        ),
+        c: [C(0.75, "حساب المعدل الحسابي $\\bar{x}$", "Calcul de $\\bar{x}$"), C(0.5, "النسبة المئوية", "Pourcentage")],
+      },
+      {
+        q: L(
+          `احسب المغايرة $V$ والانحراف الطرازي $\\sigma$ لهذه المتسلسلة، ثم استنتج دون إعادة الحساب المعدل الجديد $\\bar{y}$ والانحراف الطرازي $\\sigma_y$ إذا أضفنا نقطتين لكل تلميذ ($y_i = x_i + 2$).`,
+          `Calculer la variance $V$ et l'écart-type $\\sigma$ de cette série, puis en déduire sans tout recalculer la nouvelle moyenne $\\bar{y}$ et le nouvel écart-type $\\sigma_y$ si l'on ajoute $2$ points à chaque élève ($y_i = x_i + 2$).`
+        ),
+        s: L(
+          `$V = \\frac{\\sum n_i x_i^2}{N} - \\bar{x}^2 = \\frac{${S.sumX2}}{20} - (${S.mean})^2 = ${S.varVal}$ ومنه $\\sigma = \\sqrt{V} \\approx ${S.stdVal}$. عند إضافة $2$ لكل قيمة: $\\bar{y} = \\bar{x} + 2 = ${S.newMean}$ بينما لا يتغير التشتت: $\\sigma_y = \\sigma \\approx ${S.stdVal}$.`,
+          `$V = \\frac{${S.sumX2}}{20} - (${S.mean})^2 = ${S.varVal}$, d'où $\\sigma = \\sqrt{V} \\approx ${S.stdVal}$. Par translation $y_i = x_i + 2$ : $\\bar{y} = \\bar{x} + 2 = ${S.newMean}$ et $\\sigma_y = \\sigma \\approx ${S.stdVal}$.`
+        ),
+        c: [C(1.0, "حساب المغايرة $V$ والانحراف $\\sigma$", "Variance $V$ et écart-type $\\sigma$"), C(0.5, "تأثير الإزاحة على $\\bar{y}$ و $\\sigma_y$", "Effet de $y_i = x_i + 2$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 35. التحويلات الاعتيادية في المستوى (الجذع المشترك العلمي والتكنولوجي)
+// ---------------------------------------------------------------------------
+const transformationsPlanTc: DedicatedSpec = {
+  id: "TRANSFORMATIONS_PLAN_TC",
+  match: /^transformations usuelles dans le plan$/i,
+  build: (v) => {
+    const k = v === 0 ? 2 : 3;
+    return [
+      {
+        q: L(
+          `ليكن $ABCD$ متوازي أضلاع في المستوى و $t$ الإزاحة ذات المتجهة $\\overrightarrow{AB}$. حدد صورتي النقطتين $A$ و $D$ بالإزاحة $t$، ثم أنشئ النقطة $E = t(B)$ وبين أن $B$ منتصف القطعة $[AE]$.`,
+          `Soit $ABCD$ un parallélogramme et $t$ la translation de vecteur $\\overrightarrow{AB}$. Déterminer $t(A)$ et $t(D)$, puis construire $E = t(B)$ et montrer que $B$ est le milieu de $[AE]$.`
+        ),
+        s: L(
+          `$t(A) = B$ لأن $\\overrightarrow{AB} = \\overrightarrow{AB}$، و $t(D) = C$ لأن $ABCD$ متوازي أضلاع ($\\overrightarrow{DC} = \\overrightarrow{AB}$). كما أن $E = t(B) \\iff \\overrightarrow{BE} = \\overrightarrow{AB}$، إذن $B$ منتصف $[AE]$.`,
+          `$t(A) = B$ et $t(D) = C$ car $\\overrightarrow{DC} = \\overrightarrow{AB}$. De plus, $E = t(B) \\iff \\overrightarrow{BE} = \\overrightarrow{AB}$, donc $B$ est le milieu de $[AE]$.`
+        ),
+        c: [C(0.75, "تحديد $t(A)$ و $t(D)$", "Images $t(A)$ et $t(D)$"), C(0.5, "تعليل أن $B$ منتصف $[AE]$", "$B$ milieu de $[AE]$")],
+      },
+      {
+        q: L(
+          `ليكن $h$ التحاكي الذي مركزه $A$ ونسبته $k = ${k}$. أنشئ النقطتين $B' = h(B)$ و $D' = h(D)$، ثم عبر عن المتجهة $\\overrightarrow{B'D'}$ بدلالة $\\overrightarrow{BD}$.`,
+          `Soit $h$ l'homothétie de centre $A$ et de rapport $k = ${k}$. Construire $B' = h(B)$ et $D' = h(D)$, puis exprimer $\\overrightarrow{B'D'}$ en fonction de $\\overrightarrow{BD}$.`
+        ),
+        s: L(
+          `لدينا $\\overrightarrow{AB'} = ${k}\\overrightarrow{AB}$ و $\\overrightarrow{AD'} = ${k}\\overrightarrow{AD}$، وبالخاصية المميزة للتحاكي $\\overrightarrow{B'D'} = ${k}\\overrightarrow{BD}$.`,
+          `Par définition $\\overrightarrow{AB'} = ${k}\\overrightarrow{AB}$ et $\\overrightarrow{AD'} = ${k}\\overrightarrow{AD}$ ; par la propriété fondamentale de l'homothétie, $\\overrightarrow{B'D'} = ${k}\\overrightarrow{BD}$.`
+        ),
+        c: [C(0.5, "إنشاء $B'$ و $D'$", "Construction de $B'$ et $D'$"), C(0.75, "العلاقة $\\overrightarrow{B'D'} = ${k}\\overrightarrow{BD}$", "Relation vectorielle")],
+      },
+      {
+        q: L(
+          `بين أن المستقيمين $(B'D')$ و $(BD)$ متوازيان، واحسب النسبة $\\frac{B'D'}{BD}$.`,
+          `Montrer que les droites $(B'D')$ et $(BD)$ sont parallèles et calculer le rapport $\\frac{B'D'}{BD}$.`
+        ),
+        s: L(
+          `بما أن $\\overrightarrow{B'D'} = ${k}\\overrightarrow{BD}$ فالمتجهتان مستقيميتان ومنه $(B'D') \\parallel (BD)$، والمسافة تحقق $B'D' = ${k}\\,BD$ أي $\\frac{B'D'}{BD} = ${k}$.`,
+          `Comme $\\overrightarrow{B'D'} = ${k}\\overrightarrow{BD}$, les droites $(B'D')$ et $(BD)$ sont parallèles et $B'D' = ${k}\\,BD$, d'où $\\frac{B'D'}{BD} = ${k}$.`
+        ),
+        c: [C(0.5, "التوازي", "Parallélisme"), C(0.5, "حساب النسبة", "Calcul du rapport")],
+      },
+      {
+        q: L(
+          `لتكن $I$ منتصف $[BD]$ و $I' = h(I)$. باستعمال خاصية الحفاظ على المنتصف، بين أن $I'$ منتصف $[B'D']$ وأن النقط $A$ و $I$ و $I'$ مستقيمية.`,
+          `Soit $I$ le milieu de $[BD]$ et $I' = h(I)$. En utilisant la conservation du milieu, montrer que $I'$ est le milieu de $[B'D']$ et que les points $A$, $I$ et $I'$ sont alignés.`
+        ),
+        s: L(
+          `التحاكي يحافظ على منتصف قطعة، وبما أن $h(B)=B'$ و $h(D)=D'$ و $I$ منتصف $[BD]$ فإن $I' = h(I)$ منتصف $[B'D']$. ولدينا $\\overrightarrow{AI'} = ${k}\\overrightarrow{AI}$ إذن $A, I, I'$ مستقيمية.`,
+          `L'homothétie conserve le milieu : $I' = h(I)$ est le milieu de $[B'D']$. De plus $\\overrightarrow{AI'} = ${k}\\overrightarrow{AI}$, donc $A, I, I'$ sont alignés.`
+        ),
+        c: [C(0.75, "الحفاظ على المنتصف", "Conservation du milieu"), C(0.75, "استقامية $A, I, I'$", "Alignement de $A, I, I'$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 36. الجداء السلمي في المستوى — الدراسة الهندسية والمترية (الجذع المشترك العلمي والتكنولوجي)
+// ---------------------------------------------------------------------------
+const produitScalaireTc: DedicatedSpec = {
+  id: "PRODUIT_SCALAIRE_TC",
+  match: /^produit scalaire dans le plan$/i,
+  build: (v) => {
+    const P =
+      v === 0
+        ? { ab: 4, ac: 6, dot: 12, bc2: 28, bc: "2\\sqrt{7}", ai2: 19, ai: "\\sqrt{19}", kLoc: 50, mi2: 18, rLoc: "3\\sqrt{2}" }
+        : { ab: 6, ac: 8, dot: 24, bc2: 52, bc: "2\\sqrt{13}", ai2: 37, ai: "\\sqrt{37}", kLoc: 76, mi2: 25, rLoc: "5" };
+    return [
+      {
+        q: L(
+          `ليكن $ABC$ مثلثاً بحيث $AB = ${P.ab}$ و $AC = ${P.ac}$ و $\\widehat{BAC} = \\frac{\\pi}{3}$. احسب الجداء السلمي $\\overrightarrow{AB} \\cdot \\overrightarrow{AC}$.`,
+          `Soit $ABC$ un triangle tel que $AB = ${P.ab}$, $AC = ${P.ac}$ et $\\widehat{BAC} = \\frac{\\pi}{3}$. Calculer le produit scalaire $\\overrightarrow{AB} \\cdot \\overrightarrow{AC}$.`
+        ),
+        s: L(
+          `$\\overrightarrow{AB} \\cdot \\overrightarrow{AC} = AB \\times AC \\times \\cos\\left(\\frac{\\pi}{3}\\right) = ${P.ab} \\times ${P.ac} \\times \\frac{1}{2} = ${P.dot}$.`,
+          `$\\overrightarrow{AB} \\cdot \\overrightarrow{AC} = AB \\times AC \\times \\cos\\left(\\frac{\\pi}{3}\\right) = ${P.ab} \\times ${P.ac} \\times \\frac{1}{2} = ${P.dot}$.`
+        ),
+        c: [C(0.5, "الصيغة المثلثية للجداء السلمي", "Formule trigonométrique"), C(0.5, "النتيجة العددية", "Valeur numérique")],
+      },
+      {
+        q: L(
+          `بتطبيق مبرهنة الكاشي في المثلث $ABC$، احسب الطول $BC$.`,
+          `En appliquant le théorème d'Al-Kashi dans le triangle $ABC$, calculer la longueur $BC$.`
+        ),
+        s: L(
+          `$BC^2 = AB^2 + AC^2 - 2\\overrightarrow{AB} \\cdot \\overrightarrow{AC} = ${P.ab * P.ab} + ${P.ac * P.ac} - ${2 * P.dot} = ${P.bc2}$، ومنه $BC = ${P.bc}$.`,
+          `$BC^2 = AB^2 + AC^2 - 2\\overrightarrow{AB} \\cdot \\overrightarrow{AC} = ${P.bc2}$, d'où $BC = ${P.bc}$.`
+        ),
+        c: [C(0.75, "تطبيق مبرهنة الكاشي", "Théorème d'Al-Kashi"), C(0.5, "استنتاج $BC$", "Calcul de $BC$")],
+      },
+      {
+        q: L(
+          `لتكن $I$ منتصف القطعة $[BC]$. باستعمال مبرهنة المتوسط، احسب طول المتوسط $AI$.`,
+          `Soit $I$ le milieu du segment $[BC]$. À l'aide du théorème de la médiane, calculer la longueur $AI$.`
+        ),
+        s: L(
+          `حسب مبرهنة المتوسط : $AB^2 + AC^2 = 2AI^2 + \\frac{1}{2}BC^2$، أي $${P.ab * P.ab + P.ac * P.ac} = 2AI^2 + ${P.bc2 / 2}$ ومنه $AI^2 = ${P.ai2}$ أي $AI = ${P.ai}$.`,
+          `Par le théorème de la médiane : $AB^2 + AC^2 = 2AI^2 + \\frac{1}{2}BC^2$, d'où $2AI^2 = ${2 * P.ai2}$ et $AI = ${P.ai}$.`
+        ),
+        c: [C(0.75, "صيغة مبرهنة المتوسط", "Théorème de la médiane"), C(0.5, "حساب $AI$", "Valeur de $AI$")],
+      },
+      {
+        q: L(
+          `حدد طبيعة وعناصر المجموعة $(\\Gamma)$ للنقط $M$ من المستوى التي تحقق : $MB^2 + MC^2 = ${P.kLoc}$.`,
+          `Déterminer la nature et les éléments caractéristiques de l'ensemble $(\\Gamma)$ des points $M$ du plan vérifiant : $MB^2 + MC^2 = ${P.kLoc}$.`
+        ),
+        s: L(
+          `لدينا $MB^2 + MC^2 = 2MI^2 + \\frac{1}{2}BC^2 = 2MI^2 + ${P.bc2 / 2}$. إذن $MB^2 + MC^2 = ${P.kLoc} \\iff MI^2 = ${P.mi2} \\iff MI = ${P.rLoc}$، فالمجموعة $(\\Gamma)$ دائرة مركزها $I$ وشعاعها $R = ${P.rLoc}$.`,
+          `$MB^2 + MC^2 = 2MI^2 + ${P.bc2 / 2} = ${P.kLoc} \\iff MI^2 = ${P.mi2} \\iff MI = ${P.rLoc}$ : $(\\Gamma)$ est le cercle de centre $I$ et de rayon $R = ${P.rLoc}$.`
+        ),
+        c: [C(0.75, "اختزال $MB^2 + MC^2$ بدلالة $MI$", "Réduction par la médiane"), C(0.75, "تحديد المركز والشعاع", "Centre et rayon du cercle")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 37. الهندسة الفضائية التركيبية (الجذع المشترك العلمي والتكنولوجي — التوازي والتعامد والحجوم)
+// ---------------------------------------------------------------------------
+const geometrieEspaceTc: DedicatedSpec = {
+  id: "GEOMETRIE_ESPACE_TC",
+  match: /^géométrie dans l'espace/i,
+  build: (v) => {
+    const E =
+      v === 0
+        ? { a: 4, h: 6, ac: "4\\sqrt{2}", sc2: 68, sc: "2\\sqrt{17}", vol: 32, volRed: 4 }
+        : { a: 6, h: 8, ac: "6\\sqrt{2}", sc2: 136, sc: "2\\sqrt{34}", vol: 96, volRed: 12 };
+    return [
+      {
+        q: L(
+          `ليكن $SABCD$ هرماً قاعدته مربع $ABCD$ طول ضلعه $a = ${E.a}\\text{ cm}$، وارتفاعه $[SA]$ عمودي على المستوى $(ABCD)$ بحيث $SA = ${E.h}\\text{ cm}$. احسب الطولين $AC$ و $SC$.`,
+          `Soit $SABCD$ une pyramide de base carrée $ABCD$ de côté $a = ${E.a}\\text{ cm}$ et de hauteur $[SA]$ orthogonale au plan $(ABCD)$ avec $SA = ${E.h}\\text{ cm}$. Calculer les longueurs $AC$ et $SC$.`
+        ),
+        s: L(
+          `في المربع $ABCD$ لدينا $AC = a\\sqrt{2} = ${E.ac}\\text{ cm}$. وبما أن $(SA) \\perp (ABCD)$ فإن المثلث $SAC$ قائم الزاوية في $A$، ومنه $SC = \\sqrt{SA^2 + AC^2} = \\sqrt{${E.sc2}} = ${E.sc}\\text{ cm}$.`,
+          `Dans le carré $ABCD$, $AC = ${E.ac}\\text{ cm}$. Comme $(SA) \\perp (ABCD)$, $SAC$ est rectangle en $A$, d'où $SC = \\sqrt{SA^2 + AC^2} = ${E.sc}\\text{ cm}$.`
+        ),
+        c: [C(0.5, "حساب القطر $AC$", "Calcul de $AC$"), C(0.75, "تعليل التعامد وحساب $SC$", "Pythagore dans $SAC$")],
+      },
+      {
+        q: L(
+          `بين أن المستقيم $(BC)$ عمودي على المستوى $(SAB)$، ثم استنتج طبيعة المثلث $SBC$.`,
+          `Montrer que la droite $(BC)$ est orthogonale au plan $(SAB)$, puis en déduire la nature du triangle $SBC$.`
+        ),
+        s: L(
+          `لدينا $(BC) \\perp (AB)$ ($ABCD$ مربع) و $(BC) \\perp (SA)$ لأن $(SA) \\perp (ABCD)$، والمستقيمان $(AB)$ و $(SA)$ متقاطعان في $A$ ضمن $(SAB)$؛ إذن $(BC) \\perp (SAB)$، ومنه $(BC) \\perp (SB)$ فالمثلث $SBC$ قائم الزاوية في $B$.`,
+          `$(BC) \\perp (AB)$ et $(BC) \\perp (SA)$ (car $(SA) \\perp (ABCD)$), deux droites sécantes de $(SAB)$, donc $(BC) \\perp (SAB)$. Ainsi $(BC) \\perp (SB)$ et $SBC$ est rectangle en $B$.`
+        ),
+        c: [C(0.75, "تعامد $(BC)$ مع مستقيمين متقاطعين من $(SAB)$", "Orthogonalité droite-plan"), C(0.5, "استنتاج أن $SBC$ قائم في $B$", "Nature de $SBC$")],
+      },
+      {
+        q: L(
+          `لتكن $I$ و $J$ منتصفي القطعتين $[SA]$ و $[SB]$ على التوالي. بين أن $(IJ) \\parallel (CD)$ واستنتج أن المستقيم $(IJ)$ يوازي المستوى $(SCD)$.`,
+          `Soient $I$ et $J$ les milieux respectifs de $[SA]$ et $[SB]$. Montrer que $(IJ) \\parallel (CD)$ et en déduire que la droite $(IJ)$ est parallèle au plan $(SCD)$.`
+        ),
+        s: L(
+          `في المثلث $SAB$ يمر $(IJ)$ بمنتصفي ضلعين إذن $(IJ) \\parallel (AB)$، وبما أن $(AB) \\parallel (CD)$ فإن $(IJ) \\parallel (CD)$. وبما أن $(CD) \\subset (SCD)$ فإن $(IJ) \\parallel (SCD)$.`,
+          `Par le théorème des milieux dans $SAB$, $(IJ) \\parallel (AB)$ ; or $(AB) \\parallel (CD)$, donc $(IJ) \\parallel (CD) \\subset (SCD)$, d'où $(IJ) \\parallel (SCD)$.`
+        ),
+        c: [C(0.75, "توازي $(IJ)$ و $(CD)$", "$(IJ) \\parallel (CD)$"), C(0.5, "توازي $(IJ)$ والمستوى $(SCD)$", "Parallélisme droite-plan")],
+      },
+      {
+        q: L(
+          `احسب حجم الهرم $SABCD$، ثم استنتج حجم الهرم المصغر المحصل عليه بقطع $SABCD$ بمستوى موازٍ للقاعدة يمر من $I$.`,
+          `Calculer le volume $V$ de la pyramide $SABCD$, puis en déduire le volume $V'$ de la pyramide réduite obtenue par section par le plan parallèle à la base passant par $I$.`
+        ),
+        s: L(
+          `$V = \\frac{1}{3} \\times a^2 \\times SA = \\frac{1}{3} \\times ${E.a * E.a} \\times ${E.h} = ${E.vol}\\text{ cm}^3$. نسبة التصغير هي $k = \\frac{SI}{SA} = \\frac{1}{2}$، إذن $V' = k^3 V = \\frac{1}{8} \\times ${E.vol} = ${E.volRed}\\text{ cm}^3$.`,
+          `$V = \\frac{1}{3} \\times ${E.a}^2 \\times ${E.h} = ${E.vol}\\text{ cm}^3$. Le rapport de réduction vaut $k = \\frac{1}{2}$, donc $V' = k^3 V = \\frac{${E.vol}}{8} = ${E.volRed}\\text{ cm}^3$.`
+        ),
+        c: [C(0.75, "حساب الحجم $V$", "Calcul de $V$"), C(0.5, "توظيف نسبة التصغير $k^3$", "Volume réduit $k^3 V$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 38. المجموعات والترتيب في R (الجذع المشترك التكنولوجي — 12h)
+// ---------------------------------------------------------------------------
+const ensemblesOrdreTct: DedicatedSpec = {
+  id: "ENSEMBLES_ORDRE_TCT",
+  match: /^ensembles de nombres et ordre dans r$/i,
+  build: (v) => {
+    const base = ensemblesNombresTcs.build(v);
+    const ord = ordreDansRTcs.build(v);
+    return [base[0], base[2], ord[1], ord[2]];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 39. الحدوديات والمعادلات والمتراجحات والنظمات (الجذع المشترك التكنولوجي — 14h)
+// ---------------------------------------------------------------------------
+const polynomesEquationsTct: DedicatedSpec = {
+  id: "POLYNOMES_EQUATIONS_TCT",
+  match: /^polynômes, équations, inéquations et systèmes$/i,
+  build: (v) => {
+    const poly = polynomesTcs.build(v);
+    const eq = equationsSystemesTcs.build(v);
+    return [poly[0], poly[1], eq[0], eq[2]];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 40. الدوال العددية الاعتيادية (الجذع المشترك للآداب والعلوم الإنسانية — 12h)
+// ---------------------------------------------------------------------------
+const fonctionsUsuellesTclsh: DedicatedSpec = {
+  id: "FONCTIONS_USUELLES_TCLSH",
+  match: /^fonctions numériques usuelles$/i,
+  build: (v) => {
+    const F =
+      v === 0
+        ? { fExpr: "x^2 - 4x + 3", can: "(x - 2)^2 - 1", sx: 2, sy: -1, gExpr: "\\frac{2}{x - 1}", dg: "\\mathbb{R} \\setminus \\{1\\}", gImg: "g(2) = 2,\\; g(3) = 1" }
+        : { fExpr: "x^2 - 6x + 5", can: "(x - 3)^2 - 4", sx: 3, sy: -4, gExpr: "\\frac{3}{x - 2}", dg: "\\mathbb{R} \\setminus \\{2\\}", gImg: "g(3) = 3,\\; g(5) = 1" };
+    return [
+      {
+        q: L(
+          `نعتبر الدالة العددية $f$ المعرفة على $\\mathbb{R}$ بـ : $f(x) = ${F.fExpr}$. تحقق أن $f(x) = ${F.can}$ لكل $x \\in \\mathbb{R}$، ثم حدد رأس الشلجم $(C_f)$ ومحور تماثله.`,
+          `Soit $f$ la fonction définie sur $\\mathbb{R}$ par : $f(x) = ${F.fExpr}$. Vérifier que $f(x) = ${F.can}$, puis préciser le sommet et l'axe de symétrie de la parabole $(C_f)$.`
+        ),
+        s: L(
+          `بالنشر نتحقق من $f(x) = ${F.can}$؛ المنحنى $(C_f)$ شلجم رأسه $S(${F.sx}; ${F.sy})$ ومحور تماثله المستقيم $x = ${F.sx}$.`,
+          `Par développement $f(x) = ${F.can}$. $(C_f)$ est une parabole de sommet $S(${F.sx}; ${F.sy})$ et d'axe de symétrie $x = ${F.sx}$.`
+        ),
+        c: [C(0.5, "الشكل القانوني", "Forme canonique"), C(0.5, "الرأس ومحور التماثل", "Sommet et axe")],
+      },
+      {
+        q: L(
+          `ضع جدول تغيرات الدالة $f$ على $\\mathbb{R}$ واستنتج قيمتها الدنيا، ثم حل في $\\mathbb{R}$ المعادلة $f(x) = 0$.`,
+          `Dresser le tableau de variations de $f$ sur $\\mathbb{R}$, préciser son minimum, puis résoudre dans $\\mathbb{R}$ l'équation $f(x) = 0$.`
+        ),
+        s: L(
+          `بما أن $a = 1 > 0$ فإن $f$ تناقصية على $]-\\infty; ${F.sx}]$ وتزايدية على $[${F.sx}; +\\infty[$ وقيمتها الدنيا هي $f(${F.sx}) = ${F.sy}$. ولدينا $f(x) = 0 \\iff x = 1$ أو $x = ${2 * F.sx - 1}$.`,
+          `Comme $a = 1 > 0$, $f$ décroît sur $]-\\infty; ${F.sx}]$ et croît sur $[${F.sx}; +\\infty[$ (minimum $${F.sy}$ en $x = ${F.sx}$). $f(x) = 0$ a pour solutions $1$ et $${2 * F.sx - 1}$.`
+        ),
+        c: [C(0.75, "جدول التغيرات والقيمة الدنيا", "Variations et minimum"), C(0.5, "حل المعادلة $f(x)=0$", "Solutions de $f(x)=0$")],
+      },
+      {
+        q: L(
+          `نعتبر الدالة $g$ المعرفة بـ : $g(x) = ${F.gExpr}$. حدد مجموعة تعريفها $D_g$، ضع جدول تغيراتها، واحسب صورتي العددين المناسبين لإنشاء الهذلول $(C_g)$ مع $(C_f)$ في معلم متعامد ممنظم.`,
+          `On considère la fonction $g$ définie par $g(x) = ${F.gExpr}$. Déterminer son ensemble de définition $D_g$, dresser son tableau de variations et tracer l'hyperbole $(C_g)$ et la parabole $(C_f)$ dans un repère orthonormé.`
+        ),
+        s: L(
+          `$D_g = ${F.dg}$؛ البسط موجب قطعا إذن $g$ تناقصية قطعا على كل من مجالي تعريفها ومقارباها $x = ${F.sx - 1}$ و $y = 0$ (مع $${F.gImg}$).`,
+          `$D_g = ${F.dg}$ ; le numérateur étant strictement positif, $g$ est strictement décroissante sur chacun des deux intervalles de $D_g$, d'asymptotes $x = ${F.sx - 1}$ et $y = 0$ ($${F.gImg}$).`
+        ),
+        c: [C(0.5, "مجموعة التعريف والتغيرات", "Domaine et variations"), C(0.75, "المقاربان والتمثيل المبياني", "Asymptotes et tracé")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 41. المجموعات والتطبيقات (الأولى بكالوريا علوم رياضية — 12h)
+// ---------------------------------------------------------------------------
+const ensemblesApplications1BacSm: DedicatedSpec = {
+  id: "ENSEMBLES_APPLICATIONS_1BAC_SM",
+  match: /^ensembles et applications$/i,
+  build: (v) => {
+    const E =
+      v === 0
+        ? {
+            ineqA: "|x - 1| \\le 2",
+            ineqB: "x^2 - 4x + 3 \\le 0",
+            intA: "[-1; 3]",
+            intB: "[1; 3]",
+            compA: "]-\\infty; -1[ \\cup ]3; +\\infty[",
+            fExpr: "x^2 - 2x + 3",
+            fCan: "(x - 1)^2 + 2",
+            ce: "f(0) = f(2) = 3",
+            minF: 2,
+            piv: 1,
+            recip: "1 + \\sqrt{y - 2}",
+          }
+        : {
+            ineqA: "|x - 2| \\le 3",
+            ineqB: "x^2 - 6x + 5 \\le 0",
+            intA: "[-1; 5]",
+            intB: "[1; 5]",
+            compA: "]-\\infty; -1[ \\cup ]5; +\\infty[",
+            fExpr: "x^2 - 4x + 5",
+            fCan: "(x - 2)^2 + 1",
+            ce: "f(1) = f(3) = 2",
+            minF: 1,
+            piv: 2,
+            recip: "2 + \\sqrt{y - 1}",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر المجموعتين $A = \\{x \\in \\mathbb{R} \\mid ${E.ineqA}\\}$ و $B = \\{x \\in \\mathbb{R} \\mid ${E.ineqB}\\}$. اكتب $A$ و $B$ على شكل مجالين، ثم حدد $A \\cap B$ و $A \\cup B$ و $\\overline{A}$ في $\\mathbb{R}$.`,
+          `On considère les ensembles $A = \\{x \\in \\mathbb{R} \\mid ${E.ineqA}\\}$ et $B = \\{x \\in \\mathbb{R} \\mid ${E.ineqB}\\}$. Écrire $A$ et $B$ sous forme d'intervalles, puis déterminer $A \\cap B$, $A \\cup B$ et le complémentaire $\\overline{A}$ dans $\\mathbb{R}$.`
+        ),
+        s: L(
+          `$A = ${E.intA}$ و $B = ${E.intB}$. بما أن $B \\subset A$ فإن $A \\cap B = ${E.intB}$ و $A \\cup B = ${E.intA}$، ومتممة $A$ في $\\mathbb{R}$ هي $\\overline{A} = ${E.compA}$.`,
+          `$A = ${E.intA}$ et $B = ${E.intB}$. Comme $B \\subset A$, $A \\cap B = ${E.intB}$, $A \\cup B = ${E.intA}$ et $\\overline{A} = ${E.compA}$.`
+        ),
+        c: [C(0.75, "كتابة $A$ و $B$ كمجالين", "Intervalles $A$ et $B$"), C(0.75, "التقاطع والاتحاد والمتممة", "$A\\cap B$, $A\\cup B$ et $\\overline{A}$")],
+      },
+      {
+        q: L(
+          `نعتبر التطبيق $f : \\mathbb{R} \\to \\mathbb{R}$ المعرف بـ $f(x) = ${E.fExpr}$. هل $f$ تبايني؟ هل هو شمولي؟ علل إجابتك.`,
+          `Soit l'application $f : \\mathbb{R} \\to \\mathbb{R}$ définie par $f(x) = ${E.fExpr}$. L'application $f$ est-elle injective ? Est-elle surjective ? Justifier.`
+        ),
+        s: L(
+          `لدينا $f(x) = ${E.fCan}$. التطبيق $f$ غير تبايني لأن $${E.ce}$ مع تباين السابقين، وغير شمولي لأن $f(x) \\ge ${E.minF}$ لكل $x \\in \\mathbb{R}$ فالعدد $0$ مثلاً ليس له سابق.`,
+          `$f(x) = ${E.fCan}$ : $f$ n'est pas injective car $${E.ce}$, et n'est pas surjective car $f(x) \\ge ${E.minF}$ pour tout $x \\in \\mathbb{R}$ ($0$ n'a aucun antécédent).`
+        ),
+        c: [C(0.5, "نفي التباينية بمثال مضاد", "Non-injectivité"), C(0.5, "نفي الشمولية", "Non-surjectivité")],
+      },
+      {
+        q: L(
+          `ليكن $g$ التطبيق المعرف من $I = [${E.piv}; +\\infty[$ نحو $J = [${E.minF}; +\\infty[$ بـ $g(x) = ${E.fExpr}$. بين أن $g$ تقابل من $I$ نحو $J$ وحدد تطبيقه العكسي $g^{-1}$.`,
+          `Soit $g$ l'application définie de $I = [${E.piv}; +\\infty[$ dans $J = [${E.minF}; +\\infty[$ par $g(x) = ${E.fExpr}$. Montrer que $g$ est bijective de $I$ sur $J$ et déterminer $g^{-1}(y)$ pour tout $y \\in J$.`
+        ),
+        s: L(
+          `لكل $y \\in [${E.minF}; +\\infty[$ و $x \\in [${E.piv}; +\\infty[$ : $g(x) = y \\iff (x - ${E.piv})^2 = y - ${E.minF} \\iff x = ${E.recip} \\in I$ (حل وحيد). إذن $g$ تقابل وتطبيقه العكسي $g^{-1}(y) = ${E.recip}$.`,
+          `Pour tout $y \\in J$ et $x \\in I$, $g(x) = y \\iff (x - ${E.piv})^2 = y - ${E.minF} \\iff x = ${E.recip} \\in I$ (unique) : $g$ est bijective et $g^{-1}(y) = ${E.recip}$.`
+        ),
+        c: [C(0.75, "إثبات التقابل بالمعادلة $g(x)=y$", "Preuve de la bijection"), C(0.75, "تعبير $g^{-1}(y)$", "Expression de $g^{-1}(y)$")],
+      },
+      {
+        q: L(
+          `تحقق حسابياً أنه لكل $x \\in I$ لدينا $(g^{-1} \\circ g)(x) = x$، ثم حدد الصورة المباشرة $g([${E.piv}; ${E.piv + 2}])$.`,
+          `Vérifier par le calcul que $(g^{-1} \\circ g)(x) = x$ pour tout $x \\in I$, puis déterminer l'image directe $g([${E.piv}; ${E.piv + 2}])$.`
+        ),
+        s: L(
+          `$(g^{-1} \\circ g)(x) = ${E.piv} + \\sqrt{(x - ${E.piv})^2} = ${E.piv} + |x - ${E.piv}| = x$ لأن $x \\ge ${E.piv}$. وبما أن $g$ تزايدية على $I$ فإن $g([${E.piv}; ${E.piv + 2}]) = [${E.minF}; ${E.minF + 4}]$.`,
+          `$(g^{-1} \\circ g)(x) = ${E.piv} + |x - ${E.piv}| = x$ car $x \\ge ${E.piv}$. $g$ étant croissante sur $I$, $g([${E.piv}; ${E.piv + 2}]) = [${E.minF}; ${E.minF + 4}]$.`
+        ),
+        c: [C(0.5, "التحقق من $g^{-1} \\circ g = \\mathrm{id}_I$", "Vérification de $g^{-1} \\circ g$"), C(0.5, "الصورة المباشرة للمجال", "Image directe")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 42. الحساب المثلثي وصيغ التحويل (الأولى بكالوريا علوم رياضية وتجريبية وتكنولوجية)
+// ---------------------------------------------------------------------------
+const trigonometrie1Bac: DedicatedSpec = {
+  id: "TRIGONOMETRIE_1BAC",
+  match: /calcul trigonométrique/i,
+  build: (v) => {
+    const T =
+      v === 0
+        ? {
+            ang: "\\frac{\\pi}{12}",
+            decomp: "\\frac{\\pi}{3} - \\frac{\\pi}{4}",
+            cosVal: "\\frac{\\sqrt{6} + \\sqrt{2}}{4}",
+            sinVal: "\\frac{\\sqrt{6} - \\sqrt{2}}{4}",
+            idDup: "\\frac{\\sin(2x)}{1 + \\cos(2x)} = \\tan x",
+            condDup: "x \\neq \\frac{\\pi}{2} + k\\pi",
+            tanAng: "\\frac{\\pi}{12}",
+            tanVal: "2 - \\sqrt{3}",
+            linExpr: "E(x) = \\sqrt{3}\\cos x + \\sin x",
+            linRed: "2\\cos\\left(x - \\frac{\\pi}{6}\\right)",
+            eqR: "x = \\frac{5\\pi}{12} + 2k\\pi \\text{ ou } x = -\\frac{\\pi}{12} + 2k\\pi \\; (k \\in \\mathbb{Z})",
+            eqInt: "\\left\\{-\\frac{\\pi}{12}; \\frac{5\\pi}{12}\\right\\}",
+            ineqRhs: "1",
+            ineqSol: "\\left[0; \\frac{\\pi}{2}\\right] \\cup \\left[\\frac{11\\pi}{6}; 2\\pi\\right]",
+          }
+        : {
+            ang: "\\frac{5\\pi}{12}",
+            decomp: "\\frac{\\pi}{4} + \\frac{\\pi}{6}",
+            cosVal: "\\frac{\\sqrt{6} - \\sqrt{2}}{4}",
+            sinVal: "\\frac{\\sqrt{6} + \\sqrt{2}}{4}",
+            idDup: "\\frac{1 - \\cos(2x)}{\\sin(2x)} = \\tan x",
+            condDup: "x \\neq \\frac{k\\pi}{2}",
+            tanAng: "\\frac{\\pi}{8}",
+            tanVal: "\\sqrt{2} - 1",
+            linExpr: "E(x) = \\cos x + \\sqrt{3}\\sin x",
+            linRed: "2\\cos\\left(x - \\frac{\\pi}{3}\\right)",
+            eqR: "x = \\frac{7\\pi}{12} + 2k\\pi \\text{ ou } x = \\frac{\\pi}{12} + 2k\\pi \\; (k \\in \\mathbb{Z})",
+            eqInt: "\\left\\{\\frac{\\pi}{12}; \\frac{7\\pi}{12}\\right\\}",
+            ineqRhs: "\\sqrt{3}",
+            ineqSol: "\\left[\\frac{\\pi}{6}; \\frac{\\pi}{2}\\right]",
+          };
+    return [
+      {
+        q: L(
+          `بملاحظة أن $${T.ang} = ${T.decomp}$، احسب باستعمال صيغ الجمع القيمة المضبوطة لكل من $\\cos\\left(${T.ang}\\right)$ و $\\sin\\left(${T.ang}\\right)$.`,
+          `En remarquant que $${T.ang} = ${T.decomp}$, calculer à l'aide des formules d'addition les valeurs exactes de $\\cos\\left(${T.ang}\\right)$ et $\\sin\\left(${T.ang}\\right)$.`
+        ),
+        s: L(
+          `بتطبيق صيغتي $\\cos(a \\pm b)$ و $\\sin(a \\pm b)$ نجد $\\cos\\left(${T.ang}\\right) = ${T.cosVal}$ و $\\sin\\left(${T.ang}\\right) = ${T.sinVal}$.`,
+          `Par les formules d'addition : $\\cos\\left(${T.ang}\\right) = ${T.cosVal}$ et $\\sin\\left(${T.ang}\\right) = ${T.sinVal}$.`
+        ),
+        c: [C(0.5, "صيغة الجمع لـ $\\cos$", "Calcul de $\\cos$"), C(0.5, "صيغة الجمع لـ $\\sin$", "Calcul de $\\sin$")],
+      },
+      {
+        q: L(
+          `باستعمال صيغتي مضاعف الزاوية، بين أنه لكل $x$ يحقق $${T.condDup}$ لدينا $${T.idDup}$، ثم استنتج القيمة المضبوطة لـ $\\tan\\left(${T.tanAng}\\right)$.`,
+          `À l'aide des formules de duplication, montrer que pour tout réel $x$ tel que $${T.condDup}$, on a $${T.idDup}$, puis en déduire la valeur exacte de $\\tan\\left(${T.tanAng}\\right)$.`
+        ),
+        s: L(
+          `بتعويض $\\sin(2x) = 2\\sin x\\cos x$ و $\\cos(2x)$ نختزل فنحصل على $\\tan x$. وبالتعويض بـ $x = ${T.tanAng}$ والمرافق نجد $\\tan\\left(${T.tanAng}\\right) = ${T.tanVal}$.`,
+          `Avec $\\sin(2x) = 2\\sin x\\cos x$ et les formules de $\\cos(2x)$, la fraction se simplifie en $\\tan x$. En posant $x = ${T.tanAng}$, on obtient $\\tan\\left(${T.tanAng}\\right) = ${T.tanVal}$.`
+        ),
+        c: [C(0.75, "إثبات المتطابقة بصيغ المضاعف", "Preuve par duplication"), C(0.5, "حساب $\\tan$", "Valeur exacte de $\\tan$")],
+      },
+      {
+        q: L(
+          `اكتب لكل $x \\in \\mathbb{R}$ التعبير $${T.linExpr}$ على الشكل $r\\cos(x - \\varphi)$ حيث $r > 0$، ثم حل في $\\mathbb{R}$ وفي المجال $]-\\pi; \\pi]$ المعادلة $E(x) = \\sqrt{2}$.`,
+          `Écrire pour tout $x \\in \\mathbb{R}$ l'expression $${T.linExpr}$ sous la forme $r\\cos(x - \\varphi)$ ($r > 0$), puis résoudre dans $\\mathbb{R}$ et dans $]-\\pi; \\pi]$ l'équation $E(x) = \\sqrt{2}$.`
+        ),
+        s: L(
+          `لدينا $r = 2$ ومنه $E(x) = ${T.linRed}$. المعادلة $E(x) = \\sqrt{2}$ تكافئ $\\cos(x - \\varphi) = \\frac{\\sqrt{2}}{2}$، أي $${T.eqR}$، وفي $]-\\pi; \\pi]$ نجد $S = ${T.eqInt}$.`,
+          `$E(x) = ${T.linRed}$. $E(x) = \\sqrt{2} \\iff ${T.eqR}$, d'où sur $]-\\pi; \\pi]$ : $S = ${T.eqInt}$.`
+        ),
+        c: [C(0.5, "التحويل إلى $r\\cos(x-\\varphi)$", "Transformation $r\\cos(x-\\varphi)$"), C(1.0, "الحلول في $\\mathbb{R}$ وفي $]-\\pi; \\pi]$", "Solutions dans $\\mathbb{R}$ et $]-\\pi; \\pi]$")],
+      },
+      {
+        q: L(
+          `حل في المجال $[0; 2\\pi]$ المتراجحة المثلثية : $E(x) \\ge ${T.ineqRhs}$.`,
+          `Résoudre dans l'intervalle $[0; 2\\pi]$ l'inéquation trigonométrique : $E(x) \\ge ${T.ineqRhs}$.`
+        ),
+        s: L(
+          `بتأطير المتغير المساعد $X = x - \\varphi$ عندما يمسح $x$ المجال $[0; 2\\pi]$ وعلى الدائرة المثلثية نجد مجموعة الحلول $S = ${T.ineqSol}$.`,
+          `En posant $X = x - \\varphi$ lorsque $x \\in [0; 2\\pi]$, la lecture sur le cercle trigonométrique donne $S = ${T.ineqSol}$.`
+        ),
+        c: [C(0.5, "تأطير الزاوية المساعدة", "Changement de variable"), C(0.75, "مجموعة الحلول على $[0; 2\\pi]$", "Ensemble des solutions")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 43. نهاية دالة عددية (الأولى بكالوريا علوم رياضية وتجريبية وتكنولوجية — 10h)
+// ---------------------------------------------------------------------------
+const limitesFonctions1BacSci: DedicatedSpec = {
+  id: "LIMITES_FONCTIONS_1BAC_SCI",
+  match: /^limite d'une fonction numérique$/i,
+  build: (v) => {
+    const L1 =
+      v === 0
+        ? {
+            polyInf: "\\lim_{x \\to +\\infty} (2x^3 - 5x^2 + 1)",
+            polyRes: "+\\infty",
+            ratInf: "\\lim_{x \\to -\\infty} \\frac{3x^2 - 4x + 1}{x^2 + 2}",
+            ratRes: "3",
+            x0: 2,
+            rat0: "\\lim_{x \\to 2} \\frac{x^2 - 4}{x^2 - x - 2}",
+            rat0Res: "\\frac{4}{3}",
+            rad0: "\\lim_{x \\to 1} \\frac{\\sqrt{x + 3} - 2}{x - 1}",
+            rad0Res: "\\frac{1}{4}",
+            pole: 1,
+            poleFn: "\\frac{2x + 1}{x - 1}",
+            poleNum: 3,
+            trig1: "\\lim_{x \\to 0} \\frac{\\sin(3x)}{2x}",
+            trig1Res: "\\frac{3}{2}",
+            trig2: "\\lim_{x \\to 0} \\frac{1 - \\cos(2x)}{x^2}",
+            trig2Res: "2",
+          }
+        : {
+            polyInf: "\\lim_{x \\to -\\infty} (3x^3 - 2x + 4)",
+            polyRes: "-\\infty",
+            ratInf: "\\lim_{x \\to +\\infty} \\frac{4x^2 + x - 3}{2x^2 + 1}",
+            ratRes: "2",
+            x0: 3,
+            rat0: "\\lim_{x \\to 3} \\frac{x^2 - 9}{x^2 - 2x - 3}",
+            rat0Res: "\\frac{3}{2}",
+            rad0: "\\lim_{x \\to 2} \\frac{\\sqrt{x + 7} - 3}{x - 2}",
+            rad0Res: "\\frac{1}{6}",
+            pole: 2,
+            poleFn: "\\frac{3x - 1}{x - 2}",
+            poleNum: 5,
+            trig1: "\\lim_{x \\to 0} \\frac{\\sin(4x)}{5x}",
+            trig1Res: "\\frac{4}{5}",
+            trig2: "\\lim_{x \\to 0} \\frac{1 - \\cos(3x)}{x^2}",
+            trig2Res: "\\frac{9}{2}",
+          };
+    return [
+      {
+        q: L(
+          `احسب النهايتين عند اللانهاية : $${L1.polyInf}$ و $${L1.ratInf}$.`,
+          `Calculer les deux limites suivantes à l'infini : $${L1.polyInf}$ et $${L1.ratInf}$.`
+        ),
+        s: L(
+          `بأخذ الحد الأعلى درجة نجد $${L1.polyInf} = ${L1.polyRes}$، و $${L1.ratInf} = ${L1.ratRes}$.`,
+          `Par la règle des termes de plus haut degré : $${L1.polyInf} = ${L1.polyRes}$ et $${L1.ratInf} = ${L1.ratRes}$.`
+        ),
+        c: [C(0.5, "نهاية الحدودية", "Limite polynomiale"), C(0.5, "نهاية الدالة الجذرية", "Limite rationnelle")],
+      },
+      {
+        q: L(
+          `احسب النهايتين التاليتين (إزالة الشكل غير المحدد بالتعميل وبالمرافق) : $${L1.rat0}$ و $${L1.rad0}$.`,
+          `Calculer les limites suivantes (factorisation et expression conjuguée) : $${L1.rat0}$ et $${L1.rad0}$.`
+        ),
+        s: L(
+          `بالتعميل بـ $(x - ${L1.x0})$ والاختزال نجد $${L1.rat0} = ${L1.rat0Res}$. وبالضرب في المرافق نجد $${L1.rad0} = ${L1.rad0Res}$.`,
+          `En factorisant par $(x - ${L1.x0})$, $${L1.rat0} = ${L1.rat0Res}$. En multipliant par le conjugué, $${L1.rad0} = ${L1.rad0Res}$.`
+        ),
+        c: [C(0.75, "التعميل والاختزال", "Factorisation"), C(0.75, "الضرب في المرافق", "Expression conjuguée")],
+      },
+      {
+        q: L(
+          `احسب النهايتين على اليمين وعلى اليسار في $x_0 = ${L1.pole}$ للدالة $f(x) = ${L1.poleFn}$.`,
+          `Calculer les limites à droite et à gauche en $x_0 = ${L1.pole}$ de la fonction $f(x) = ${L1.poleFn}$.`
+        ),
+        s: L(
+          `عند $x_0 = ${L1.pole}$ يؤول البسط إلى $${L1.poleNum} > 0$، بينما يؤول المقام إلى $0^+$ على اليمين وإلى $0^-$ على اليسار؛ إذن $\\lim_{x \\to ${L1.pole}^+} f(x) = +\\infty$ و $\\lim_{x \\to ${L1.pole}^-} f(x) = -\\infty$.`,
+          `Le numérateur tend vers $${L1.poleNum} > 0$ et $x - ${L1.pole}$ tend vers $0^+$ à droite et $0^-$ à gauche : $\\lim_{x \\to ${L1.pole}^+} f(x) = +\\infty$ et $\\lim_{x \\to ${L1.pole}^-} f(x) = -\\infty$.`
+        ),
+        c: [C(0.5, "إشارة البسط والمقام", "Signe du dénominateur"), C(0.5, "النهايتان من اليمين واليسار", "Limites à droite et à gauche")],
+      },
+      {
+        q: L(
+          `احسب النهايتين المثلثيتين التاليتين : $${L1.trig1}$ و $${L1.trig2}$.`,
+          `Calculer les deux limites trigonométriques suivantes : $${L1.trig1}$ et $${L1.trig2}$.`
+        ),
+        s: L(
+          `باستعمال $\\lim_{u \\to 0} \\frac{\\sin u}{u} = 1$ و $\\lim_{u \\to 0} \\frac{1 - \\cos u}{u^2} = \\frac{1}{2}$ نجد $${L1.trig1} = ${L1.trig1Res}$ و $${L1.trig2} = ${L1.trig2Res}$.`,
+          `À l'aide des limites usuelles $\\lim_{u \\to 0} \\frac{\\sin u}{u} = 1$ et $\\lim_{u \\to 0} \\frac{1 - \\cos u}{u^2} = \\frac{1}{2}$, on obtient $${L1.trig1} = ${L1.trig1Res}$ et $${L1.trig2} = ${L1.trig2Res}$.`
+        ),
+        c: [C(0.75, "نهاية $\\frac{\\sin(ax)}{bx}$", "Première limite trigonométrique"), C(0.75, "نهاية $\\frac{1-\\cos(ax)}{x^2}$", "Seconde limite trigonométrique")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 44. نهاية دالة عددية (الأولى بكالوريا علوم اقتصادية — 6h، بدون نهايات مثلثية)
+// ---------------------------------------------------------------------------
+const limitesFonctions1BacEco: DedicatedSpec = {
+  id: "LIMITES_FONCTIONS_1BAC_ECO",
+  match: /^limite d'une fonction numérique$/i,
+  build: (v) => {
+    const base = limitesFonctions1BacSci.build(v);
+    const cUnit = v === 0 ? 4 : 6;
+    const cFix = v === 0 ? 50 : 80;
+    const cInv = v === 0 ? 100 : 120;
+    return [
+      base[0],
+      base[1],
+      base[2],
+      {
+        q: L(
+          `تعطى الكلفة الإجمالية لإنتاج $x$ وحدة ($x > 0$) بـ $C(x) = ${cUnit}x + ${cFix} + \\frac{${cInv}}{x}$. احسب الكلفة المتوسطة $C_M(x) = \\frac{C(x)}{x}$ وحدد $\\lim_{x \\to +\\infty} C_M(x)$ مع تأويلها اقتصادياً.`,
+          `Le coût total de production de $x$ unités ($x > 0$) est donné par $C(x) = ${cUnit}x + ${cFix} + \\frac{${cInv}}{x}$. Exprimer le coût moyen $C_M(x) = \\frac{C(x)}{x}$, calculer $\\lim_{x \\to +\\infty} C_M(x)$ et interpréter économiquement.`
+        ),
+        s: L(
+          `$C_M(x) = ${cUnit} + \\frac{${cFix}}{x} + \\frac{${cInv}}{x^2}$، ومنه $\\lim_{x \\to +\\infty} C_M(x) = ${cUnit}$: عندما يكبر الإنتاج كثيراً تستقر الكلفة المتوسطة للوحدة في $${cUnit}$.`,
+          `$C_M(x) = ${cUnit} + \\frac{${cFix}}{x} + \\frac{${cInv}}{x^2}$, d'où $\\lim_{x \\to +\\infty} C_M(x) = ${cUnit}$ : à très grande échelle, le coût moyen unitaire tend vers $${cUnit}$.`
+        ),
+        c: [C(0.5, "تعبير $C_M(x)$ وحساب النهاية", "Expression et limite de $C_M(x)$"), C(0.5, "التأويل الاقتصادي", "Interprétation économique")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 45. الاشتقاق / الاشتقاق (الشطر 1) (الأولى بكالوريا علوم رياضية وتجريبية وتكنولوجية)
+// ---------------------------------------------------------------------------
+const derivation1Bac: DedicatedSpec = {
+  id: "DERIVATION_1BAC",
+  match: /^la dérivation(\s*\(partie 1\))?$/i,
+  build: (v) => {
+    const D =
+      v === 0
+        ? {
+            cRad: 3,
+            dom: "[-3; +\\infty[",
+            x0: 1,
+            y0: 2,
+            fp0: "\\frac{1}{4}",
+            tang: "y = \\frac{1}{4}x + \\frac{7}{4}",
+            x1: -3,
+            gExpr: "x^3 - 3x + 2",
+            gpFac: "3(x - 1)(x + 1)",
+            r1: -1,
+            r2: 1,
+            gMax: 4,
+            gMin: 0,
+            xApp: "1{,}04",
+            valApp: "2{,}01",
+          }
+        : {
+            cRad: 7,
+            dom: "[-7; +\\infty[",
+            x0: 2,
+            y0: 3,
+            fp0: "\\frac{1}{6}",
+            tang: "y = \\frac{1}{6}x + \\frac{8}{3}",
+            x1: -7,
+            gExpr: "x^3 - 12x + 5",
+            gpFac: "3(x - 2)(x + 2)",
+            r1: -2,
+            r2: 2,
+            gMax: 21,
+            gMin: -11,
+            xApp: "2{,}06",
+            valApp: "3{,}01",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر الدالة $f$ المعرفة على $${D.dom}$ بـ $f(x) = \\sqrt{x + ${D.cRad}}$. باستعمال التعريف (نهاية معدل التغير)، ادرس قابلية اشتقاق $f$ في $x_0 = ${D.x0}$، ثم اكتب معادلة المماس $(T)$ للمنحنى $(C_f)$ في النقطة ذات الأفصول $${D.x0}$ وأعط تقريباً تآلفياً للعدد $f(${D.xApp})$.`,
+          `Soit $f$ définie sur $${D.dom}$ par $f(x) = \\sqrt{x + ${D.cRad}}$. À l'aide du taux de variation, étudier la dérivabilité de $f$ en $x_0 = ${D.x0}$, donner l'équation de la tangente $(T)$ à $(C_f)$ en $${D.x0}$ et une approximation affine de $f(${D.xApp})$.`
+        ),
+        s: L(
+          `$\\lim_{x \\to ${D.x0}} \\frac{\\sqrt{x + ${D.cRad}} - ${D.y0}}{x - ${D.x0}} = \\lim_{x \\to ${D.x0}} \\frac{1}{\\sqrt{x + ${D.cRad}} + ${D.y0}} = ${D.fp0} \\in \\mathbb{R}$، إذن $f$ قابلة للاشتقاق في $${D.x0}$ و $f'(${D.x0}) = ${D.fp0}$. المماس : $(T) : ${D.tang}$، و $f(${D.xApp}) \\approx ${D.valApp}$.`,
+          `$\\lim_{x \\to ${D.x0}} \\frac{f(x) - f(${D.x0})}{x - ${D.x0}} = ${D.fp0} \\in \\mathbb{R}$ : $f$ est dérivable en $${D.x0}$ avec $f'(${D.x0}) = ${D.fp0}$. Tangente $(T) : ${D.tang}$ et $f(${D.xApp}) \\approx ${D.valApp}$.`
+        ),
+        c: [C(0.75, "العدد المشتق $f'(x_0)$", "Nombre dérivé"), C(0.75, "معادلة المماس والتقريب التآلفي", "Tangente et approximation affine")],
+      },
+      {
+        q: L(
+          `ادرس قابلية اشتقاق الدالة $f$ على اليمين في $x_1 = ${D.x1}$ وأول النتيجة هندسياً.`,
+          `Étudier la dérivabilité de $f$ à droite en $x_1 = ${D.x1}$ et interpréter géométriquement le résultat.`
+        ),
+        s: L(
+          `$\\lim_{x \\to (${D.x1})^+} \\frac{f(x) - f(${D.x1})}{x - (${D.x1})} = \\lim_{x \\to (${D.x1})^+} \\frac{1}{\\sqrt{x + ${D.cRad}}} = +\\infty$ : $f$ غير قابلة للاشتقاق على اليمين في $${D.x1}$، و $(C_f)$ يقبل نصف مماس عمودي موجه نحو الأعلى في النقطة $(${D.x1}; 0)$.`,
+          `$\\lim_{x \\to (${D.x1})^+} \\frac{f(x) - 0}{x - (${D.x1})} = +\\infty$ : $f$ n'est pas dérivable à droite en $${D.x1}$, et $(C_f)$ admet une demi-tangente verticale dirigée vers le haut au point $(${D.x1}; 0)$.`
+        ),
+        c: [C(0.5, "حساب نهاية معدل التغير", "Limite du taux de variation"), C(0.5, "التأويل الهندسي (نصف مماس عمودي)", "Demi-tangente verticale")],
+      },
+      {
+        q: L(
+          `نعتبر الدالة $g$ المعرفة على $\\mathbb{R}$ بـ $g(x) = ${D.gExpr}$. احسب $g'(x)$ لكل $x \\in \\mathbb{R}$، ادرس إشارتها وضع جدول تغيرات $g$.`,
+          `On considère la fonction $g$ définie sur $\\mathbb{R}$ par $g(x) = ${D.gExpr}$. Calculer $g'(x)$ pour tout $x \\in \\mathbb{R}$, étudier son signe et dresser le tableau de variations de $g$.`
+        ),
+        s: L(
+          `$g'(x) = ${D.gpFac}$: موجبة على $]-\\infty; ${D.r1}]$ وعلى $[${D.r2}; +\\infty[$ وسالبة على $[${D.r1}; ${D.r2}]$؛ إذن $g$ تزايدية على $]-\\infty; ${D.r1}]$ و $[${D.r2}; +\\infty[$ وتناقصية على $[${D.r1}; ${D.r2}]$.`,
+          `$g'(x) = ${D.gpFac}$ : $g$ est croissante sur $]-\\infty; ${D.r1}]$ et sur $[${D.r2}; +\\infty[$, et décroissante sur $[${D.r1}; ${D.r2}]$.`
+        ),
+        c: [C(0.5, "حساب وتعميل $g'(x)$", "Calcul et factorisation de $g'(x)$"), C(0.75, "إشارة $g'(x)$ وجدول التغيرات", "Signe et variations")],
+      },
+      {
+        q: L(
+          `استنتج مطاريف الدالة $g$ المحلية على $\\mathbb{R}$ محدداً قيمها وأفاصيلها.`,
+          `En déduire les extremums locaux de la fonction $g$ sur $\\mathbb{R}$ en précisant leurs valeurs.`
+        ),
+        s: L(
+          `تقبل $g$ قيمة قصوى محلية تساوي $g(${D.r1}) = ${D.gMax}$ عند $x = ${D.r1}$، وقيمة دنيا محلية تساوي $g(${D.r2}) = ${D.gMin}$ عند $x = ${D.r2}$.`,
+          `$g$ admet un maximum local $g(${D.r1}) = ${D.gMax}$ en $x = ${D.r1}$ et un minimum local $g(${D.r2}) = ${D.gMin}$ en $x = ${D.r2}$.`
+        ),
+        c: [C(0.5, "القيمة القصوى المحلية", "Maximum local"), C(0.5, "القيمة الدنيا المحلية", "Minimum local")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 46. الاشتقاق وتطبيقاته الاقتصادية (الأولى بكالوريا علوم اقتصادية — 8h)
+// ---------------------------------------------------------------------------
+const derivationEco1Bac: DedicatedSpec = {
+  id: "DERIVATION_ECO_1BAC",
+  match: /dérivation et applications économiques/i,
+  build: (v) => {
+    const E =
+      v === 0
+        ? { cExpr: "q^2 - 6q + 25", pUnit: 10, cmExpr: "2q - 6", cm8: 10, real9: 11, cMExpr: "q - 6 + \\frac{25}{q}", qMin: 5, cMMin: 4, bExpr: "-q^2 + 16q - 25", bMax: 39 }
+        : { cExpr: "q^2 - 4q + 16", pUnit: 12, cmExpr: "2q - 4", cm8: 12, real9: 13, cMExpr: "q - 4 + \\frac{16}{q}", qMin: 4, cMMin: 4, bExpr: "-q^2 + 16q - 16", bMax: 48 };
+    return [
+      {
+        q: L(
+          `تنتج مقاولة يومياً كمية $q \\in [1; 20]$ (بالمئات من الوحدات) بكلفة إجمالية $C(q) = ${E.cExpr}$ (بآلاف الدراهم). حدد دالة الكلفة الهامشية $C_m(q) = C'(q)$، واحسب $C_m(8)$ ثم قارنها بالكلفة الحقيقية لإنتاج المئة التاسعة $C(9) - C(8)$.`,
+          `Une entreprise produit quotidiennement $q \\in [1; 20]$ centaines d'unités pour un coût total $C(q) = ${E.cExpr}$ (en milliers de DH). Déterminer le coût marginal $C_m(q) = C'(q)$, calculer $C_m(8)$ et le comparer au coût réel de la $9^{\\text{e}}$ centaine $C(9) - C(8)$.`
+        ),
+        s: L(
+          `$C_m(q) = C'(q) = ${E.cmExpr}$، ومنه $C_m(8) = ${E.cm8}$ آلاف درهم، وهي قيمة قريبة جداً من الكلفة الحقيقية $C(9) - C(8) = ${E.real9}$ آلاف درهم.`,
+          `$C_m(q) = C'(q) = ${E.cmExpr}$, donc $C_m(8) = ${E.cm8}$ milliers de DH, très proche du coût réel $C(9) - C(8) = ${E.real9}$ milliers de DH.`
+        ),
+        c: [C(0.5, "الكلفة الهامشية $C_m(q)$ و $C_m(8)$", "$C_m(q)$ et $C_m(8)$"), C(0.5, "حساب $C(9)-C(8)$ والمقارنة", "Comparaison avec $C(9)-C(8)$")],
+      },
+      {
+        q: L(
+          `عبر عن الكلفة المتوسطة $C_M(q) = \\frac{C(q)}{q}$ على $[1; 20]$، ثم احسب $C_M'(q)$ واستنتج الكمية $q_0$ التي تجعل الكلفة المتوسطة دنيا وتحقق أن $C_M(q_0) = C_m(q_0)$.`,
+          `Exprimer le coût moyen $C_M(q) = \\frac{C(q)}{q}$ sur $[1; 20]$, calculer $C_M'(q)$, en déduire la quantité $q_0$ minimisant le coût moyen et vérifier que $C_M(q_0) = C_m(q_0)$.`
+        ),
+        s: L(
+          `$C_M(q) = ${E.cMExpr}$ و $C_M'(q) = \\frac{(q - ${E.qMin})(q + ${E.qMin})}{q^2}$؛ تنعدم وتغير إشارتها في $q_0 = ${E.qMin}$ فتكون الكلفة المتوسطة الدنيا $C_M(${E.qMin}) = ${E.cMMin} = C_m(${E.qMin})$.`,
+          `$C_M(q) = ${E.cMExpr}$ et $C_M'(q) = \\frac{(q - ${E.qMin})(q + ${E.qMin})}{q^2}$, minimale en $q_0 = ${E.qMin}$ avec $C_M(${E.qMin}) = C_m(${E.qMin}) = ${E.cMMin}$.`
+        ),
+        c: [C(0.75, "حساب $C_M'(q)$ وتحديد $q_0$", "Dérivée $C_M'(q)$ et minimum $q_0$"), C(0.5, "التحقق من $C_M(q_0) = C_m(q_0)$", "Égalité au minimum")],
+      },
+      {
+        q: L(
+          `تُباع كل مئة وحدة بثمن $${E.pUnit}$ آلاف درهم، أي أن المدخول هو $R(q) = ${E.pUnit}q$. بين أن الربح الصافي هو $B(q) = ${E.bExpr}$، ثم احسب $B'(q)$ وضع جدول تغيرات $B$ على $[1; 20]$.`,
+          `Chaque centaine d'unités est vendue $${E.pUnit}$ milliers de DH ($R(q) = ${E.pUnit}q$). Montrer que le bénéfice net est $B(q) = ${E.bExpr}$, calculer $B'(q)$ et dresser le tableau de variations de $B$ sur $[1; 20]$.`
+        ),
+        s: L(
+          `$B(q) = R(q) - C(q) = ${E.bExpr}$ و $B'(q) = -2q + 16 = -2(q - 8)$: الدالة $B$ تزايدية على $[1; 8]$ وتناقصية على $[8; 20]$.`,
+          `$B(q) = R(q) - C(q) = ${E.bExpr}$ et $B'(q) = -2q + 16$ : $B$ est croissante sur $[1; 8]$ et décroissante sur $[8; 20]$.`
+        ),
+        c: [C(0.5, "تعبير الربح $B(q)$", "Expression de $B(q)$"), C(0.75, "المشتقة وجدول التغيرات", "$B'(q)$ et variations")],
+      },
+      {
+        q: L(
+          `حدد كمية الإنتاج اليومي التي تحقق أكبر ربح ممكن وقيمة هذا الربح الأقصى بالدرهم.`,
+          `Déterminer la production journalière qui maximise le bénéfice ainsi que la valeur du bénéfice maximal.`
+        ),
+        s: L(
+          `الربح الأقصى يُبلَغ عند إنتاج $q^* = 8$ مئات (أي $800$ وحدة) وقيمته $B(8) = ${E.bMax}$ ألف درهم ($${E.bMax}\\,000\\text{ DH}$).`,
+          `Le bénéfice est maximal pour $q^* = 8$ centaines ($800$ unités) et vaut $B(8) = ${E.bMax}$ milliers de DH ($${E.bMax}\\,000\\text{ DH}$).`
+        ),
+        c: [C(0.5, "الكمية المثلى $q^* = 8$", "Quantité optimale $q^* = 8$"), C(0.5, "قيمة الربح الأقصى", "Bénéfice maximal")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 47. التعداد (الأولى بكالوريا علوم رياضية واقتصاد وآداب)
+// ---------------------------------------------------------------------------
+const denombrement1Bac: DedicatedSpec = {
+  id: "DENOMBREMENT_1BAC",
+  match: /^le dénombrement$/i,
+  build: (v) => {
+    const D =
+      v === 0
+        ? { tot: 10, r: 5, g: 3, b: 2, cTot: 120, cUni: 11, cNoB: 56, cAtLeastB: 64, aTot: 720, a3Col: 180, pTot: 1000, pOneR: 375 }
+        : { tot: 9, r: 4, g: 3, b: 2, cTot: 84, cUni: 5, cNoB: 35, cAtLeastB: 49, aTot: 504, a3Col: 144, pTot: 729, pOneR: 300 };
+    return [
+      {
+        q: L(
+          `يحتوي كيس على $${D.tot}$ كرات لا يمكن التمييز بينها باللمس : $${D.r}$ حمراء و $${D.g}$ خضراء و $${D.b}$ بيضاء. نسحب آنياً $3$ كرات من الكيس. احسب عدد السحبات الممكنة، ثم عدد السحبات التي تضم $3$ كرات من نفس اللون.`,
+          `Une urne contient $${D.tot}$ boules indiscernables au toucher : $${D.r}$ rouges, $${D.g}$ vertes et $${D.b}$ blanches. On tire simultanément $3$ boules. Calculer le nombre total de tirages possibles, puis le nombre de tirages unicolores.`
+        ),
+        s: L(
+          `عدد السحبات الممكنة هو $C_{${D.tot}}^3 = ${D.cTot}$. وعدد السحبات أحادية اللون (حمراء كلها أو خضراء كلها، إذ لا توجد سوى كرتين بيضاوين) هو $C_${D.r}^3 + C_${D.g}^3 = ${D.cUni}$.`,
+          `Nombre total de tirages : $C_{${D.tot}}^3 = ${D.cTot}$. Nombre de tirages unicolores : $C_${D.r}^3 + C_${D.g}^3 = ${D.cUni}$.`
+        ),
+        c: [C(0.5, "حساب $C_n^3$", "Cardinal total $C_n^3$"), C(0.5, "عدد السحبات أحادية اللون", "Tirages unicolores")],
+      },
+      {
+        q: L(
+          `في نفس السحب الآني لـ $3$ كرات، احسب عدد السحبات التي تضم كرة بيضاء واحدة على الأقل.`,
+          `Dans ce même tirage simultané de $3$ boules, calculer le nombre de tirages contenant au moins une boule blanche.`
+        ),
+        s: L(
+          `باستعمال الحدث المضاد (عدم سحب أي كرة بيضاء من بين الكرات الـ $${D.tot - D.b}$ غير البيضاء) : $C_{${D.tot}}^3 - C_{${D.tot - D.b}}^3 = ${D.cTot} - ${D.cNoB} = ${D.cAtLeastB}$.`,
+          `Par passage au complémentaire (aucune boule blanche parmi les $${D.tot - D.b}$ non blanches) : $C_{${D.tot}}^3 - C_{${D.tot - D.b}}^3 = ${D.cTot} - ${D.cNoB} = ${D.cAtLeastB}$.`
+        ),
+        c: [C(0.5, "توظيف الحدث المضاد", "Passage au complémentaire"), C(0.5, "النتيجة العددية", "Résultat")],
+      },
+      {
+        q: L(
+          `نسحب الآن بالتتابع وبدون إحلال $3$ كرات من الكيس. احسب عدد السحبات الممكنة، وعدد السحبات التي تضم $3$ كرات مختلفة اللون مثنى مثنى.`,
+          `On tire maintenant successivement et sans remise $3$ boules de l'urne. Calculer le nombre total de tirages et le nombre de tirages contenant $3$ boules de couleurs deux à deux distinctes.`
+        ),
+        s: L(
+          `عدد السحبات هو $A_{${D.tot}}^3 = ${D.aTot}$. وعدد السحبات مختلفة اللون مثنى مثنى (مع مراعاة معامل الترتيب $3! = 6$) هو $6 \\times (${D.r} \\times ${D.g} \\times ${D.b}) = ${D.a3Col}$.`,
+          `Nombre total : $A_{${D.tot}}^3 = ${D.aTot}$. Pour $3$ couleurs distinctes (ordre $3! = 6$) : $6 \\times (${D.r} \\times ${D.g} \\times ${D.b}) = ${D.a3Col}$.`
+        ),
+        c: [C(0.5, "حساب $A_n^3$", "Calcul de $A_n^3$"), C(0.75, "معامل الترتيب $3!$ والنتيجة", "Facteur d'ordre $3!$ et résultat")],
+      },
+      {
+        q: L(
+          `نسحب بالتتابع وبإحلال $3$ كرات من الكيس. احسب عدد السحبات الممكنة، وعدد السحبات التي تضم كرة حمراء واحدة بالضبط.`,
+          `On tire successivement et avec remise $3$ boules de l'urne. Calculer le nombre total de tirages et le nombre de tirages contenant exactement une boule rouge.`
+        ),
+        s: L(
+          `عدد السحبات الممكنة هو $${D.tot}^3 = ${D.pTot}$، وعدد السحبات التي تضم كرة حمراء واحدة بالضبط ($3$ مواضع ممكنة للكرة الحمراء) هو $3 \\times ${D.r}^1 \\times 5^2 = ${D.pOneR}$.`,
+          `Nombre total : $${D.tot}^3 = ${D.pTot}$. Exactement une boule rouge ($3$ positions possibles) : $3 \\times ${D.r} \\times 5^2 = ${D.pOneR}$.`
+        ),
+        c: [C(0.5, "حساب $n^3$", "Tirages avec remise $n^3$"), C(0.75, "عدد السحبات بكرة حمراء وحيدة", "Exactement une rouge")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 48. المعادلات والمتراجحات والنظمات والبرمجة الخطية (الأولى بكالوريا علوم اقتصادية — 10h)
+// ---------------------------------------------------------------------------
+const progLineaire1BacEco: DedicatedSpec = {
+  id: "PROG_LINEAIRE_1BAC_ECO",
+  match: /programmation linéaire/i,
+  build: (v) => {
+    const P =
+      v === 0
+        ? {
+            trin: "2x^2 - 7x + 3",
+            delta: 25,
+            roots: "\\frac{1}{2} \\text{ et } 3",
+            rootsAr: "\\frac{1}{2} \\text{ و } 3",
+            intSol: "\\left[\\frac{1}{2}; 3\\right]",
+            sys: "\\begin{cases} x + 2y = 10 \\\\ 2x + y = 11 \\end{cases}",
+            detS: -3,
+            xS: 4,
+            yS: 3,
+            ineqSys: "\\begin{cases} x \\ge 0,\\; y \\ge 0 \\\\ x + 2y \\le 10 \\\\ 2x + y \\le 11 \\end{cases}",
+            sommets: "O(0; 0),\\; A(5{,}5; 0),\\; B(4; 3),\\; C(0; 5)",
+            zExpr: "Z = 300x + 200y",
+            zMax: "1\\,800\\text{ DH}",
+          }
+        : {
+            trin: "2x^2 - 5x + 2",
+            delta: 9,
+            roots: "\\frac{1}{2} \\text{ et } 2",
+            rootsAr: "\\frac{1}{2} \\text{ و } 2",
+            intSol: "\\left[\\frac{1}{2}; 2\\right]",
+            sys: "\\begin{cases} x + 3y = 15 \\\\ 2x + y = 10 \\end{cases}",
+            detS: -5,
+            xS: 3,
+            yS: 4,
+            ineqSys: "\\begin{cases} x \\ge 0,\\; y \\ge 0 \\\\ x + 3y \\le 15 \\\\ 2x + y \\le 10 \\end{cases}",
+            sommets: "O(0; 0),\\; A(5; 0),\\; B(3; 4),\\; C(0; 5)",
+            zExpr: "Z = 400x + 300y",
+            zMax: "2\\,400\\text{ DH}",
+          };
+    return [
+      {
+        q: L(
+          `حل في $\\mathbb{R}$ المعادلة $${P.trin} = 0$ ثم استنتج مجموعة حلول المتراجحة $${P.trin} \\le 0$.`,
+          `Résoudre dans $\\mathbb{R}$ l'équation $${P.trin} = 0$, puis en déduire l'ensemble des solutions de l'inéquation $${P.trin} \\le 0$.`
+        ),
+        s: L(
+          `$\\Delta = ${P.delta} > 0$، الجذران هما $${P.rootsAr}$، وبما أن $a = 2 > 0$ فإن مجموعة حلول المتراجحة هي $S = ${P.intSol}$.`,
+          `$\\Delta = ${P.delta} > 0$, racines $${P.roots}$ ; comme $a = 2 > 0$, l'inéquation a pour ensemble de solutions $S = ${P.intSol}$.`
+        ),
+        c: [C(0.75, "حل المعادلة بالمميز", "Équation du second degré"), C(0.5, "مجموعة حلول المتراجحة", "Inéquation")],
+      },
+      {
+        q: L(
+          `حل في $\\mathbb{R}^2$ باستعمال طريقة المحددات (كرامر) النظمة : $${P.sys}$.`,
+          `Résoudre dans $\\mathbb{R}^2$ par la méthode des déterminants (Cramer) le système : $${P.sys}$.`
+        ),
+        s: L(
+          `المحددة الرئيسية $\\Delta = ${P.detS} \\neq 0$، وبحساب $\\Delta_x$ و $\\Delta_y$ نجد الحل الوحيد $(x; y) = (${P.xS}; ${P.yS})$.`,
+          `Le déterminant principal vaut $\\Delta = ${P.detS} \\neq 0$, et les formules de Cramer donnent l'unique couple solution $(${P.xS}; ${P.yS})$.`
+        ),
+        c: [C(0.5, "حساب المحددة $\\Delta$", "Déterminant principal"), C(0.75, "حساب $x$ و $y$", "Calcul de $(x; y)$")],
+      },
+      {
+        q: L(
+          `ينتج مشغل نوعين من المنتوجات بكميتين $x$ و $y$ تخضعان للإكراهات : $${P.ineqSys}$. مثل مبيانياً مضلع الإكراهات $(OABC)$ محدداً إحداثيات رؤوسه، ثم استنتج الزوج $(x; y)$ الذي يحقق أكبر ربح يومي $${P.zExpr}$.`,
+          `Un atelier fabrique deux produits en quantités $x$ et $y$ soumises aux contraintes : $${P.ineqSys}$. Représenter le polygone des contraintes $(OABC)$, déterminer ses sommets et en déduire le couple $(x; y)$ maximisant le bénéfice $${P.zExpr}$.`
+        ),
+        s: L(
+          `رؤوس مضلع الإكراهات هي $${P.sommets}$. بحساب قيمة دالة الهدف $Z$ عند الرؤوس نجد أن الربح الأقصى يُبلَغ في الرأس $B(${P.xS}; ${P.yS})$ وقيمته $Z_{\\max} = ${P.zMax}$.`,
+          `Les sommets du polygone admissible sont $${P.sommets}$. L'évaluation de $Z$ aux sommets montre que le maximum est atteint en $B(${P.xS}; ${P.yS})$ avec $Z_{\\max} = ${P.zMax}$.`
+        ),
+        c: [C(1.0, "تمثيل مضلع الإكراهات وتحديد الرؤوس", "Polygone et sommets"), C(0.75, "تحديد الزوج الأمثل والربح الأقصى", "Optimum et $Z_{\\max}$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 49. دالة اللوغاريتم العشري (الأولى بكالوريا علوم اقتصادية — 6h)
+// ---------------------------------------------------------------------------
+const logarithmeDecimal1BacEco: DedicatedSpec = {
+  id: "LOGARITHME_DECIMAL_1BAC_ECO",
+  match: /^fonction logarithme décimal$/i,
+  build: (v) => {
+    const L10 =
+      v === 0
+        ? {
+            aExpr: "\\log(200) + \\log(5) - \\log(10)",
+            bExpr: "\\log(0{,}001) + 2\\log(100)",
+            eqExpr: "\\log(x - 1) + \\log(x + 2) = 1",
+            domEq: "]1; +\\infty[",
+            quadEq: "x^2 + x - 12 = 0",
+            solEq: "3",
+            ineqExpr: "\\log(2x + 1) \\le 1",
+            solIneq: "\\left]-\\frac{1}{2}; \\frac{9}{2}\\right]",
+            cap0: "10\\,000",
+            taux: "5\\%",
+            baseQ: "1{,}05",
+            logQ: "0{,}0212",
+            ratio: "14{,}2",
+            nAns: 15,
+          }
+        : {
+            aExpr: "\\log(400) + \\log(25) - \\log(100)",
+            bExpr: "\\log(0{,}01) + 3\\log(10)",
+            eqExpr: "\\log(x - 2) + \\log(x + 1) = 1",
+            domEq: "]2; +\\infty[",
+            quadEq: "x^2 - x - 12 = 0",
+            solEq: "4",
+            ineqExpr: "\\log(3x - 2) \\le 1",
+            solIneq: "\\left]\\frac{2}{3}; 4\\right]",
+            cap0: "8\\,000",
+            taux: "4\\%",
+            baseQ: "1{,}04",
+            logQ: "0{,}0170",
+            ratio: "17{,}7",
+            nAns: 18,
+          };
+    return [
+      {
+        q: L(
+          `بسط العددين : $A = ${L10.aExpr}$ و $B = ${L10.bExpr}$.`,
+          `Simplifier les nombres : $A = ${L10.aExpr}$ et $B = ${L10.bExpr}$.`
+        ),
+        s: L(
+          `باستعمال خاصيات اللوغاريتم العشري $\\log(ab) = \\log a + \\log b$ و $\\log(10^n) = n$ نجد $A = 2$ و $B = 1$.`,
+          `Par les propriétés $\\log(ab) = \\log a + \\log b$ et $\\log(10^n) = n$, on obtient $A = 2$ et $B = 1$.`
+        ),
+        c: [C(0.5, "تبسيط $A = 2$", "Calcul de $A$"), C(0.5, "تبسيط $B = 1$", "Calcul de $B$")],
+      },
+      {
+        q: L(
+          `حل في $\\mathbb{R}$ المعادلة : $${L10.eqExpr}$.`,
+          `Résoudre dans $\\mathbb{R}$ l'équation : $${L10.eqExpr}$.`
+        ),
+        s: L(
+          `مجموعة التعريف هي $D = ${L10.domEq}$. المعادلة تكافئ $\\log((x)(...)) = \\log(10)$ أي $${L10.quadEq}$، والحل الوحيد المنتمي إلى $D$ هو $x = ${L10.solEq}$، إذن $S = \\{${L10.solEq}\\}$.`,
+          `Domaine $D = ${L10.domEq}$. L'équation équivaut à $${L10.quadEq}$, dont la seule racine dans $D$ est $${L10.solEq}$ : $S = \\{${L10.solEq}\\}$.`
+        ),
+        c: [C(0.5, "تحديد مجموعة التعريف", "Domaine de définition"), C(0.75, "التحويل الجبري ومجموعة الحلول", "Résolution et sélection")],
+      },
+      {
+        q: L(
+          `حل في $\\mathbb{R}$ المتراجحة : $${L10.ineqExpr}$.`,
+          `Résoudre dans $\\mathbb{R}$ l'inéquation : $${L10.ineqExpr}$.`
+        ),
+        s: L(
+          `بما أن دالة $\\log$ تزايدية قطعا على $]0; +\\infty[$ و $1 = \\log(10)$، فإن المتراجحة تكافئ حصر ما بداخل اللوغاريتم في $]0; 10]$، ومنه $S = ${L10.solIneq}$.`,
+          `Par stricte croissance de $\\log$ sur $]0; +\\infty[$ ($1 = \\log 10$), l'argument doit appartenir à $]0; 10]$, d'où $S = ${L10.solIneq}$.`
+        ),
+        c: [C(0.5, "شرط الوجود $> 0$", "Condition de positivité"), C(0.5, "مجموعة الحلول", "Intervalle solution")],
+      },
+      {
+        q: L(
+          `يودع شخص رأسمال قدره $${L10.cap0}\\text{ DH}$ بفائدة مركبة سنوية نسبتها $${L10.taux}$. حدد أصغر عدد صحيح طبيعي $n$ من السنوات لكي يتضاعف هذا الرأسمال (نعطي $\\log(2) \\approx 0{,}301$ و $\\log(${L10.baseQ}) \\approx ${L10.logQ}$).`,
+          `Un capital de $${L10.cap0}\\text{ DH}$ est placé à intérêts composés au taux annuel de $${L10.taux}$. Déterminer le plus petit entier naturel $n$ d'années pour que le capital double (on donne $\\log(2) \\approx 0{,}301$ et $\\log(${L10.baseQ}) \\approx ${L10.logQ}$).`
+        ),
+        s: L(
+          `تضاعف الرأسمال يكافئ $(${L10.baseQ})^n \\ge 2 \\iff n\\log(${L10.baseQ}) \\ge \\log(2) \\iff n \\ge \\frac{0{,}301}{${L10.logQ}} \\approx ${L10.ratio}$؛ إذن أصغر عدد سنوات هو $n = ${L10.nAns}$.`,
+          `Le doublement équivaut à $(${L10.baseQ})^n \\ge 2 \\iff n \\ge \\frac{\\log(2)}{\\log(${L10.baseQ})} \\approx ${L10.ratio}$, soit au minimum $n = ${L10.nAns}$ années.`
+        ),
+        c: [C(0.75, "ترجمة المسألة واستعمال $\\log$", "Mise en inéquation avec $\\log$"), C(0.5, "استنتاج أصغر عدد صحيح $n$", "Entier minimal $n$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 50. المتتاليات العددية وتطبيقاتها المالية / الاقتصادية (1BAC_ECO و 2BAC_ECO_TGC)
+// ---------------------------------------------------------------------------
+const suitesFinancieresEco: DedicatedSpec = {
+  id: "SUITES_FINANCIERES_ECO",
+  match: /suites numériques et applications (financières|économiques)/i,
+  build: (v) => {
+    const F =
+      v === 0
+        ? { u0: "10\\,000", taux: "5\\%", q: "1{,}05", dep: "1\\,000", u1: "11\\,500", u2: "13\\,075", shift: "20\\,000", v0: "30\\,000", q10: "1{,}6289", u10: "28\\,867" }
+        : { u0: "20\\,000", taux: "4\\%", q: "1{,}04", dep: "1\\,200", u1: "22\\,000", u2: "24\\,080", shift: "30\\,000", v0: "50\\,000", q10: "1{,}4802", u10: "44\\,010" };
+    return [
+      {
+        q: L(
+          `يودع مدخر مبلغاً أولياً $u_0 = ${F.u0}\\text{ DH}$ بفائدة مركبة سنوية نسبتها $${F.taux}$، ويضيف في نهاية كل سنة مبلغاً ثابتاً قدره $${F.dep}\\text{ DH}$، فيكون رصيده بعد $n$ سنة محققاً للعلاقة $u_{n+1} = ${F.q}\\,u_n + ${F.dep}$. احسب $u_1$ و $u_2$، وبين أن $(u_n)$ ليست حسابية ولا هندسية.`,
+          `Un épargnant place un capital initial $u_0 = ${F.u0}\\text{ DH}$ au taux annuel composé de $${F.taux}$ et verse $${F.dep}\\text{ DH}$ supplémentaires à la fin de chaque année, soit $u_{n+1} = ${F.q}\\,u_n + ${F.dep}$. Calculer $u_1$ et $u_2$, puis vérifier que $(u_n)$ n'est ni arithmétique ni géométrique.`
+        ),
+        s: L(
+          `$u_1 = ${F.u1}\\text{ DH}$ و $u_2 = ${F.u2}\\text{ DH}$. بما أن $u_1 - u_0 \\neq u_2 - u_1$ و $\\frac{u_1}{u_0} \\neq \\frac{u_2}{u_1}$ فإن $(u_n)$ ليست حسابية ولا هندسية.`,
+          `$u_1 = ${F.u1}\\text{ DH}$ et $u_2 = ${F.u2}\\text{ DH}$. Comme $u_1 - u_0 \\neq u_2 - u_1$ et $\\frac{u_1}{u_0} \\neq \\frac{u_2}{u_1}$, $(u_n)$ n'est ni arithmétique ni géométrique.`
+        ),
+        c: [C(0.5, "حساب $u_1$ و $u_2$", "Calcul de $u_1$ et $u_2$"), C(0.5, "نفي الطبيعة الحسابية والهندسية", "Ni arithmétique ni géométrique")],
+      },
+      {
+        q: L(
+          `نضع لكل $n \\in \\mathbb{N}$ : $v_n = u_n + ${F.shift}$. بين أن $(v_n)$ متتالية هندسية أساسها $q = ${F.q}$ وحدد حدها الأول $v_0$.`,
+          `On pose pour tout $n \\in \\mathbb{N}$ : $v_n = u_n + ${F.shift}$. Montrer que $(v_n)$ est une suite géométrique de raison $q = ${F.q}$ et calculer son premier terme $v_0$.`
+        ),
+        s: L(
+          `$v_{n+1} = ${F.q}\\,u_n + ${F.dep} + ${F.shift} = ${F.q}(u_n + ${F.shift}) = ${F.q}\\,v_n$، إذن $(v_n)$ هندسية أساسها $q = ${F.q}$ وحدها الأول $v_0 = ${F.v0}$.`,
+          `$v_{n+1} = ${F.q}\\,u_n + ${F.dep} + ${F.shift} = ${F.q}(u_n + ${F.shift}) = ${F.q}\\,v_n$ : $(v_n)$ est géométrique de raison $q = ${F.q}$ et de premier terme $v_0 = ${F.v0}$.`
+        ),
+        c: [C(0.75, "إثبات العلاقة $v_{n+1} = q v_n$", "Relation $v_{n+1} = q v_n$"), C(0.25, "حساب $v_0$", "Premier terme $v_0$")],
+      },
+      {
+        q: L(
+          `عبر عن $v_n$ ثم $u_n$ بدلالة $n$، ثم ادرس رتابة المتتالية $(u_n)$.`,
+          `Exprimer $v_n$ puis $u_n$ en fonction de $n$, puis étudier la monotonie de la suite $(u_n)$.`
+        ),
+        s: L(
+          `$v_n = ${F.v0} \\times (${F.q})^n$ ومنه $u_n = ${F.v0} \\times (${F.q})^n - ${F.shift}$. وبما أن $v_0 > 0$ و $q = ${F.q} > 1$ فإن $u_{n+1} - u_n > 0$، فالمتتالية $(u_n)$ تزايدية قطعا.`,
+          `$v_n = ${F.v0} \\times (${F.q})^n$, d'où $u_n = ${F.v0} \\times (${F.q})^n - ${F.shift}$. Comme $v_0 > 0$ et $q > 1$, $(u_n)$ est strictement croissante.`
+        ),
+        c: [C(0.75, "تعبير $v_n$ و $u_n$ بدلالة $n$", "Expressions de $v_n$ et $u_n$"), C(0.5, "تزايد المتتالية $(u_n)$", "Monotonie")],
+      },
+      {
+        q: L(
+          `احسب الرصيد المحصل عليه بعد $10$ سنوات (نعطي $(${F.q})^{10} \\approx ${F.q10}$).`,
+          `Calculer le capital acquis au bout de $10$ années (on donne $(${F.q})^{10} \\approx ${F.q10}$).`
+        ),
+        s: L(
+          `بالتعويض بـ $n = 10$ نجد $u_{10} \\approx ${F.v0} \\times ${F.q10} - ${F.shift} = ${F.u10}\\text{ DH}$.`,
+          `Pour $n = 10$ : $u_{10} \\approx ${F.v0} \\times ${F.q10} - ${F.shift} = ${F.u10}\\text{ DH}$.`
+        ),
+        c: [C(0.5, "تعويض $n=10$", "Application numérique"), C(0.5, "الرصيد النهائي بالدرهم", "Valeur de $u_{10}$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 51. مبادئ في المنطق والحساب العددي التناسبي (الأولى بكالوريا آداب وعلوم إنسانية — 7h)
+// ---------------------------------------------------------------------------
+const logiqueProportion1BacLettres: DedicatedSpec = {
+  id: "LOGIQUE_PROPORTION_1BAC_LETTRES",
+  match: /notions de logique et calcul numérique proportionnel/i,
+  build: (v) => {
+    const L2 =
+      v === 0
+        ? {
+            p1: "(\\forall x \\in \\mathbb{R}),\\; x^2 + 1 > 0",
+            neg1: "(\\exists x \\in \\mathbb{R}),\\; x^2 + 1 \\le 0",
+            val1Ar: "صحيحة",
+            val1Fr: "vraie",
+            p2: "(\\forall x \\in \\mathbb{R}),\\; (x^2 = 4 \\implies x = 2)",
+            ce: "-2",
+            kSq: 3,
+            ineq: "x^2 + 9 \\ge 6x",
+            p0: 400,
+            evAr: "تخفيض بنسبة $20\\%$ ثم زيادة بنسبة $10\\%$",
+            evFr: "une remise de $20\\%$ suivie d'une hausse de $10\\%$",
+            pFin: 352,
+            tauxGlobAr: "انخفاض إجمالي بنسبة $12\\%$",
+            tauxGlobFr: "une baisse globale de $12\\%$ (coefficient $0{,}88$)",
+            mises: "20\\,000\\text{ DH},\\; 30\\,000\\text{ DH},\\; 50\\,000\\text{ DH}",
+            benef: "25\\,000\\text{ DH}",
+            parts: "5\\,000\\text{ DH},\\; 7\\,500\\text{ DH},\\; 12\\,500\\text{ DH}",
+          }
+        : {
+            p1: "(\\exists x \\in \\mathbb{R}),\\; x^2 + 4 = 0",
+            neg1: "(\\forall x \\in \\mathbb{R}),\\; x^2 + 4 \\neq 0",
+            val1Ar: "خاطئة",
+            val1Fr: "fausse",
+            p2: "(\\forall x \\in \\mathbb{R}),\\; (x^2 = 9 \\implies x = 3)",
+            ce: "-3",
+            kSq: 4,
+            ineq: "x^2 + 16 \\ge 8x",
+            p0: 500,
+            evAr: "زيادة بنسبة $20\\%$ ثم تخفيض بنسبة $10\\%$",
+            evFr: "une hausse de $20\\%$ suivie d'une remise de $10\\%$",
+            pFin: 540,
+            tauxGlobAr: "ارتفاع إجمالي بنسبة $8\\%$",
+            tauxGlobFr: "une hausse globale de $8\\%$ (coefficient $1{,}08$)",
+            mises: "15\\,000\\text{ DH},\\; 25\\,000\\text{ DH},\\; 40\\,000\\text{ DH}",
+            benef: "16\\,000\\text{ DH}",
+            parts: "3\\,000\\text{ DH},\\; 5\\,000\\text{ DH},\\; 8\\,000\\text{ DH}",
+          };
+    return [
+      {
+        q: L(
+          `أعط نفي وحدد قيمة حقيقة كل من العبارتين : $P_1 : ${L2.p1}$ و $P_2 : ${L2.p2}$.`,
+          `Donner la négation et la valeur de vérité des propositions : $P_1 : ${L2.p1}$ et $P_2 : ${L2.p2}$.`
+        ),
+        s: L(
+          `نفي $P_1$ هو $\\overline{P_1} : ${L2.neg1}$، والعبارة $P_1$ ${L2.val1Ar}. العبارة $P_2$ خاطئة بمثال مضاد $x = ${L2.ce}$.`,
+          `$\\overline{P_1} : ${L2.neg1}$ et $P_1$ est ${L2.val1Fr}. $P_2$ est fausse (contre-exemple $x = ${L2.ce}$).`
+        ),
+        c: [C(0.75, "نفي وحقيقة $P_1$", "Négation et vérité de $P_1$"), C(0.5, "مثال مضاد لـ $P_2$", "Contre-exemple pour $P_2$")],
+      },
+      {
+        q: L(
+          `باستعمال التكافؤات المتتالية، بين أنه لكل $x \\in \\mathbb{R}$ لدينا : $${L2.ineq}$.`,
+          `À l'aide d'équivalences successives, montrer que pour tout réel $x$, on a : $${L2.ineq}$.`
+        ),
+        s: L(
+          `$${L2.ineq} \\iff x^2 - ${2 * L2.kSq}x + ${L2.kSq * L2.kSq} \\ge 0 \\iff (x - ${L2.kSq})^2 \\ge 0$، وهي عبارة صحيحة لكل $x \\in \\mathbb{R}$.`,
+          `$${L2.ineq} \\iff (x - ${L2.kSq})^2 \\ge 0$, ce qui est vrai pour tout $x \\in \\mathbb{R}$.`
+        ),
+        c: [C(0.75, "سلسلة التكافؤات والمتطابقة الهامة", "Équivalences et identité remarquable"), C(0.25, "الاستنتاج", "Conclusion")],
+      },
+      {
+        q: L(
+          `ثمن منتوج هو $${L2.p0}\\text{ DH}$، خضع لـ ${L2.evAr}. احسب ثمنه النهائي ونسبة التغير الإجمالية.`,
+          `Un article coûte $${L2.p0}\\text{ DH}$ et subit ${L2.evFr}. Calculer son prix final ainsi que le taux global d'évolution.`
+        ),
+        s: L(
+          `الثمن النهائي هو $${L2.pFin}\\text{ DH}$، وهو ما يوافق ${L2.tauxGlobAr}.`,
+          `Le prix final est de $${L2.pFin}\\text{ DH}$, ce qui correspond à ${L2.tauxGlobFr}.`
+        ),
+        c: [C(0.75, "حساب الثمن النهائي", "Prix final"), C(0.5, "نسبة التغير الإجمالية", "Taux global")],
+      },
+      {
+        q: L(
+          `ساهم ثلاثة شركاء بالمبالغ $${L2.mises}$ وحققوا ربحاً صافياً قدره $${L2.benef}$. حدد حصة كل شريك تناسبياً مع مساهمته.`,
+          `Trois associés investissent respectivement $${L2.mises}$ et réalisent un bénéfice de $${L2.benef}$. Calculer la part de chacun proportionnellement à son apport.`
+        ),
+        s: L(
+          `بحساب معامل التناسب (نسبة الربح إلى مجموع المساهمات) نجد حصص الشركاء على التوالي : $${L2.parts}$.`,
+          `Par proportionnalité par rapport au capital total investi, les parts respectives sont : $${L2.parts}$.`
+        ),
+        c: [C(0.5, "معامل التناسبية", "Coefficient de proportionnalité"), C(0.75, "حصة كل شريك", "Parts respectives")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 52. نهايات واشتقاق الدوال العددية (الأولى بكالوريا آداب وعلوم إنسانية — 6h)
+// ---------------------------------------------------------------------------
+const limitesDerivation1BacLettres: DedicatedSpec = {
+  id: "LIMITES_DERIVATION_1BAC_LETTRES",
+  match: /^limites et dérivation des fonctions numériques$/i,
+  build: (v) => {
+    const F =
+      v === 0
+        ? { fExpr: "x^3 - 3x + 1", x0Lim: 2, ratLim: "\\frac{x^2 - 4}{x - 2}", ratVal: 4, fpFac: "3(x - 1)(x + 1)", tang0: "y = -3x + 1", r1: -1, r2: 1, fMax: 3, fMin: -1, gExpr: "\\frac{2x + 1}{x - 1}", pole: 1, gInf: 2, gpNum: -3 }
+        : { fExpr: "x^3 - 12x + 2", x0Lim: 3, ratLim: "\\frac{x^2 - 9}{x - 3}", ratVal: 6, fpFac: "3(x - 2)(x + 2)", tang0: "y = -12x + 2", r1: -2, r2: 2, fMax: 18, fMin: -14, gExpr: "\\frac{3x + 1}{x - 2}", pole: 2, gInf: 3, gpNum: -7 };
+    return [
+      {
+        q: L(
+          `نعتبر الدالة الحدودية $f(x) = ${F.fExpr}$. احسب $\\lim_{x \\to +\\infty} f(x)$ و $\\lim_{x \\to -\\infty} f(x)$، ثم احسب النهاية $\\lim_{x \\to ${F.x0Lim}} ${F.ratLim}$.`,
+          `Soit la fonction polynôme $f(x) = ${F.fExpr}$. Calculer $\\lim_{x \\to +\\infty} f(x)$, $\\lim_{x \\to -\\infty} f(x)$, puis calculer $\\lim_{x \\to ${F.x0Lim}} ${F.ratLim}$.`
+        ),
+        s: L(
+          `$\\lim_{x \\to +\\infty} f(x) = +\\infty$ و $\\lim_{x \\to -\\infty} f(x) = -\\infty$. وبالتعميل بالمتطابقة الهامة نجد $\\lim_{x \\to ${F.x0Lim}} ${F.ratLim} = ${F.ratVal}$.`,
+          `$\\lim_{x \\to +\\infty} f(x) = +\\infty$, $\\lim_{x \\to -\\infty} f(x) = -\\infty$, et par factorisation $\\lim_{x \\to ${F.x0Lim}} ${F.ratLim} = ${F.ratVal}$.`
+        ),
+        c: [C(0.5, "النهايتان عند $\\pm\\infty$", "Limites en $\\pm\\infty$"), C(0.5, "النهاية عند نقطة بالتعميل", "Limite en $x_0$")],
+      },
+      {
+        q: L(
+          `بين أن $f'(x) = ${F.fpFac}$ لكل $x \\in \\mathbb{R}$، ثم حدد معادلة المماس $(T)$ للمنحنى $(C_f)$ في النقطة ذات الأفصول $x_0 = 0$.`,
+          `Montrer que $f'(x) = ${F.fpFac}$ pour tout $x \\in \\mathbb{R}$, puis déterminer l'équation de la tangente $(T)$ à $(C_f)$ au point d'abscisse $x_0 = 0$.`
+        ),
+        s: L(
+          `بالاشتقاق والتعميل بـ $3$ نحصل على $f'(x) = ${F.fpFac}$، ومعادلة المماس في $0$ هي $y = f'(0)x + f(0)$ أي $(T) : ${F.tang0}$.`,
+          `En dérivant et en factorisant par $3$, $f'(x) = ${F.fpFac}$. La tangente en $0$ a pour équation $(T) : ${F.tang0}$.`
+        ),
+        c: [C(0.75, "حساب وتعميل $f'(x)$", "Dérivée $f'(x)$"), C(0.5, "معادلة المماس $(T)$", "Équation de $(T)$")],
+      },
+      {
+        q: L(
+          `ادرس إشارة $f'(x)$ وضع جدول تغيرات الدالة $f$ على $\\mathbb{R}$ محدداً قيمتيها القصوى والدنيا المحليتين.`,
+          `Étudier le signe de $f'(x)$, dresser le tableau de variations de $f$ sur $\\mathbb{R}$ et préciser ses extremums locaux.`
+        ),
+        s: L(
+          `$f$ تزايدية على $]-\\infty; ${F.r1}]$ و $[${F.r2}; +\\infty[$ وتناقصية على $[${F.r1}; ${F.r2}]$؛ قيمتها القصوى المحلية $f(${F.r1}) = ${F.fMax}$ والدنيا المحلية $f(${F.r2}) = ${F.fMin}$.`,
+          `$f$ croît sur $]-\\infty; ${F.r1}]$ et $[${F.r2}; +\\infty[$ et décroît sur $[${F.r1}; ${F.r2}]$ ; maximum local $f(${F.r1}) = ${F.fMax}$, minimum local $f(${F.r2}) = ${F.fMin}$.`
+        ),
+        c: [C(0.75, "إشارة $f'(x)$ وجدول التغيرات", "Signe et variations"), C(0.5, "المطاريف المحلية", "Extremums locaux")],
+      },
+      {
+        q: L(
+          `نعتبر الدالة المتخاطة $g(x) = ${F.gExpr}$ على $\\mathbb{R} \\setminus \\{${F.pole}\\}$. احسب $\\lim_{x \\to +\\infty} g(x)$ وبين أن $g'(x) = \\frac{${F.gpNum}}{(x - ${F.pole})^2}$.`,
+          `Soit la fonction homographique $g(x) = ${F.gExpr}$ sur $\\mathbb{R} \\setminus \\{${F.pole}\\}$. Calculer $\\lim_{x \\to +\\infty} g(x)$ et montrer que $g'(x) = \\frac{${F.gpNum}}{(x - ${F.pole})^2}$.`
+        ),
+        s: L(
+          `$\\lim_{x \\to +\\infty} g(x) = ${F.gInf}$، وباشتقاق خارج دالتين نجد $g'(x) = \\frac{${F.gpNum}}{(x - ${F.pole})^2} < 0$.`,
+          `$\\lim_{x \\to +\\infty} g(x) = ${F.gInf}$, et la dérivée du quotient donne $g'(x) = \\frac{${F.gpNum}}{(x - ${F.pole})^2} < 0$.`
+        ),
+        c: [C(0.5, "حساب النهاية عند $+\\infty$", "Limite en $+\\infty$"), C(0.5, "حساب مشتقة الدالة المتخاطة", "Dérivée de $g$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 53. الاتصال والاشتقاق ومبرهنة رول ومبرهنة التزايدات المنتهية (2BAC_SM — 18h)
+// ---------------------------------------------------------------------------
+const rolleTaf2BacSm: DedicatedSpec = {
+  id: "ROLLE_TAF_2BAC_SM",
+  match: /théorème de rolle et taf/i,
+  build: (v) => {
+    const R =
+      v === 0
+        ? {
+            poly: "x^3 - 3x^2 + 2x",
+            int1: "[0; 1]",
+            int2: "[1; 2]",
+            openFull: "]0; 2[",
+            zeros: "P(0) = P(1) = P(2) = 0",
+            pPrime: "3x^2 - 6x + 2",
+            rootsP: "1 - \\frac{\\sqrt{3}}{3} \\text{ et } 1 + \\frac{\\sqrt{3}}{3}",
+            rootsPAr: "1 - \\frac{\\sqrt{3}}{3} \\text{ و } 1 + \\frac{\\sqrt{3}}{3}",
+            aTaf: 1,
+            tafEnc: "1 + \\frac{x}{2\\sqrt{1 + x}} < \\sqrt{1 + x} < 1 + \\frac{x}{2}",
+            cFix: 2,
+            intFix: "[1; 2]",
+            imgFix: "[\\sqrt{3}; 2]",
+            alpha: 2,
+            kMaj: "\\frac{1}{2\\sqrt{3}}",
+            u0: 1,
+          }
+        : {
+            poly: "x^3 - 6x^2 + 8x",
+            int1: "[0; 2]",
+            int2: "[2; 4]",
+            openFull: "]0; 4[",
+            zeros: "P(0) = P(2) = P(4) = 0",
+            pPrime: "3x^2 - 12x + 8",
+            rootsP: "2 - \\frac{2\\sqrt{3}}{3} \\text{ et } 2 + \\frac{2\\sqrt{3}}{3}",
+            rootsPAr: "2 - \\frac{2\\sqrt{3}}{3} \\text{ و } 2 + \\frac{2\\sqrt{3}}{3}",
+            aTaf: 4,
+            tafEnc: "2 + \\frac{x}{2\\sqrt{4 + x}} < \\sqrt{4 + x} < 2 + \\frac{x}{4}",
+            cFix: 6,
+            intFix: "[2; 3]",
+            imgFix: "[2\\sqrt{2}; 3]",
+            alpha: 3,
+            kMaj: "\\frac{1}{4\\sqrt{2}}",
+            u0: 2,
+          };
+    const sqA = v === 0 ? 1 : 2;
+    return [
+      {
+        q: L(
+          `نعتبر الدالة الحدودية $P(x) = ${R.poly}$. بتطبيق مبرهنة رول على المجالين $${R.int1}$ و $${R.int2}$، بين أن المعادلة $P'(x) = 0$ تقبل حلين مختلفين في المجال $${R.openFull}$ ثم حددهما حسابياً.`,
+          `Soit la fonction polynôme $P(x) = ${R.poly}$. En appliquant le théorème de Rolle sur $${R.int1}$ et sur $${R.int2}$, montrer que l'équation $P'(x) = 0$ admet deux solutions distinctes dans $${R.openFull}$ puis les calculer.`
+        ),
+        s: L(
+          `$P$ متصلة وقابلة للاشتقاق على $\\mathbb{R}$ مع $${R.zeros}$؛ إذن بمبرهنة رول يوجد $c_1$ و $c_2$ مختلفان يحققان $P'(c_1) = P'(c_2) = 0$. وحسابياً $P'(x) = ${R.pPrime} = 0$ تعطي $${R.rootsPAr}$.`,
+          `$P$ est continue et dérivable sur $\\mathbb{R}$ avec $${R.zeros}$ : Rolle donne $c_1$ et $c_2$ distincts où $P'$ s'annule. $P'(x) = ${R.pPrime} = 0$ donne $${R.rootsP}$.`
+        ),
+        c: [C(0.75, "تحقق شروط مبرهنة رول", "Hypothèses de Rolle"), C(0.5, "الحساب الصريح للحلين", "Calcul explicite")],
+      },
+      {
+        q: L(
+          `بتطبيق مبرهنة التزايدات المنتهية (TAF) على الدالة $t \\mapsto \\sqrt{${R.aTaf} + t}$ على المجال $[0; x]$ حيث $x > 0$، بين أن : $${R.tafEnc}$.`,
+          `En appliquant le théorème des accroissements finis (TAF) à la fonction $t \\mapsto \\sqrt{${R.aTaf} + t}$ sur $[0; x]$ ($x > 0$), montrer que : $${R.tafEnc}$.`
+        ),
+        s: L(
+          `بمبرهنة التزايدات المنتهية يوجد $c \\in ]0; x[$ بحيث $\\frac{\\sqrt{${R.aTaf} + x} - ${sqA}}{x} = \\frac{1}{2\\sqrt{${R.aTaf} + c}}$. وبما أن $0 < c < x$ فإن $\\frac{1}{2\\sqrt{${R.aTaf} + x}} < \\frac{1}{2\\sqrt{${R.aTaf} + c}} < \\frac{1}{${2 * sqA}}$، وبالضرب في $x > 0$ نحصل على التأطير.`,
+          `Par le TAF, $\\exists c \\in ]0; x[$ tel que $\\frac{\\sqrt{${R.aTaf} + x} - ${sqA}}{x} = \\frac{1}{2\\sqrt{${R.aTaf} + c}}$. Comme $0 < c < x$, l'encadrement de $\\frac{1}{2\\sqrt{${R.aTaf} + c}}$ multiplié par $x > 0$ donne le résultat.`
+        ),
+        c: [C(0.75, "تطبيق مبرهنة التزايدات المنتهية", "Application du TAF"), C(0.75, "تأطير $c$ واستنتاج المتفاوتة المزدوجة", "Encadrement")],
+      },
+      {
+        q: L(
+          `لتكن $f$ الدالة المعرفة على $I = ${R.intFix}$ بـ $f(x) = \\sqrt{x + ${R.cFix}}$. بين أن $f(I) \\subset I$، وأن $f(${R.alpha}) = ${R.alpha}$، وأنه لكل $x \\in I$ لدينا $|f'(x)| \\le ${R.kMaj}$.`,
+          `Soit $f$ définie sur $I = ${R.intFix}$ par $f(x) = \\sqrt{x + ${R.cFix}}$. Montrer que $f(I) \\subset I$, vérifier que $f(${R.alpha}) = ${R.alpha}$ et établir que pour tout $x \\in I$, $|f'(x)| \\le ${R.kMaj}$.`
+        ),
+        s: L(
+          `$f$ تزايدية على $I$ إذن $f(I) = ${R.imgFix} \\subset I$، و $f(${R.alpha}) = ${R.alpha}$. ولكل $x \\in I$ لدينا $0 < f'(x) = \\frac{1}{2\\sqrt{x + ${R.cFix}}} \\le ${R.kMaj}$.`,
+          `$f$ croît sur $I$ donc $f(I) = ${R.imgFix} \\subset I$, et $f(${R.alpha}) = ${R.alpha}$. Sur $I$, $0 < f'(x) = \\frac{1}{2\\sqrt{x + ${R.cFix}}} \\le ${R.kMaj}$.`
+        ),
+        c: [C(0.5, "استقرار المجال $f(I) \\subset I$", "Stabilité $f(I) \\subset I$"), C(0.75, "تأطير $|f'(x)|$", "Majoration de $|f'(x)|$")],
+      },
+      {
+        q: L(
+          `نعتبر المتتالية $(u_n)$ المعرفة بـ $u_0 = ${R.u0}$ و $u_{n+1} = f(u_n)$ لكل $n \\in \\mathbb{N}$. باستعمال متفاوتة التزايدات المنتهية (IAF)، بين أن $|u_{n+1} - ${R.alpha}| \\le ${R.kMaj}|u_n - ${R.alpha}|$، ثم استنتج $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$ وحدد $\\lim_{n \\to +\\infty} u_n$.`,
+          `Soit $(u_n)$ définie par $u_0 = ${R.u0}$ et $u_{n+1} = f(u_n)$. Par l'inégalité des accroissements finis (IAF), montrer que $|u_{n+1} - ${R.alpha}| \\le ${R.kMaj}|u_n - ${R.alpha}|$, en déduire $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$ et déterminer $\\lim_{n \\to +\\infty} u_n$.`
+        ),
+        s: L(
+          `بالترجع $u_n \\in I$، وبـ IAF بين $u_n$ و $${R.alpha}$ نجد $|u_{n+1} - ${R.alpha}| = |f(u_n) - f(${R.alpha})| \\le ${R.kMaj}|u_n - ${R.alpha}|$. بالترجع نحصل على $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$، وبما أن $0 < ${R.kMaj} < 1$ فإن $\\lim_{n \\to +\\infty} u_n = ${R.alpha}$.`,
+          `Par récurrence $u_n \\in I$, puis l'IAF donne $|u_{n+1} - ${R.alpha}| \\le ${R.kMaj}|u_n - ${R.alpha}|$ et par récurrence $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$. Comme $0 < ${R.kMaj} < 1$, $\\lim_{n \\to +\\infty} u_n = ${R.alpha}$.`
+        ),
+        c: [C(0.75, "تطبيق متفاوتة التزايدات المنتهية", "Application de l'IAF"), C(0.75, "الاستدلال بالترجع وحساب النهاية", "Récurrence et limite")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 54. المتتاليات العددية ونهاية متتالية (2BAC_LETTRES — 12h، مطابق لـ 01-a.tex التمرين 3)
+// ---------------------------------------------------------------------------
+const suitesLimite2BacLettres: DedicatedSpec = {
+  id: "SUITES_LIMITE_2BAC_LETTRES",
+  match: /^suites numériques et limite d'une suite$/i,
+  build: (v) => {
+    const S =
+      v === 0
+        ? { u0: 2, q: "\\frac{1}{2}", b: 3, lim: 6, u1: 4, u2: 5, diff: "-\\frac{1}{2}(u_n - 6)", v0: -4 }
+        : { u0: 1, q: "\\frac{1}{3}", b: 4, lim: 6, u1: "\\frac{13}{3}", u2: "\\frac{49}{9}", diff: "-\\frac{2}{3}(u_n - 6)", v0: -5 };
+    return [
+      {
+        q: L(
+          `نعتبر المتتالية $(u_n)_{n \\in \\mathbb{N}}$ المعرفة بـ $u_0 = ${S.u0}$ و $u_{n+1} = ${S.q}u_n + ${S.b}$. احسب $u_1$ و $u_2$، ثم بين بالترجع أنه لكل $n \\in \\mathbb{N}$ لدينا $u_n < ${S.lim}$.`,
+          `Soit $(u_n)_{n \\in \\mathbb{N}}$ la suite définie par $u_0 = ${S.u0}$ et $u_{n+1} = ${S.q}u_n + ${S.b}$. Calculer $u_1$ et $u_2$, puis montrer par récurrence que pour tout $n \\in \\mathbb{N}$, $u_n < ${S.lim}$.`
+        ),
+        s: L(
+          `$u_1 = ${S.u1}$ و $u_2 = ${S.u2}$. أساس الترجع: $u_0 = ${S.u0} < ${S.lim}$. الوراثة: إذا كان $u_n < ${S.lim}$ فإن $u_{n+1} < ${S.q} \\times ${S.lim} + ${S.b} = ${S.lim}$؛ إذن $u_n < ${S.lim}$ لكل $n \\in \\mathbb{N}$.`,
+          `$u_1 = ${S.u1}$ et $u_2 = ${S.u2}$. Initialisation : $u_0 = ${S.u0} < ${S.lim}$. Hérédité : $u_n < ${S.lim} \\implies u_{n+1} < ${S.lim}$.`
+        ),
+        c: [C(0.5, "حساب $u_1$ و $u_2$", "Calcul de $u_1, u_2$"), C(0.75, "البرهان بالترجع", "Récurrence")],
+      },
+      {
+        q: L(
+          `بين أنه لكل $n \\in \\mathbb{N}$ لدينا $u_{n+1} - u_n = ${S.diff}$، ثم استنتج رتابة المتتالية $(u_n)$ وأنها متقاربة.`,
+          `Montrer que pour tout $n \\in \\mathbb{N}$, $u_{n+1} - u_n = ${S.diff}$, puis en déduire la monotonie de $(u_n)$ et sa convergence.`
+        ),
+        s: L(
+          `بما أن $u_n < ${S.lim}$ فإن $u_n - ${S.lim} < 0$ ومنه $u_{n+1} - u_n > 0$: المتتالية $(u_n)$ تزايدية قطعا ومكبورة بـ $${S.lim}$ فهي متقاربة.`,
+          `Comme $u_n - ${S.lim} < 0$, on a $u_{n+1} - u_n > 0$ : $(u_n)$ est strictement croissante et majorée par $${S.lim}$, donc convergente.`
+        ),
+        c: [C(0.5, "إشارة الفرق والرتابة", "Monotonie"), C(0.5, "استنتاج التقارب", "Convergence")],
+      },
+      {
+        q: L(
+          `نضع لكل $n \\in \\mathbb{N}$ : $v_n = u_n - ${S.lim}$. بين أن $(v_n)$ متتالية هندسية أساسها $q = ${S.q}$ واحسب $v_0$.`,
+          `On pose pour tout $n \\in \\mathbb{N}$ : $v_n = u_n - ${S.lim}$. Montrer que $(v_n)$ est une suite géométrique de raison $q = ${S.q}$ et calculer $v_0$.`
+        ),
+        s: L(
+          `$v_{n+1} = ${S.q}u_n + ${S.b} - ${S.lim} = ${S.q}(u_n - ${S.lim}) = ${S.q}v_n$، وحدها الأول $v_0 = u_0 - ${S.lim} = ${S.v0}$.`,
+          `$v_{n+1} = ${S.q}(u_n - ${S.lim}) = ${S.q}v_n$, et son premier terme vaut $v_0 = ${S.v0}$.`
+        ),
+        c: [C(0.75, "إثبات أن $(v_n)$ هندسية", "Nature géométrique"), C(0.25, "حساب $v_0$", "Calcul de $v_0$")],
+      },
+      {
+        q: L(
+          `اكتب $v_n$ ثم $u_n$ بدلالة $n$، واحسب نهاية المتتالية $(u_n)$.`,
+          `Exprimer $v_n$ puis $u_n$ en fonction de $n$, et calculer $\\lim_{n \\to +\\infty} u_n$.`
+        ),
+        s: L(
+          `$v_n = ${S.v0}\\left(${S.q}\\right)^n$ ومنه $u_n = ${S.lim} + ${S.v0}\\left(${S.q}\\right)^n$. وبما أن $-1 < ${S.q} < 1$ فإن $\\lim_{n \\to +\\infty} \\left(${S.q}\\right)^n = 0$ ومنه $\\lim_{n \\to +\\infty} u_n = ${S.lim}$.`,
+          `$v_n = ${S.v0}\\left(${S.q}\\right)^n$ et $u_n = ${S.lim} + ${S.v0}\\left(${S.q}\\right)^n$. Comme $-1 < ${S.q} < 1$, $\\lim_{n \\to +\\infty} u_n = ${S.lim}$.`
+        ),
+        c: [C(0.75, "تعبير $v_n$ و $u_n$", "Expressions explicites"), C(0.5, "حساب النهاية مع التعليل", "Limite justifiée")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 55. المتتاليات العددية الترجعية وتقاربها (2BAC_SM, 2BAC_PC, 2BAC_SVT_AGRO, 2BAC_STE_STM)
+// ---------------------------------------------------------------------------
+const suitesRecurrentes2Bac: DedicatedSpec = {
+  id: "SUITES_RECURRENTES_2BAC",
+  match: /(^les suites numériques$|suites numériques.*(convergence|récurrentes))/i,
+  build: (v) => {
+    const S =
+      v === 0
+        ? {
+            u0: 1,
+            a: 3,
+            b: 2,
+            u1: "\\frac{5}{3}",
+            u2: "\\frac{21}{11}",
+            q: "\\frac{1}{4}",
+            v0: "-\\frac{1}{2}",
+            vn: "-\\frac{1}{2}\\left(\\frac{1}{4}\\right)^n",
+            sn: "-\\frac{2}{3}\\left(1 - \\left(\\frac{1}{4}\\right)^{n+1}\\right)",
+          }
+        : {
+            u0: 2,
+            a: 4,
+            b: 3,
+            u1: "\\frac{11}{4}",
+            u2: "\\frac{56}{19}",
+            q: "\\frac{1}{5}",
+            v0: "-\\frac{1}{3}",
+            vn: "-\\frac{1}{3}\\left(\\frac{1}{5}\\right)^n",
+            sn: "-\\frac{5}{12}\\left(1 - \\left(\\frac{1}{5}\\right)^{n+1}\\right)",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر المتتالية العددية $(u_n)_{n \\in \\mathbb{N}}$ المعرفة بـ $u_0 = ${S.u0}$ و $u_{n+1} = \\frac{${S.a}u_n + ${S.b}}{u_n + 2}$ لكل $n \\in \\mathbb{N}$. احسب $u_1$ و $u_2$، ثم بين بالترجع أنه لكل $n \\in \\mathbb{N}$ لدينا $0 < u_n < ${S.b}$.`,
+          `Soit $(u_n)_{n \\in \\mathbb{N}}$ la suite définie par $u_0 = ${S.u0}$ et $u_{n+1} = \\frac{${S.a}u_n + ${S.b}}{u_n + 2}$ pour tout $n \\in \\mathbb{N}$. Calculer $u_1$ et $u_2$, puis montrer par récurrence que pour tout $n \\in \\mathbb{N}$, $0 < u_n < ${S.b}$.`
+        ),
+        s: L(
+          `$u_1 = ${S.u1}$ و $u_2 = ${S.u2}$. أساس الترجع: $0 < u_0 = ${S.u0} < ${S.b}$. الوراثة: إذا كان $0 < u_n < ${S.b}$ فإن $u_{n+1} > 0$ و $u_{n+1} - ${S.b} = \\frac{u_n - ${S.b}}{u_n + 2} < 0$؛ إذن $0 < u_n < ${S.b}$ لكل $n \\in \\mathbb{N}$.`,
+          `$u_1 = ${S.u1}$ et $u_2 = ${S.u2}$. Initialisation : $0 < u_0 = ${S.u0} < ${S.b}$. Hérédité : si $0 < u_n < ${S.b}$, alors $u_{n+1} > 0$ et $u_{n+1} - ${S.b} = \\frac{u_n - ${S.b}}{u_n + 2} < 0$.`
+        ),
+        c: [C(0.5, "حساب $u_1$ و $u_2$", "Calcul de $u_1, u_2$"), C(0.75, "البرهان بالترجع على التأطير", "Récurrence sur $0 < u_n < b$")],
+      },
+      {
+        q: L(
+          `بين أنه لكل $n \\in \\mathbb{N}$ لدينا $u_{n+1} - u_n = \\frac{-(u_n - ${S.b})(u_n + 1)}{u_n + 2}$، ثم ادرس رتابة المتتالية $(u_n)$ واستنتج أنها متقاربة.`,
+          `Montrer que pour tout $n \\in \\mathbb{N}$, $u_{n+1} - u_n = \\frac{-(u_n - ${S.b})(u_n + 1)}{u_n + 2}$, puis étudier la monotonie de $(u_n)$ et en déduire qu'elle est convergente.`
+        ),
+        s: L(
+          `بتوحيد المقام والتعميل نحصل على الصيغة. وبما أن $0 < u_n < ${S.b}$ فإن $u_n - ${S.b} < 0$ و $u_n + 1 > 0$، إذن $u_{n+1} - u_n > 0$: المتتالية تزايدية قطعا ومكبورة بـ $${S.b}$، فهي متقاربة.`,
+          `En réduisant au même dénominateur, on obtient la factorisation. Comme $0 < u_n < ${S.b}$, $u_{n+1} - u_n > 0$ : $(u_n)$ est strictement croissante et majorée par $${S.b}$, donc convergente.`
+        ),
+        c: [C(0.5, "تعميل الفرق $u_{n+1} - u_n$", "Factorisation de $u_{n+1}-u_n$"), C(0.75, "الرتابة واستنتاج التقارب", "Monotonie et convergence")],
+      },
+      {
+        q: L(
+          `نعتبر المتتالية المساعدة $(v_n)$ المعرفة على $\\mathbb{N}$ بـ $v_n = \\frac{u_n - ${S.b}}{u_n + 1}$. بين أن $(v_n)$ متتالية هندسية أساسها $q = ${S.q}$ وحدد حدها الأول $v_0$.`,
+          `On considère la suite auxiliaire $(v_n)$ définie sur $\\mathbb{N}$ par $v_n = \\frac{u_n - ${S.b}}{u_n + 1}$. Montrer que $(v_n)$ est une suite géométrique de raison $q = ${S.q}$ et calculer son premier terme $v_0$.`
+        ),
+        s: L(
+          `$v_{n+1} = \\frac{u_{n+1} - ${S.b}}{u_{n+1} + 1} = \\frac{u_n - ${S.b}}{${S.a + 1}(u_n + 1)} = ${S.q}v_n$، وحدها الأول $v_0 = \\frac{${S.u0} - ${S.b}}{${S.u0} + 1} = ${S.v0}$.`,
+          `$v_{n+1} = \\frac{u_n - ${S.b}}{${S.a + 1}(u_n + 1)} = ${S.q}v_n$, et son premier terme vaut $v_0 = ${S.v0}$.`
+        ),
+        c: [C(0.75, "إثبات العلاقة $v_{n+1} = q v_n$", "Preuve de $v_{n+1} = q v_n$"), C(0.25, "حساب $v_0$", "Calcul de $v_0$")],
+      },
+      {
+        q: L(
+          `اكتب $v_n$ ثم $u_n$ بدلالة $n$، ثم احسب $\\lim_{n \\to +\\infty} u_n$ والمجموع $S_n = v_0 + v_1 + \\dots + v_n$ بدلالة $n$.`,
+          `Exprimer $v_n$ puis $u_n$ en fonction de $n$, calculer $\\lim_{n \\to +\\infty} u_n$ et exprimer la somme $S_n = v_0 + v_1 + \\dots + v_n$ en fonction de $n$.`
+        ),
+        s: L(
+          `$v_n = ${S.vn}$ ومنه $u_n = \\frac{${S.b} + v_n}{1 - v_n}$. بما أن $0 < ${S.q} < 1$ فإن $\\lim_{n \\to +\\infty} v_n = 0$ ومنه $\\lim_{n \\to +\\infty} u_n = ${S.b}$. والمجموع $S_n = ${S.sn}$.`,
+          `$v_n = ${S.vn}$ et $u_n = \\frac{${S.b} + v_n}{1 - v_n}$. Comme $0 < ${S.q} < 1$, $\\lim v_n = 0$ donc $\\lim_{n \\to +\\infty} u_n = ${S.b}$, et $S_n = ${S.sn}$.`
+        ),
+        c: [C(0.75, "تعبير $v_n$ و $u_n$ والنهاية", "Expressions et limite"), C(0.5, "حساب المجموع $S_n$", "Somme $S_n$")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 56. حساب الاحتمالات والمتغيرات العشوائية (الثانية بكالوريا — جميع المسالك)
+// ---------------------------------------------------------------------------
+const probabilites2Bac: DedicatedSpec = {
+  id: "PROBABILITES_2BAC",
+  match: /calcul des probabilités/i,
+  build: (v) => {
+    const P =
+      v === 0
+        ? {
+            tot: 9,
+            r: 4,
+            g: 3,
+            b: 2,
+            card: 84,
+            pA: "\\frac{5}{84}",
+            pB: "\\frac{7}{12}",
+            pC: "\\frac{2}{7}",
+            pBC: "\\frac{24}{49}",
+            law0: "\\frac{5}{12}",
+            law1: "\\frac{1}{2}",
+            law2: "\\frac{1}{12}",
+            esp: "\\frac{2}{3}",
+            pBinom: "\\frac{1\\,715}{5\\,184}",
+            qB: "\\frac{5}{12}",
+          }
+        : {
+            tot: 10,
+            r: 5,
+            g: 3,
+            b: 2,
+            card: 120,
+            pA: "\\frac{11}{120}",
+            pB: "\\frac{8}{15}",
+            pC: "\\frac{1}{4}",
+            pBC: "\\frac{15}{32}",
+            law0: "\\frac{7}{15}",
+            law1: "\\frac{7}{15}",
+            law2: "\\frac{1}{15}",
+            esp: "\\frac{3}{5}",
+            pBinom: "\\frac{14\\,336}{50\\,625}",
+            qB: "\\frac{7}{15}",
+          };
+    return [
+      {
+        q: L(
+          `يحتوي كيس على $${P.tot}$ كرات لا يمكن التمييز بينها باللمس : $${P.r}$ حمراء و $${P.g}$ خضراء وكرتان بيضاوان. نسحب عشوائياً وفي آن واحد $3$ كرات من الكيس. بين أن $\\mathrm{Card}(\\Omega) = ${P.card}$، ثم احسب احتمال كل من الحدثين $A$ : «سحب $3$ كرات من نفس اللون» و $B$ : «سحب كرة بيضاء واحدة على الأقل».`,
+          `Une urne contient $${P.tot}$ boules indiscernables au toucher : $${P.r}$ rouges, $${P.g}$ vertes et $2$ blanches. On tire simultanément $3$ boules de l'urne. Vérifier que $\\mathrm{Card}(\\Omega) = ${P.card}$, puis calculer la probabilité des événements $A$ : « Obtenir $3$ boules de même couleur » et $B$ : « Obtenir au moins une boule blanche ».`
+        ),
+        s: L(
+          `$\\mathrm{Card}(\\Omega) = C_{${P.tot}}^3 = ${P.card}$. لدينا $P(A) = \\frac{C_${P.r}^3 + C_${P.g}^3}{${P.card}} = ${P.pA}$، وبالحدث المضاد $P(B) = 1 - \\frac{C_{${P.tot - 2}}^3}{${P.card}} = ${P.pB}$.`,
+          `$\\mathrm{Card}(\\Omega) = C_{${P.tot}}^3 = ${P.card}$. $P(A) = \\frac{C_${P.r}^3 + C_${P.g}^3}{${P.card}} = ${P.pA}$ et $P(B) = 1 - P(\\overline{B}) = 1 - \\frac{C_{${P.tot - 2}}^3}{${P.card}} = ${P.pB}$.`
+        ),
+        c: [C(0.5, "حساب $\\mathrm{Card}(\\Omega)$ و $P(A)$", "$\\mathrm{Card}(\\Omega)$ et $P(A)$"), C(0.75, "حساب $P(B)$ بالحدث المضاد", "Calcul de $P(B)$")],
+      },
+      {
+        q: L(
+          `نعتبر الحدث $C$ : «سحب $3$ كرات مختلفة اللون مثنى مثنى». احسب $P(C)$ والاحتمال الشرطي $P_B(C)$، ثم بين هل الحدثان $B$ و $C$ مستقلان.`,
+          `Soit l'événement $C$ : « Obtenir $3$ boules de couleurs deux à deux distinctes ». Calculer $P(C)$ ainsi que la probabilité conditionnelle $P_B(C)$, et préciser si $B$ et $C$ sont indépendants.`
+        ),
+        s: L(
+          `$P(C) = \\frac{${P.r} \\times ${P.g} \\times 2}{${P.card}} = ${P.pC}$. بما أن كل سحبة ثلاثية الألوان تضم بالضرورة كرة بيضاء فإن $C \\subset B$ أي $B \\cap C = C$، ومنه $P_B(C) = \\frac{P(C)}{P(B)} = ${P.pBC} \\neq P(C)$: الحدثان $B$ و $C$ غير مستقلين.`,
+          `$P(C) = \\frac{${P.r} \\times ${P.g} \\times 2}{${P.card}} = ${P.pC}$. Comme $C \\subset B$, on a $B \\cap C = C$, d'où $P_B(C) = \\frac{P(C)}{P(B)} = ${P.pBC} \\neq P(C)$ : $B$ et $C$ ne sont pas indépendants.`
+        ),
+        c: [C(0.5, "حساب $P(C)$", "Calcul de $P(C)$"), C(0.75, "حساب $P_B(C)$ ودراسة الاستقلالية", "$P_B(C)$ et indépendance")],
+      },
+      {
+        q: L(
+          `ليكن $X$ المتغير العشوائي الذي يربط كل سحبة بعدد الكرات البيضاء المسحوبة. حدد $X(\\Omega)$ وقانون احتمال $X$، ثم احسب الأمل الرياضي $E(X)$.`,
+          `Soit $X$ la variable aléatoire égale au nombre de boules blanches tirées. Déterminer $X(\\Omega)$ et la loi de probabilité de $X$, puis calculer l'espérance mathématique $E(X)$.`
+        ),
+        s: L(
+          `$X(\\Omega) = \\{0; 1; 2\\}$ مع $P(X = 0) = ${P.law0}$ و $P(X = 1) = ${P.law1}$ و $P(X = 2) = ${P.law2}$ (المجموع يساوي $1$). الأمل الرياضي : $E(X) = 0 \\times ${P.law0} + 1 \\times ${P.law1} + 2 \\times ${P.law2} = ${P.esp}$.`,
+          `$X(\\Omega) = \\{0; 1; 2\\}$ avec $P(X = 0) = ${P.law0}$, $P(X = 1) = ${P.law1}$ et $P(X = 2) = ${P.law2}$. Espérance : $E(X) = ${P.esp}$.`
+        ),
+        c: [C(0.75, "قانون احتمال $X$", "Loi de probabilité de $X$"), C(0.5, "الأمل الرياضي $E(X)$", "Espérance $E(X)$")],
+      },
+      {
+        q: L(
+          `نعيد التجربة السابقة $4$ مرات متتالية ومستقلة مع إرجاع الكرات الثلاث إلى الكيس بعد كل سحبة. احسب احتمال تحقق الحدث $B$ ثلاث مرات بالضبط.`,
+          `On répète l'épreuve précédente $4$ fois de manière indépendante en remettant les $3$ boules dans l'urne après chaque tirage. Calculer la probabilité que l'événement $B$ se réalise exactement $3$ fois.`
+        ),
+        s: L(
+          `عدد مرات تحقق $B$ يتبع القانون الحداني $\\mathcal{B}\\left(4; ${P.pB}\\right)$، إذن الاحتمال المطلوب هو $C_4^3 \\left(${P.pB}\\right)^3 \\left(${P.qB}\\right)^1 = ${P.pBinom}$.`,
+          `Par le schéma de Bernoulli $\\mathcal{B}\\left(4; ${P.pB}\\right)$, la probabilité vaut $C_4^3 \\left(${P.pB}\\right)^3 \\left(${P.qB}\\right)^1 = ${P.pBinom}$.`
+        ),
+        c: [C(0.5, "التعرف على القانون الحداني", "Loi binomiale"), C(0.75, "حساب الاحتمال", "Calcul de la probabilité")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 57. الاشتقاق ودراسة الدوال والتمثيل المبياني (2BAC_SVT_AGRO, 2BAC_STE_STM, 2BAC_ECO_TGC)
+// ---------------------------------------------------------------------------
+const etudeFonctions2BacSvtSteEco: DedicatedSpec = {
+  id: "ETUDE_FONCTIONS_2BAC_SVT_STE_ECO",
+  match: /(dérivation, étude des fonctions et représentation|continuité, dérivation et étude des fonctions|^dérivation et étude des fonctions$)/i,
+  build: (v) => {
+    const F =
+      v === 0
+        ? {
+            pole: 2,
+            fExpr: "x - 1 + \\frac{4}{x - 2}",
+            lineY: "x - 1",
+            fpFac: "\\frac{x(x - 4)}{(x - 2)^2}",
+            r1: 0,
+            r2: 4,
+            fMax: -3,
+            fMin: 5,
+            xT: 3,
+            tang: "y = -3x + 15",
+            om: "\\Omega(2; 1)",
+            symCheck: "f(4 - x) + f(x) = 2",
+          }
+        : {
+            pole: 1,
+            fExpr: "x + 1 + \\frac{9}{x - 1}",
+            lineY: "x + 1",
+            fpFac: "\\frac{(x + 2)(x - 4)}{(x - 1)^2}",
+            r1: -2,
+            r2: 4,
+            fMax: -4,
+            fMin: 8,
+            xT: 2,
+            tang: "y = -8x + 28",
+            om: "\\Omega(1; 2)",
+            symCheck: "f(2 - x) + f(x) = 4",
+          };
+    return [
+      {
+        q: L(
+          `نعتبر الدالة $f$ المعرفة على $D_f = \\mathbb{R} \\setminus \\{${F.pole}\\}$ بـ : $f(x) = ${F.fExpr}$، وليكن $(C_f)$ منحناها في معلم متعامد ممنظم $(O; \\vec{i}; \\vec{j})$. احسب النهايات عند محدات $D_f$، وبين أن المستقيم $(\\Delta) : y = ${F.lineY}$ مقارب مائل لـ $(C_f)$ بجوار $\\pm\\infty$ وادرس الوضع النسبي لـ $(C_f)$ و $(\\Delta)$.`,
+          `Soit $f$ définie sur $D_f = \\mathbb{R} \\setminus \\{${F.pole}\\}$ par : $f(x) = ${F.fExpr}$ et $(C_f)$ sa courbe dans un repère orthonormé $(O; \\vec{i}; \\vec{j})$. Calculer les limites aux bornes de $D_f$, montrer que $(\\Delta) : y = ${F.lineY}$ est asymptote oblique en $\\pm\\infty$ et étudier la position relative de $(C_f)$ et $(\\Delta)$.`
+        ),
+        s: L(
+          `$\\lim_{x \\to ${F.pole}^-} f(x) = -\\infty$ و $\\lim_{x \\to ${F.pole}^+} f(x) = +\\infty$ ($x = ${F.pole}$ مقارب عمودي). $\\lim_{x \\to \\pm\\infty} [f(x) - (${F.lineY})] = 0$؛ المنحنى $(C_f)$ تحت $(\\Delta)$ على $]-\\infty; ${F.pole}[$ وفوقه على $]${F.pole}; +\\infty[$.`,
+          `$\\lim_{${F.pole}^-} f = -\\infty$, $\\lim_{${F.pole}^+} f = +\\infty$ ($x = ${F.pole}$ asymptote verticale). $\\lim_{\\pm\\infty}[f(x) - (${F.lineY})] = 0$ : $(C_f)$ est au-dessous de $(\\Delta)$ sur $]-\\infty; ${F.pole}[$ et au-dessus sur $]${F.pole}; +\\infty[$.`
+        ),
+        c: [C(0.75, "النهايات والمقارب العمودي", "Limites et asymptote verticale"), C(0.75, "المقارب المائل والوضع النسبي", "Asymptote oblique et position")],
+      },
+      {
+        q: L(
+          `بين أنه لكل $x \\in D_f$ لدينا $f'(x) = ${F.fpFac}$، ثم ادرس إشارتها وضع جدول تغيرات الدالة $f$.`,
+          `Montrer que pour tout $x \\in D_f$, $f'(x) = ${F.fpFac}$, puis étudier son signe et dresser le tableau de variations de $f$.`
+        ),
+        s: L(
+          `بالاشتقاق وتوحيد المقام نحصل على $f'(x) = ${F.fpFac}$. الدالة $f$ تزايدية على $]-\\infty; ${F.r1}]$ و $[${F.r2}; +\\infty[$ وتناقصية على $[${F.r1}; ${F.pole}[$ و $]${F.pole}; ${F.r2}]$، مع قيمة قصوى محلية $f(${F.r1}) = ${F.fMax}$ ودنيا محلية $f(${F.r2}) = ${F.fMin}$.`,
+          `En dérivant, $f'(x) = ${F.fpFac}$. $f$ croît sur $]-\\infty; ${F.r1}]$ et $[${F.r2}; +\\infty[$, décroît sur $[${F.r1}; ${F.pole}[$ et $]${F.pole}; ${F.r2}]$, avec maximum local $f(${F.r1}) = ${F.fMax}$ et minimum local $f(${F.r2}) = ${F.fMin}$.`
+        ),
+        c: [C(0.75, "حساب وتعميل $f'(x)$", "Dérivée $f'(x)$"), C(0.75, "جدول التغيرات والمطاريف", "Tableau de variations")],
+      },
+      {
+        q: L(
+          `اكتب معادلة المماس $(T)$ للمنحنى $(C_f)$ في النقطة ذات الأفصول $x_0 = ${F.xT}$، وبين أن نقطة تقاطع المقاربين $${F.om}$ مركز تماثل للمنحنى $(C_f)$.`,
+          `Donner l'équation de la tangente $(T)$ à $(C_f)$ au point d'abscisse $x_0 = ${F.xT}$, puis montrer que le point d'intersection des asymptotes $${F.om}$ est centre de symétrie de $(C_f)$.`
+        ),
+        s: L(
+          `معادلة المماس هي $(T) : ${F.tang}$. ولكل $x \\in D_f$ لدينا $2 \\times ${F.pole} - x \\in D_f$ و $${F.symCheck}$، إذن $${F.om}$ مركز تماثل لـ $(C_f)$.`,
+          `La tangente a pour équation $(T) : ${F.tang}$. Pour tout $x \\in D_f$, $2 \\times ${F.pole} - x \\in D_f$ et $${F.symCheck}$, donc $${F.om}$ est centre de symétrie de $(C_f)$.`
+        ),
+        c: [C(0.5, "معادلة المماس $(T)$", "Tangente $(T)$"), C(0.75, "إثبات مركز التماثل $\\Omega$", "Centre de symétrie")],
+      },
+      {
+        q: L(
+          `أنشئ المقاربين والمنحنى $(C_f)$، ثم ناقش مبيانياً حسب قيم الوسيط الحقيقي $m$ عدد حلول المعادلة $f(x) = m$.`,
+          `Construire les deux asymptotes et la courbe $(C_f)$, puis discuter graphiquement suivant les valeurs du paramètre réel $m$ le nombre de solutions de l'équation $f(x) = m$.`
+        ),
+        s: L(
+          `بعد الإنشاء: المعادلة $f(x) = m$ تقبل حلين مختلفين إذا كان $m \\in ]-\\infty; ${F.fMax}[ \\cup ]${F.fMin}; +\\infty[$، وحلاً وحيداً مزدوجاً إذا كان $m \\in \\{${F.fMax}; ${F.fMin}\\}$، ولا تقبل أي حل إذا كان $m \\in ]${F.fMax}; ${F.fMin}[$.`,
+          `Graphiquement : $f(x) = m$ admet $2$ solutions si $m \\in ]-\\infty; ${F.fMax}[ \\cup ]${F.fMin}; +\\infty[$, $1$ solution si $m \\in \\{${F.fMax}; ${F.fMin}\\}$, et $0$ solution si $m \\in ]${F.fMax}; ${F.fMin}[$.`
+        ),
+        c: [C(0.75, "إنشاء المقاربين و $(C_f)$", "Tracé de $(C_f)$"), C(0.75, "المناقشة المبيانية حسب $m$", "Discussion graphique")],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
 // السجل: ترتيب البحث مهم (الأكثر تخصيصاً أولاً)
 // ---------------------------------------------------------------------------
 const SPECS: Array<DedicatedSpec & { cycles?: string[] }> = [
@@ -2050,19 +3764,44 @@ const SPECS: Array<DedicatedSpec & { cycles?: string[] }> = [
   { ...integralCalculus },
   { ...fonctionsLogSynthese2Bac, cycles: ["2BAC"] },
   { ...continuiteTviReciproque2Bac, cycles: ["2BAC"] },
+  { ...rolleTaf2BacSm, cycles: ["2BAC"] },
+  { ...suitesLimite2BacLettres, cycles: ["2BAC"] },
+  { ...suitesRecurrentes2Bac, cycles: ["2BAC"] },
+  { ...probabilites2Bac, cycles: ["2BAC"] },
+  { ...etudeFonctions2BacSvtSteEco, cycles: ["2BAC"] },
   { ...complexesPartie1_2Bac, cycles: ["2BAC"] },
   { ...notionsLogique1Bac, cycles: ["1BAC"] },
+  { ...logiqueProportion1BacLettres, cycles: ["1BAC"] },
+  { ...ensemblesApplications1BacSm, cycles: ["1BAC"] },
   { ...fonctionsComposition1Bac, cycles: ["1BAC"] },
   { ...barycentre1Bac, cycles: ["1BAC"] },
   { ...produitScalaireAnalytique1Bac, cycles: ["1BAC"] },
+  { ...trigonometrie1Bac, cycles: ["1BAC"] },
+  { ...limitesFonctions1BacEco, cycles: ["1BAC"] },
+  { ...limitesFonctions1BacSci, cycles: ["1BAC"] },
+  { ...derivation1Bac, cycles: ["1BAC"] },
+  { ...derivationEco1Bac, cycles: ["1BAC"] },
+  { ...denombrement1Bac, cycles: ["1BAC"] },
+  { ...progLineaire1BacEco, cycles: ["1BAC"] },
+  { ...logarithmeDecimal1BacEco, cycles: ["1BAC"] },
+  { ...suitesFinancieresEco, cycles: ["1BAC", "2BAC"] },
+  { ...limitesDerivation1BacLettres, cycles: ["1BAC"] },
   { ...suitesArithGeomLettres, cycles: ["1BAC"] },
   { ...ensemblesNombresTcs, cycles: ["TC"] },
   { ...ordreDansRTcs, cycles: ["TC"] },
+  { ...ensemblesOrdreTct, cycles: ["TC"] },
   { ...droitePlanTcs, cycles: ["TC"] },
   { ...projectionPlanTcs, cycles: ["TC"] },
   { ...polynomesTcs, cycles: ["TC"] },
+  { ...polynomesEquationsTct, cycles: ["TC"] },
   { ...equationsSystemesTcs, cycles: ["TC"] },
   { ...fonctionsLectureGraphiqueTcs, cycles: ["TC"] },
+  { ...trigonometrieTc, cycles: ["TC"] },
+  { ...statistiquesTc, cycles: ["TC"] },
+  { ...transformationsPlanTc, cycles: ["TC"] },
+  { ...produitScalaireTc, cycles: ["TC"] },
+  { ...geometrieEspaceTc, cycles: ["TC"] },
+  { ...fonctionsUsuellesTclsh, cycles: ["TC"] },
   { ...rotation },
   { ...arithmeticZ2 },
   { ...arithmeticZ1, cycles: ["1BAC"] },
@@ -2078,15 +3817,24 @@ const SPECS: Array<DedicatedSpec & { cycles?: string[] }> = [
   { ...equationsLettres },
 ];
 
-/** فهرس سريع: عنوان الدرس ← المسلك (لتمييز «الحسابيات في Z» بين الأولى والثانية باكالوريا) */
+/** فهرس سريع: عنوان الدرس ← المسلك (لتمييز الدروس المشتركة بين المستويات) */
 let LESSON_TRACK_INDEX: Map<string, { cycle: string; code: string }> | null = null;
+let AEFE_LESSON_SET: Set<string> | null = null;
 
 export function registerDedicatedLessonTracks(
   db: Record<string, { cycle: string; code: string; system?: string; semesters: { S1: Record<string, Array<{ lessonFr: string }>>; S2: Record<string, Array<{ lessonFr: string }>> } }>
 ): void {
   LESSON_TRACK_INDEX = new Map();
+  AEFE_LESSON_SET = new Set();
   for (const track of Object.values(db)) {
-    if (track.system === "MISSION_FRANCAISE") continue;
+    if (track.system === "MISSION_FRANCAISE") {
+      for (const sem of [track.semesters.S1, track.semesters.S2]) {
+        for (const lessons of Object.values(sem)) {
+          for (const l of lessons) AEFE_LESSON_SET.add(l.lessonFr);
+        }
+      }
+      continue;
+    }
     for (const sem of [track.semesters.S1, track.semesters.S2]) {
       for (const lessons of Object.values(sem)) {
         for (const l of lessons) {
@@ -2113,7 +3861,9 @@ export function getDedicatedExercise(
   context?: { hours?: string; seed?: number }
 ): DedicatedExercise | null {
   const title = (lessonFr || "").trim();
-  // تقتصر هذه التمارين على دروس المنهاج الوطني (لا تمس دروس البعثة الفرنسية)
+  if (AEFE_LESSON_SET?.has(title) && !LESSON_TRACK_INDEX?.has(title)) {
+    return getAefeDedicatedExercise(title, model, context?.seed || 0);
+  }
   const indexed = LESSON_TRACK_INDEX?.get(title);
   if (!indexed) return null;
   const baseV = model === "B" || model === "D" ? 1 : 0;
@@ -2132,6 +3882,11 @@ export function getDedicatedExercise(
     if (spec.id === "EQUATIONS_SYSTEMES_TCS" && context?.hours === "9h") continue;
     // في 1BAC الآداب عنوان عموميات الدوال له 10h أيضاً لكن نحتفظ بالتركيب للشعب العلمية والاقتصادية
     if (spec.id === "FONCTIONS_COMPOSITION_1BAC" && context?.hours === "10h" && !codes.includes("1BAC_ECO")) continue;
+    // نهاية دالة عددية في 1BAC_ECO (6h) بدون نهايات مثلثية، وفي الشعب العلمية/التقنية (10h) بالنهايات المثلثية
+    if (spec.id === "LIMITES_FONCTIONS_1BAC_ECO" && context?.hours !== "6h") continue;
+    if (spec.id === "LIMITES_FONCTIONS_1BAC_SCI" && context?.hours === "6h") continue;
+    // في 2BAC_PC درس «الاشتقاق ودراسة الدوال» (14h) له تمرينه الخاص g(x) = x - 2√x + 2 المحمي في الاختبارات
+    if (spec.id === "ETUDE_FONCTIONS_2BAC_SVT_STE_ECO" && context?.hours === "14h" && /^dérivation et étude des fonctions$/i.test(title)) continue;
     return { id: spec.id, questions: spec.build(v) };
   }
   return null;

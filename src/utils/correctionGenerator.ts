@@ -12,7 +12,9 @@ import {
   alignParametricSolutions,
   buildArithmeticCorrection,
   buildComplexCorrection,
+  buildContinuite2BacPcCorrection,
   buildDedicatedCorrection,
+  buildDerivation2BacPcCorrection,
   buildExponentialCorrection,
   buildIntegralCorrection,
   buildLogarithmCorrection,
@@ -103,6 +105,8 @@ function buildParametricSolutions(
     canonical = buildVectorCorrection(m, questionsFr);
   } else {
     canonical =
+      buildContinuite2BacPcCorrection(questionsAr, questionsFr) ||
+      buildDerivation2BacPcCorrection(questionsAr, questionsFr) ||
       buildSuitesCorrection(questionsAr, questionsFr) ||
       buildComplexCorrection(questionsAr, questionsFr) ||
       buildLogarithmCorrection(questionsAr, questionsFr) ||

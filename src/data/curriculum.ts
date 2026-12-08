@@ -1844,7 +1844,9 @@ export function getSpaceSphereVariant(model: string, variantSeed: number = 0): S
 
 /** يتعرف على متغير الفلكة انطلاقاً من نص السؤال (لمزامنة التصحيح مع النموذج المعروض) */
 export function findSpaceSphereVariantInText(text: string): SpaceSphereVariant | undefined {
-  return [...SPACE_SPHERE_VARIANTS.A, ...SPACE_SPHERE_VARIANTS.B].find((v) => text.includes(v.center));
+  return [...SPACE_SPHERE_VARIANTS.A, ...SPACE_SPHERE_VARIANTS.B].find(
+    (v) => text.includes(v.center) || text.includes(v.center.replace("Ω", "\\Omega"))
+  );
 }
 
 export const MODEL_VARIANT_SUBSTITUTIONS: Record<"B" | "C" | "D", Array<[string, string]>> = {
@@ -2044,21 +2046,23 @@ export function getVariantQuestions(
     ];
   } else if (subCat === "هندسة فضائية" || titleFr.includes("espace") || titleAr.includes("الفضائية")) {
     const sv = getSpaceSphereVariant(model, variantSeed);
+    const svCenterTex = sv.center.replace("Ω", "\\Omega");
+    const svRTex = sv.R.replace(/(\d*)√(\d+)/g, "$1\\sqrt{$2}");
     questionsAr = [
-      `في الفضاء المنسوب إلى معلم متعامد ممنظم مباشر (O, i, j, k)، نعتبر النقط A(1, 0, 2) و B(1, 2, 0) و C(3, 1, 0) والفلكة (S) التي مركزها ${sv.center} وشعاعها R = ${sv.R}.`,
-      `1. أ) أحسب مركبات الجداء المتجهي AB ∧ AC، ثم استنتج أن النقط A و B و C غير مستقيمية.`,
-      `1. ب) بين أن المعادلة الديكارتية للمستوى (ABC) هي: x + 2y + 2z - 5 = 0.`,
-      `2. أ) حدد معادلة ديكارتية للفلكة (S)، ثم أحسب مسافة النقطة Ω عن المستوى (ABC).`,
-      `2. ب) استنتج أن المستوى (ABC) يقطع الفلكة (S) وفق دائرة (Γ) يطلب تحديد شعاعها r.`,
-      `3. حدد تمثيلاً بارامترياً للمستقيم (Δ) المار من Ω والعمودي على (ABC)، ثم استنتج إحداثيات النقطة H مركز الدائرة (Γ).`,
+      `في الفضاء المنسوب إلى معلم متعامد ممنظم مباشر $(O, \\vec{i}, \\vec{j}, \\vec{k})$، نعتبر النقط $A(1, 0, 2)$ و $B(1, 2, 0)$ و $C(3, 1, 0)$ والفلكة $(S)$ التي مركزها $${svCenterTex}$ وشعاعها $R = ${svRTex}$.`,
+      `احسب مركبات الجداء المتجهي $\\overrightarrow{AB} \\wedge \\overrightarrow{AC}$، ثم استنتج أن النقط $A$ و $B$ و $C$ غير مستقيمية.`,
+      `بين أن المعادلة الديكارتية للمستوى $(ABC)$ هي : $x + 2y + 2z - 5 = 0$.`,
+      `حدد معادلة ديكارتية للفلكة $(S)$، ثم احسب مسافة النقطة $\\Omega$ عن المستوى $(ABC)$.`,
+      `استنتج أن المستوى $(ABC)$ يقطع الفلكة $(S)$ وفق دائرة $(\\Gamma)$ يطلب تحديد شعاعها $r$.`,
+      `حدد تمثيلاً بارامترياً للمستقيم $(\\Delta)$ المار من $\\Omega$ والعمودي على $(ABC)$، ثم استنتج إحداثيات النقطة $H$ مركز الدائرة $(\\Gamma)$.`,
     ];
     questionsFr = [
-      `Dans l'espace rapporté à un repère orthonormé direct (O, i, j, k), on considère les points A(1, 0, 2), B(1, 2, 0), C(3, 1, 0) et la sphère (S) de centre ${sv.center} et de rayon R = ${sv.R}.`,
-      `1. a) Calculer les coordonnées du produit vectoriel AB ∧ AC et en déduire que les points A, B et C ne sont pas alignés.`,
-      `1. b) Montrer qu'une équation cartésienne du plan (ABC) est : x + 2y + 2z - 5 = 0.`,
-      `2. a) Donner une équation cartésienne de la sphère (S), puis calculer la distance d(Ω, (ABC)).`,
-      `2. b) En déduire que le plan (ABC) coupe la sphère (S) suivant un cercle (Γ) dont on précisera le rayon r.`,
-      `3. Déterminer une représentation paramétrique de la droite (Δ) passant par Ω et orthogonale à (ABC), puis en déduire les coordonnées du centre H de (Γ).`,
+      `Dans l'espace rapporté à un repère orthonormé direct $(O, \\vec{i}, \\vec{j}, \\vec{k})$, on considère les points $A(1, 0, 2)$, $B(1, 2, 0)$, $C(3, 1, 0)$ et la sphère $(S)$ de centre $${svCenterTex}$ et de rayon $R = ${svRTex}$.`,
+      `Calculer les coordonnées du produit vectoriel $\\overrightarrow{AB} \\wedge \\overrightarrow{AC}$ et en déduire que les points $A$, $B$ et $C$ ne sont pas alignés.`,
+      `Montrer qu'une équation cartésienne du plan $(ABC)$ est : $x + 2y + 2z - 5 = 0$.`,
+      `Donner une équation cartésienne de la sphère $(S)$, puis calculer la distance $d(\\Omega, (ABC))$.`,
+      `En déduire que le plan $(ABC)$ coupe la sphère $(S)$ suivant un cercle $(\\Gamma)$ dont on précisera le rayon $r$.`,
+      `Déterminer une représentation paramétrique de la droite $(\\Delta)$ passant par $\\Omega$ et orthogonale à $(ABC)$, puis en déduire les coordonnées du centre $H$ de $(\\Gamma)$.`,
     ];
   } else if (titleFr.includes("suite") || titleAr.includes("المتتاليات")) {
     const seedMod = Math.abs(Math.floor(variantSeed)) % 4;
@@ -2104,25 +2108,25 @@ export function getVariantQuestions(
   } else if (titleFr.includes("complexe") || subCat === "أعداد عقدية") {
     const seedMod = Math.abs(Math.floor(variantSeed)) % 4;
     const kNum = (model === "A" ? 1 : 2) + seedMod;
-    const re = `${2 * kNum}√3`;
+    const reTex = `${2 * kNum}\\sqrt{3}`;
     const c = `${4 * kNum * kNum}`;
-    const affA = kNum === 1 ? "√3 + i" : `${kNum}√3 + ${kNum}i`;
+    const affATex = kNum === 1 ? "\\sqrt{3} + i" : `${kNum}\\sqrt{3} + ${kNum}i`;
     const affC = `${2 * kNum}i`;
     questionsAr = [
-      `I. نعتبر في مجموعة الأعداد العقدية C المعادلة: (E) : z² - ${re} z + ${c} = 0.`,
-      `1. أ) أحسب مميز المعادلة (E)، ثم حل في المجموعة C المعادلة (E).`,
-      `1. ب) نضع a = ${affA} و b = ā. أكتب كلاً من a و b على الشكل المثلثي ثم الأسي، واستنتج أن a^{12} عدد حقيقي.`,
-      `II. في المستوى العقدي المنسوب إلى معلم متعامد ممنظم مباشر (O, u, v)، نعتبر النقط A(a) و B(b) و C(c) حيث c = ${affC}.`,
-      `2. أ) أكتب العدد العقدي (c - a)/(b - a) على الشكل الجبري ثم المثلثي، واستنتج طبيعة المثلث ABC.`,
-      `2. ب) ليكن R الدوران الذي مركزه O وزاويته π/3. حدد الكتابة العقدية للدوران R ولحق النقطة D صورة A بالدوران R، ثم حدد مجموعة النقط M(z) حيث |z - a| = |z - b|.`,
+      `الجزء الأول : نعتبر في مجموعة الأعداد العقدية $\\mathbb{C}$ المعادلة $(E) : z^2 - ${reTex}\\,z + ${c} = 0$.`,
+      `احسب مميز المعادلة $(E)$، ثم حل في المجموعة $\\mathbb{C}$ المعادلة $(E)$.`,
+      `نضع $a = ${affATex}$ و $b = \\bar{a}$. اكتب كلاً من $a$ و $b$ على الشكل المثلثي ثم الأسي، واستنتج أن $a^{12}$ عدد حقيقي.`,
+      `الجزء الثاني : في المستوى العقدي المنسوب إلى معلم متعامد ممنظم مباشر $(O, \\vec{u}, \\vec{v})$، نعتبر النقط $A(a)$ و $B(b)$ و $C(c)$ حيث $c = ${affC}$.`,
+      `اكتب العدد العقدي $\\frac{c - a}{b - a}$ على الشكل الجبري ثم المثلثي، واستنتج طبيعة المثلث $ABC$.`,
+      `ليكن $R$ الدوران الذي مركزه $O$ وزاويته $\\frac{\\pi}{3}$. حدد الكتابة العقدية للدوران $R$ ولحق النقطة $D$ صورة $A$ بالدوران $R$، ثم حدد مجموعة النقط $M(z)$ حيث $|z - a| = |z - b|$.`,
     ];
     questionsFr = [
-      `I. On considère dans l'ensemble des nombres complexes ℂ l'équation : (E) : z² - ${re} z + ${c} = 0.`,
-      `1. a) Calculer le discriminant Δ de (E), puis résoudre dans ℂ l'équation (E).`,
-      `1. b) On pose a = ${affA} et b = ā. Écrire a et b sous forme trigonométrique et exponentielle, puis montrer que a^{12} est un nombre réel.`,
-      `II. Dans le plan complexe rapporté à un repère orthonormé direct (O, u, v), on considère les points A(a), B(b) et C(c) avec c = ${affC}.`,
-      `2. a) Écrire le quotient (c - a)/(b - a) sous forme trigonométrique et en déduire la nature exacte du triangle ABC.`,
-      `2. b) Soit R la rotation de centre O et d'angle π/3. Donner l'écriture complexe de R, déterminer l'affixe de D = R(A) et caractériser l'ensemble des points M(z) tels que |z - a| = |z - b|.`,
+      `Partie I : On considère dans l'ensemble des nombres complexes $\\mathbb{C}$ l'équation $(E) : z^2 - ${reTex}\\,z + ${c} = 0$.`,
+      `Calculer le discriminant $\\Delta$ de $(E)$, puis résoudre dans $\\mathbb{C}$ l'équation $(E)$.`,
+      `On pose $a = ${affATex}$ et $b = \\bar{a}$. Écrire $a$ et $b$ sous forme trigonométrique et exponentielle, puis montrer que $a^{12}$ est un nombre réel.`,
+      `Partie II : Dans le plan complexe rapporté à un repère orthonormé direct $(O, \\vec{u}, \\vec{v})$, on considère les points $A(a)$, $B(b)$ et $C(c)$ avec $c = ${affC}$.`,
+      `Écrire le quotient $\\frac{c - a}{b - a}$ sous forme trigonométrique et en déduire la nature exacte du triangle $ABC$.`,
+      `Soit $R$ la rotation de centre $O$ et d'angle $\\frac{\\pi}{3}$. Donner l'écriture complexe de $R$, déterminer l'affixe de $D = R(A)$ et caractériser l'ensemble des points $M(z)$ tels que $|z - a| = |z - b|$.`,
     ];
   } else if (
     titleFr.includes("intégral") ||
@@ -2159,45 +2163,53 @@ export function getVariantQuestions(
     const k = String((model === "A" ? 1 : 2) + seedMod);
     const hasIntegralInExpo = titleAr.includes("تكامل") || titleFr.includes("intégral");
     questionsAr = [
-      `الجزء الأول: نعتبر الدالة المساعدة g المعرفة على R بـ: g(x) = e^x - x - 1.`,
-      `1. أ) أحسب g'(x) لكل x من R، ثم ضع جدول تغيرات الدالة g على R.`,
-      `1. ب) أحسب g(0)، ثم استنتج أنه لكل x من R لدينا: g(x) ≥ 0.`,
-      `الجزء الثاني: نعتبر الدالة العددية f المعرفة على R بـ: f(x) = x + ${k} - x e^{-x}، وليكن (C_f) منحناها في معلم متعامد ممنظم (O, i, j).`,
-      `2. أ) أحسب lim_{x→-∞} f(x) و lim_{x→+∞} f(x)، وبين أن المستقيم (Δ) ذا المعادلة y = x + ${k} مقارب مائل للمنحنى (C_f) بجوار +∞ وأدرس وضعه النسبي مع (C_f).`,
+      `الجزء الأول : نعتبر الدالة المساعدة $g$ المعرفة على $\\mathbb{R}$ بـ : $g(x) = e^x - x - 1$.`,
+      `احسب $g'(x)$ لكل $x \\in \\mathbb{R}$، ثم ضع جدول تغيرات الدالة $g$ على $\\mathbb{R}$.`,
+      `احسب $g(0)$، ثم استنتج أنه لكل $x \\in \\mathbb{R}$ لدينا : $g(x) \\ge 0$.`,
+      `الجزء الثاني : نعتبر الدالة العددية $f$ المعرفة على $\\mathbb{R}$ بـ : $f(x) = x + ${k} - x e^{-x}$، وليكن $(C_f)$ منحناها في معلم متعامد ممنظم $(O, \\vec{i}, \\vec{j})$.`,
+      `احسب $\\lim_{x \\to -\\infty} f(x)$ و $\\lim_{x \\to +\\infty} f(x)$، وبين أن المستقيم $(\\Delta) : y = x + ${k}$ مقارب مائل للمنحنى $(C_f)$ بجوار $+\\infty$ وادرس وضعه النسبي مع $(C_f)$.`,
       hasIntegralInExpo
-        ? `2. ب) بين أن f'(x) = e^{-x}(e^x + x - 1) لكل x من R، ضع جدول تغيرات الدالة f، ثم أنشئ (Δ) و (C_f) وأحسب باستعمال المكاملة بالأجزاء مساحة الحيز المحصور بين (C_f) و (Δ) والمستقيمين x = 0 و x = 1.`
-        : `2. ب) بين أن f'(x) = e^{-x}(e^x + x - 1) لكل x من R، ضع جدول تغيرات الدالة f، ثم حدد معادلة المماس عند x = 0 وأنشئ (Δ) و (C_f).`,
+        ? `بين أن $f'(x) = e^{-x}(e^x + x - 1)$ لكل $x \\in \\mathbb{R}$، ضع جدول تغيرات الدالة $f$، ثم أنشئ $(\\Delta)$ و $(C_f)$ واحسب باستعمال المكاملة بالأجزاء مساحة الحيز المحصور بين $(C_f)$ و $(\\Delta)$ والمستقيمين $x = 0$ و $x = 1$.`
+        : `بين أن $f'(x) = e^{-x}(e^x + x - 1)$ لكل $x \\in \\mathbb{R}$، ضع جدول تغيرات الدالة $f$، ثم حدد معادلة المماس عند $x = 0$ وأنشئ $(\\Delta)$ و $(C_f)$.`,
     ];
     questionsFr = [
-      `Partie I : Soit g la fonction auxiliaire définie sur ℝ par : g(x) = e^x - x - 1.`,
-      `1. a) Calculer g'(x) pour tout x ∈ ℝ et dresser le tableau de variations de g.`,
-      `1. b) Calculer g(0) et en déduire que pour tout x ∈ ℝ, g(x) ≥ 0.`,
-      `Partie II : On considère la fonction f définie sur ℝ par : f(x) = x + ${k} - x e^{-x} et (C_f) sa courbe représentative dans un repère orthonormé (O, i, j).`,
-      `2. a) Calculer les limites de f en -∞ et en +∞, montrer que la droite (Δ) : y = x + ${k} est asymptote oblique à (C_f) en +∞ et étudier leur position relative.`,
+      `Partie I : Soit $g$ la fonction auxiliaire définie sur $\\mathbb{R}$ par : $g(x) = e^x - x - 1$.`,
+      `Calculer $g'(x)$ pour tout $x \\in \\mathbb{R}$ et dresser le tableau de variations de $g$.`,
+      `Calculer $g(0)$ et en déduire que pour tout $x \\in \\mathbb{R}$, $g(x) \\ge 0$.`,
+      `Partie II : On considère la fonction $f$ définie sur $\\mathbb{R}$ par : $f(x) = x + ${k} - x e^{-x}$ et $(C_f)$ sa courbe représentative dans un repère orthonormé $(O, \\vec{i}, \\vec{j})$.`,
+      `Calculer les limites de $f$ en $-\\infty$ et en $+\\infty$, montrer que la droite $(\\Delta) : y = x + ${k}$ est asymptote oblique à $(C_f)$ en $+\\infty$ et étudier leur position relative.`,
       hasIntegralInExpo
-        ? `2. b) Montrer que f'(x) = e^{-x}(e^x + x - 1) pour tout x ∈ ℝ, dresser le tableau de variations de f, puis calculer par intégration par parties l'aire du domaine compris entre (C_f), (Δ), x = 0 et x = 1.`
-        : `2. b) Montrer que f'(x) = e^{-x}(e^x + x - 1) pour tout x ∈ ℝ, dresser le tableau de variations de f, puis déterminer la tangente en x = 0 et tracer (Δ) et (C_f).`,
+        ? `Montrer que $f'(x) = e^{-x}(e^x + x - 1)$ pour tout $x \\in \\mathbb{R}$, dresser le tableau de variations de $f$, puis calculer par intégration par parties l'aire du domaine compris entre $(C_f)$, $(\\Delta)$, $x = 0$ et $x = 1$.`
+        : `Montrer que $f'(x) = e^{-x}(e^x + x - 1)$ pour tout $x \\in \\mathbb{R}$, dresser le tableau de variations de $f$, puis déterminer la tangente en $x = 0$ et tracer $(\\Delta)$ et $(C_f)$.`,
     ];
   } else if (titleFr.includes("logarithm") || titleAr.includes("اللوغاريتمية")) {
     const seedMod = Math.abs(Math.floor(variantSeed)) % 5;
     const k = String((model === "A" ? 1 : 2) + seedMod);
     const kCoeff = k === "1" ? "" : k;
-    const gMinPoint = LN_G_MIN_POINT[Number(k)] || `1/√${2 * Number(k)}`;
+    const gMinPointTex: Record<number, string> = {
+      1: "\\frac{1}{\\sqrt{2}}",
+      2: "\\frac{1}{2}",
+      3: "\\frac{1}{\\sqrt{6}}",
+      4: "\\frac{1}{2\\sqrt{2}}",
+      5: "\\frac{1}{\\sqrt{10}}",
+      6: "\\frac{1}{2\\sqrt{3}}",
+    };
+    const gMinPoint = gMinPointTex[Number(k)] || `\\frac{1}{\\sqrt{${2 * Number(k)}}}`;
     questionsAr = [
-      `الجزء الأول: نعتبر الدالة المساعدة g المعرفة على المجال ]0, +∞[ بـ: g(x) = ${kCoeff}x² + 1 - ln(x).`,
-      `1. أ) أحسب g'(x) لكل x > 0، ثم ضع جدول تغيرات الدالة g على ]0, +∞[ (لا يطلب حساب النهايات).`,
-      `1. ب) أحسب g(${gMinPoint})، ثم استنتج أن g(x) > 0 لكل x من ]0, +∞[.`,
-      `الجزء الثاني: نعتبر الدالة العددية f المعرفة على ]0, +∞[ بـ: f(x) = ${kCoeff}x - 1 + ln(x)/x، وليكن (C_f) منحناها في معلم متعامد ممنظم (O, i, j).`,
-      `2. أ) أحسب lim_{x→0^+} f(x) و lim_{x→+∞} f(x)، وبين أن المستقيم (Δ) ذا المعادلة y = ${kCoeff}x - 1 مقارب مائل للمنحنى (C_f) بجوار +∞ وأدرس وضعه النسبي مع (C_f).`,
-      `2. ب) بين أن f'(x) = g(x)/x² لكل x > 0، ضع جدول تغيرات الدالة f، ثم أنشئ المستقيم (Δ) والمنحنى (C_f) وأحسب مساحة الحيز المحصور بين (C_f) و (Δ) والمستقيمين x = 1 و x = e.`,
+      `الجزء الأول : نعتبر الدالة المساعدة $g$ المعرفة على المجال $]0, +\\infty[$ بـ : $g(x) = ${kCoeff}x^2 + 1 - \\ln(x)$.`,
+      `احسب $g'(x)$ لكل $x > 0$، ثم ضع جدول تغيرات الدالة $g$ على $]0, +\\infty[$ (لا يطلب حساب النهايات).`,
+      `احسب $g\\left(${gMinPoint}\\right)$، ثم استنتج أن $g(x) > 0$ لكل $x \\in ]0, +\\infty[$.`,
+      `الجزء الثاني : نعتبر الدالة العددية $f$ المعرفة على $]0, +\\infty[$ بـ : $f(x) = ${kCoeff}x - 1 + \\frac{\\ln(x)}{x}$، وليكن $(C_f)$ منحناها في معلم متعامد ممنظم $(O, \\vec{i}, \\vec{j})$.`,
+      `احسب $\\lim_{x \\to 0^+} f(x)$ و $\\lim_{x \\to +\\infty} f(x)$، وبين أن المستقيم $(\\Delta) : y = ${kCoeff}x - 1$ مقارب مائل للمنحنى $(C_f)$ بجوار $+\\infty$ وادرس وضعه النسبي مع $(C_f)$.`,
+      `بين أن $f'(x) = \\frac{g(x)}{x^2}$ لكل $x > 0$، ضع جدول تغيرات الدالة $f$، ثم أنشئ المستقيم $(\\Delta)$ والمنحنى $(C_f)$ واحسب مساحة الحيز المحصور بين $(C_f)$ و $(\\Delta)$ والمستقيمين $x = 1$ و $x = e$.`,
     ];
     questionsFr = [
-      `Partie I : Soit g la fonction auxiliaire définie sur ]0, +∞[ par : g(x) = ${kCoeff}x² + 1 - ln(x).`,
-      `1. a) Calculer g'(x) pour tout x > 0 et dresser le tableau de variations de g sur ]0, +∞[.`,
-      `1. b) Calculer g(${gMinPoint}) et en déduire que g(x) > 0 pour tout x ∈ ]0, +∞[.`,
-      `Partie II : On considère la fonction f définie sur ]0, +∞[ par : f(x) = ${kCoeff}x - 1 + ln(x)/x et (C_f) sa courbe représentative dans un repère orthonormé (O, i, j).`,
-      `2. a) Calculer les limites de f en 0^+ et en +∞, montrer que la droite (Δ) : y = ${kCoeff}x - 1 est asymptote oblique à (C_f) en +∞ et étudier leur position relative.`,
-      `2. b) Montrer que f'(x) = g(x)/x² pour tout x > 0, dresser le tableau de variations de f, construire (Δ) et (C_f), puis calculer l'aire du domaine compris entre (C_f), (Δ) et les droites x = 1 et x = e.`,
+      `Partie I : Soit $g$ la fonction auxiliaire définie sur $]0, +\\infty[$ par : $g(x) = ${kCoeff}x^2 + 1 - \\ln(x)$.`,
+      `Calculer $g'(x)$ pour tout $x > 0$ et dresser le tableau de variations de $g$ sur $]0, +\\infty[$.`,
+      `Calculer $g\\left(${gMinPoint}\\right)$ et en déduire que $g(x) > 0$ pour tout $x \\in ]0, +\\infty[$.`,
+      `Partie II : On considère la fonction $f$ définie sur $]0, +\\infty[$ par : $f(x) = ${kCoeff}x - 1 + \\frac{\\ln(x)}{x}$ et $(C_f)$ sa courbe représentative dans un repère orthonormé $(O, \\vec{i}, \\vec{j})$.`,
+      `Calculer les limites de $f$ en $0^+$ et en $+\\infty$, montrer que la droite $(\\Delta) : y = ${kCoeff}x - 1$ est asymptote oblique à $(C_f)$ en $+\\infty$ et étudier leur position relative.`,
+      `Montrer que $f'(x) = \\frac{g(x)}{x^2}$ pour tout $x > 0$, dresser le tableau de variations de $f$, construire $(\\Delta)$ et $(C_f)$, puis calculer l'aire du domaine compris entre $(C_f)$, $(\\Delta)$ et les droites $x = 1$ et $x = e$.`,
     ];
   } else if (titleFr.includes("statistique") || titleAr.includes("الإحصاء")) {
     // الإحصاء الوصفي (الجذوع المشتركة — بدون احتمالات أو متغيرات عشوائية)

@@ -113,8 +113,8 @@ const KEYS_VECTOR = [/Construire/i, /Chasles/i, /colinéaires/i];
 const KEYS_SUITES_SHORT = [/récurrence/i, /monotonie/i, /géométrique/i, /Exprimer v_n/i];
 const KEYS_SUITES_LIMIT = [null, /récurrence/i, /monotonie/i, null, /géométrique/i, /Exprimer v_n/i];
 const KEYS_COMPLEX = [null, /discriminant/i, /trigonométrique et exponentielle/i, null, /quotient/i, /rotation/i];
-const KEYS_LN = [null, /g'\(x\)/, /Calculer g\(/, null, /limites/i, /f'\(x\) = g/];
-const KEYS_EXP = [null, /g'\(x\)/, /Calculer g\(0\)/, null, /limites/i, /f'\(x\) = e/];
+const KEYS_LN = [null, /g'\(x\)/, /Calculer\s+\$?g\(/, null, /limites/i, /f'\(x\)\s*=\s*(?:g|\\frac\{g)/];
+const KEYS_EXP = [null, /g'\(x\)/, /Calculer\s+\$?g\(0\)/, null, /limites/i, /f'\(x\)\s*=\s*e/];
 const KEYS_INTEGRAL = [null, /caractéristique/i, /particulière/i, null, /tan\(x\)/, /intégration par parties/i];
 const KEYS_SPACE = [null, /produit vectoriel/i, /équation cartésienne du plan/i, /distance/i, /coupe la sphère/i, /paramétrique/i];
 
@@ -388,7 +388,7 @@ export function buildComplexCorrection(questionsAr: string[], questionsFr: strin
 // ---------------------------------------------------------------------------
 export function buildLogarithmCorrection(questionsAr: string[], questionsFr: string[]): QuestionSolution[] | null {
   const text = `${questionsFr.join(" ")}`;
-  const m = text.match(/f\(x\) = (\d*)x - 1 \+ ln\(x\)\/x/);
+  const m = text.match(/f\(x\)\s*=\s*(\d*)x\s*-\s*1\s*\+\s*(?:ln\(x\)\/x|\\frac\{\\ln\(x\)\}\{x\}|\\frac\{\\ln x\}\{x\})/);
   if (!m) return null;
   const k = Number(m[1] || "1");
   const ks = k === 1 ? "" : `${k}`;
@@ -435,7 +435,7 @@ export function buildLogarithmCorrection(questionsAr: string[], questionsFr: str
 // 6. الدالة الأسية: f(x) = x + k − x·e^{−x} ، g(x) = e^x − x − 1
 // ---------------------------------------------------------------------------
 export function buildExponentialCorrection(questionsAr: string[], questionsFr: string[]): QuestionSolution[] | null {
-  const m = questionsFr.join(" ").match(/f\(x\) = x \+ (\d+) - x e\^\{-x\}/);
+  const m = questionsFr.join(" ").match(/f\(x\)\s*=\s*x\s*\+\s*(\d+)\s*-\s*x\s*e\^\{-x\}/);
   if (!m) return null;
   const k = Number(m[1]);
   const withArea = /intégration par parties|aire/.test(questionsFr[5] || "");
@@ -569,6 +569,129 @@ export function buildSpaceCorrection(questionsAr: string[], questionsFr: string[
       [0.5, { ar: "إحداثيات $H$", fr: "Coordonnées de $H$" }],
     ]),
   ]);
+}
+
+// ---------------------------------------------------------------------------
+// 9-أ. الاتصال (2BAC_PC): f(x) = x² - 2ax + (a²+2) على [a, +∞[ والمعادلة x³ + px - q = 0
+// ---------------------------------------------------------------------------
+export function buildContinuite2BacPcCorrection(
+  questionsAr: string[],
+  questionsFr: string[]
+): QuestionSolution[] | null {
+  const text = questionsFr.join(" ");
+  const mF = text.match(/f\(x\)\s*=\s*x(?:²|\^2)\s*-\s*(\d+)x\s*\+\s*(\d+)/);
+  const mC = text.match(/x(?:³|\^3)\s*\+\s*(\d*)x\s*-\s*(\d+)\s*=\s*0/);
+  if (!mF || !mC) return null;
+  const twoA = Number(mF[1]);
+  const cVal = Number(mF[2]);
+  const a = twoA / 2;
+  if (!Number.isInteger(a) || cVal !== a * a + 2) return null;
+  const p = Number(mC[1] || "1");
+  const q = Number(mC[2]);
+  const h1 = 1 + p - q;
+  const h2 = 8 + 2 * p - q;
+  const pTex = p === 1 ? "x" : `${p}x`;
+  const keys: Array<RegExp | null> = [/continue.*croissante/i, /réciproque/i, /unique solution/i];
+  const list: QuestionSolution[] = [
+    sol(0, questionsFr[0] || "", {
+      ar: `$f$ دالة حدودية فهي متصلة وقابلة للاشتقاق على $I = [${a}; +\\infty[$. ولكل $x > ${a}$ لدينا $f'(x) = 2x - ${twoA} = 2(x - ${a}) > 0$، إذن $f$ تزايدية قطعا على $I = [${a}; +\\infty[$.`,
+      fr: `$f$ est polynomiale donc continue et dérivable sur $I = [${a}; +\\infty[$. Pour tout $x > ${a}$, $f'(x) = 2(x - ${a}) > 0$, donc $f$ est strictement croissante sur $I = [${a}; +\\infty[$.`,
+    }, 1.25, [
+      [0.5, { ar: "اتصال الدالة $f$ على $I$", fr: "Continuité de $f$ sur $I$" }],
+      [0.75, { ar: "التزايد القطعي على $I$", fr: "Croissance stricte sur $I$" }],
+    ]),
+    sol(1, questionsFr[1] || "", {
+      ar: `$f$ متصلة وتزايدية قطعا على $I = [${a}; +\\infty[$، إذن تقبل دالة عكسية $f^{-1}$ معرفة على $J = f(I) = [f(${a}); \\lim_{+\\infty} f[ = [2; +\\infty[$.\nولكل $y \\in [2; +\\infty[$ و $x \\ge ${a}$ : $f(x) = y \\iff (x - ${a})^2 + 2 = y \\iff x = ${a} + \\sqrt{y - 2}$، إذن $f^{-1}(x) = ${a} + \\sqrt{x - 2}$ لكل $x \\in [2; +\\infty[$.`,
+      fr: `$f$ réalise une bijection de $I = [${a}; +\\infty[$ sur $J = f(I) = [2; +\\infty[$.\nPour $x \\in I$ et $y \\in J$, $(x - ${a})^2 + 2 = y \\iff x = ${a} + \\sqrt{y - 2}$, d'où $f^{-1}(x) = ${a} + \\sqrt{x - 2}$ pour tout $x \\in [2; +\\infty[$.`,
+    }, 1.75, [
+      [0.75, { ar: "وجود $f^{-1}$ وتحديد المجال $J = [2; +\\infty[$", fr: "Existence de $f^{-1}$ et $J = [2; +\\infty[$" }],
+      [1.0, { ar: "حساب $f^{-1}(x)$ لكل $x \\in J$", fr: "Expression de $f^{-1}(x)$ sur $J$" }],
+    ]),
+    sol(2, questionsFr[2] || "", {
+      ar: `نضع $h(x) = x^3 + ${pTex} - ${q}$. الدالة $h$ حدودية متصلة على $[1; 2]$ وتزايدية قطعا على $\\mathbb{R}$ لأن $h'(x) = 3x^2 + ${p} > 0$. ولدينا $h(1) = ${h1} < 0$ و $h(2) = ${h2} > 0$ أي $h(1) \\times h(2) < 0$؛ إذن بمبرهنة القيم الوسيطية تقبل المعادلة $h(x) = 0$ حلاً وحيداً $\\alpha \\in ]1; 2[$.`,
+      fr: `Posons $h(x) = x^3 + ${pTex} - ${q}$. $h$ est continue sur $[1; 2]$ et strictement croissante ($h'(x) = 3x^2 + ${p} > 0$), avec $h(1) = ${h1} < 0$ et $h(2) = ${h2} > 0$. Par le TVI, l'équation $h(x) = 0$ admet une unique solution $\\alpha \\in ]1; 2[$.`,
+    }, 1.5, [
+      [0.75, { ar: "الاتصال والرتابة القطعية للدالة $h$", fr: "Continuité et stricte monotonie de $h$" }],
+      [0.75, { ar: "حساب $h(1)$ و $h(2)$ وتطبيق TVI", fr: "$h(1) \\times h(2) < 0$ et conclusion TVI" }],
+    ]),
+  ];
+  if (questionsFr.length >= 4) {
+    keys.push(/symétrie|réciproque/i);
+    list.push(
+      sol(3, questionsFr[3] || "", {
+        ar: `ينشأ المنحنى $(C_{f^{-1}})$ انطلاقاً من $(C_f)$ بالتماثل المحوري بالنسبة للمنصف الأول ذي المعادلة $y = x$ في المعلم المتعامد الممنظم.`,
+        fr: `La courbe $(C_{f^{-1}})$ se déduit de $(C_f)$ par symétrie orthogonale par rapport à la première bissectrice d'équation $y = x$ dans le repère orthonormé.`,
+      }, 0.75, [
+        [0.75, { ar: "التماثل بالنسبة لـ $y = x$ والإنشاء", fr: "Symétrie par rapport à $y = x$ et tracé" }],
+      ])
+    );
+  }
+  if (questionsFr.length >= 5) {
+    keys.push(/suite|monotonie/i);
+    list.push(
+      sol(4, questionsFr[4] || "", {
+        ar: `لكل $x \\in I$ لدينا $f(x) - x = x^2 - ${twoA + 1}x + ${cVal} = \\left(x - \\frac{${twoA + 1}}{2}\\right)^2 + \\frac{${4 * cVal - (twoA + 1) * (twoA + 1)}}{4} > 0$ (لأن $\\Delta = ${(twoA + 1) * (twoA + 1) - 4 * cVal} < 0$)، إذن $u_{n+1} - u_n = f(u_n) - u_n > 0$ فالمتتالية $(u_n)$ تزايدية قطعا وغير مكبورة ($\lim u_n = +\\infty$).`,
+        fr: `Pour tout $x \\in I$, $f(x) - x = x^2 - ${twoA + 1}x + ${cVal} > 0$ ($\\Delta = ${(twoA + 1) * (twoA + 1) - 4 * cVal} < 0$), donc $u_{n+1} - u_n > 0$ : $(u_n)$ est strictement croissante et diverge vers $+\\infty$ (aucun point fixe réel).`,
+      }, 1.0, [
+        [0.5, { ar: "إشارة $f(x) - x$ والرتابة", fr: "Signe de $f(x) - x$ et monotonie" }],
+        [0.5, { ar: "دراسة التقارب", fr: "Étude de la convergence" }],
+      ])
+    );
+  }
+  return keyed(keys, list);
+}
+
+// ---------------------------------------------------------------------------
+// 9-ب. الاشتقاق ودراسة الدوال (2BAC_PC): g(x) = x - 2a√x + (a²+1) على [0, +∞[
+// ---------------------------------------------------------------------------
+export function buildDerivation2BacPcCorrection(
+  questionsAr: string[],
+  questionsFr: string[]
+): QuestionSolution[] | null {
+  const text = questionsFr.join(" ");
+  const mG = text.match(/g\(x\)\s*=\s*x\s*-\s*(\d+)(?:√x|\\sqrt\{x\})\s*\+\s*(\d+)/);
+  if (!mG) return null;
+  const twoA = Number(mG[1]);
+  const cVal = Number(mG[2]);
+  const a = twoA / 2;
+  if (!Number.isInteger(a) || cVal !== a * a + 1) return null;
+  const a2 = a * a;
+  const keys: Array<RegExp | null> = [/dérivabilité.*droite/i, /g'\(x\)/i, /branche infinie/i];
+  const list: QuestionSolution[] = [
+    sol(0, questionsFr[0] || "", {
+      ar: `$\\lim_{x \\to 0^+} \\frac{g(x) - g(0)}{x} = \\lim_{x \\to 0^+} \\left(1 - \\frac{${twoA}}{\\sqrt{x}}\\right) = -\\infty$ : الدالة $g$ غير قابلة للاشتقاق على اليمين في $0$، والمنحنى $(C_g)$ يقبل في النقطة $(0; ${cVal})$ نصف مماس عمودي موجه نحو الأسفل.`,
+      fr: `$\\lim_{x \\to 0^+} \\frac{g(x) - g(0)}{x} = \\lim_{x \\to 0^+} \\left(1 - \\frac{${twoA}}{\\sqrt{x}}\\right) = -\\infty$ : $g$ n'est pas dérivable à droite en $0$, et $(C_g)$ admet au point $(0; ${cVal})$ une demi-tangente verticale dirigée vers le bas.`,
+    }, 1.5, [
+      [0.75, { ar: "حساب نهاية معدل التغير في $0^+$", fr: "Limite du taux de variation en $0^+$" }],
+      [0.75, { ar: "التأويل الهندسي (نصف مماس عمودي)", fr: "Demi-tangente verticale" }],
+    ]),
+    sol(1, questionsFr[1] || "", {
+      ar: `لكل $x > 0$ : $g'(x) = 1 - \\frac{${a}}{\\sqrt{x}} = \\frac{\\sqrt{x} - ${a}}{\\sqrt{x}}$. تنعدم $g'(x)$ في $x_0 = ${a2}$ وتكون سالبة على $]0; ${a2}[$ وموجبة على $]${a2}; +\\infty[$؛ إذن $g$ تناقصية على $[0; ${a2}]$ وتزايدية على $[${a2}; +\\infty[$ وقيمتها الدنيا $g(${a2}) = 1$.`,
+      fr: `Pour tout $x > 0$, $g'(x) = \\frac{\\sqrt{x} - ${a}}{\\sqrt{x}}$, nulle en $x_0 = ${a2}$ : $g$ décroît sur $[0; ${a2}]$ et croît sur $[${a2}; +\\infty[$, avec un minimum $g(${a2}) = 1$.`,
+    }, 1.75, [
+      [0.75, { ar: "حساب $g'(x)$ وإشارتها", fr: "Calcul et signe de $g'(x)$" }],
+      [1.0, { ar: "جدول التغيرات والقيمة الدنيا $g(${a2}) = 1$", fr: "Tableau de variations et minimum" }],
+    ]),
+    sol(2, questionsFr[2] || "", {
+      ar: `$\\lim_{x \\to +\\infty} g(x) = +\\infty$ و $\\lim_{x \\to +\\infty} \\frac{g(x)}{x} = \\lim_{x \\to +\\infty} \\left(1 - \\frac{${twoA}}{\\sqrt{x}} + \\frac{${cVal}}{x}\\right) = 1$ و $\\lim_{x \\to +\\infty} (g(x) - x) = -\\infty$ : يقبل $(C_g)$ فرعاً شلجمياً اتجاهه المستقيم ذو المعادلة $y = x$ بجوار $+\\infty$.`,
+      fr: `$\\lim_{x \\to +\\infty} g(x) = +\\infty$, $\\lim_{x \\to +\\infty} \\frac{g(x)}{x} = 1$ et $\\lim_{x \\to +\\infty} (g(x) - x) = -\\infty$ : $(C_g)$ admet une branche parabolique de direction la droite $y = x$ en $+\\infty$.`,
+    }, 1.75, [
+      [1.0, { ar: "دراسة الفرع الشلجمي اتجاه $y = x$", fr: "Branche parabolique de direction $y = x$" }],
+      [0.75, { ar: "إنشاء المنحنى $(C_g)$", fr: "Construction de $(C_g)$" }],
+    ]),
+  ];
+  if (questionsFr.length >= 4) {
+    keys.push(/g\(x\)\s*=\s*m/i);
+    list.push(
+      sol(3, questionsFr[3] || "", {
+        ar: `مبيانياً (مع $g(0) = ${cVal}$ والقيمة الدنيا $g(${a2}) = 1$): إذا كان $m < 1$ فلا يوجد حل؛ وإذا كان $m = 1$ أو $m > ${cVal}$ فللمعادلة $g(x) = m$ حل وحيد؛ وإذا كان $1 < m \\le ${cVal}$ فللمعادلة حلان مختلفان.`,
+        fr: `Graphiquement ($g(0) = ${cVal}$, minimum $g(${a2}) = 1$) : $0$ solution si $m < 1$ ; $1$ solution si $m = 1$ ou $m > ${cVal}$ ; $2$ solutions distinctes si $1 < m \\le ${cVal}$.`,
+      }, 1.0, [
+        [1.0, { ar: "المناقشة المبيانية الكاملة حسب $m$", fr: "Discussion graphique complète selon $m$" }],
+      ])
+    );
+  }
+  return keyed(keys, list);
 }
 
 // ---------------------------------------------------------------------------

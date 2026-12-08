@@ -4726,6 +4726,60 @@ try {
 }
 
 
+// --- 56. Zero-defect gate across 100% of DS lessons across ALL 19 tracks (14 Moroccan + 5 AEFE × S1/S2 × Models A/B) ---
+console.log("\n--- 56. Testing zero-defect gate across all 19 tracks (no generic solutions, no double numbering, distinct A/B) ---");
+try {
+  const genericFailures: string[] = [];
+  const doubleNumFailures: string[] = [];
+  const sameAbFailures: string[] = [];
+  let checkedLessons = 0;
+
+  for (const [tCode, tr] of Object.entries(CURRICULUM_DB)) {
+    for (const semKey of ["S1", "S2"] as const) {
+      for (const [dsKey, lessons] of Object.entries(tr.semesters[semKey])) {
+        for (const les of lessons) {
+          checkedLessons++;
+          const qA = getVariantQuestions(les, "A", false, 0);
+          const qB = getVariantQuestions(les, "B", false, 0);
+          if (qA.questionsFr.join("||") === qB.questionsFr.join("||")) {
+            sameAbFailures.push(`${tCode}.${semKey}.${dsKey}:${les.lessonFr}`);
+          }
+          for (const q of [...qA.questionsFr, ...qB.questionsFr]) {
+            if (/^\s*\d+[\.\)]\s*(?:[a-d][\)\.]|\d+[\.\)])/i.test(q)) {
+              doubleNumFailures.push(`${tCode}.${semKey}.${dsKey}:${les.lessonFr} -> ${q.slice(0, 45)}`);
+              break;
+            }
+          }
+          const corrA = generateExerciseCorrection(les, 0, "A", qA.questionsAr, qA.questionsFr);
+          const corrB = generateExerciseCorrection(les, 0, "B", qB.questionsAr, qB.questionsFr);
+          for (const s of [...corrA.solutions, ...corrB.solutions]) {
+            if (/Mobilisation des compétences|Démarche détaillée pour la question/i.test(s.solutionTextFr)) {
+              genericFailures.push(`${tCode}.${semKey}.${dsKey}:${les.lessonFr}`);
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  assert(
+    checkedLessons >= 150 && sameAbFailures.length === 0,
+    `All ${checkedLessons} Moroccan DS lesson occurrences have distinct Modèle A & B variants (failures: ${sameAbFailures.slice(0, 3).join(", ")})`
+  );
+  assert(
+    doubleNumFailures.length === 0,
+    `All ${checkedLessons} Moroccan DS lesson occurrences have zero double numbering (failures: ${doubleNumFailures.slice(0, 3).join(", ")})`
+  );
+  assert(
+    genericFailures.length === 0,
+    `All ${checkedLessons} Moroccan DS lesson occurrences have 100% exact step-by-step solutions and 0 generic prose (failures: ${genericFailures.slice(0, 3).join(", ")})`
+  );
+} catch (e: any) {
+  assert(false, `Section 56 Moroccan DS zero-defect gate crashed: ${e.message}`);
+}
+
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");
