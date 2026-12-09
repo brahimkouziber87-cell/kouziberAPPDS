@@ -467,15 +467,34 @@ export function exportInteractiveClassroomQuizHTML(config: LmsExportConfig): str
   </div>
 
   <script>
-    const qcmData = ${qcmJson};
+    const qcmData = ${qcmJson.replace(/</g, "\\u003c")};
     const container = document.getElementById('qcmContainer');
     if (container && qcmData.length) {
       qcmData.forEach((q, idx) => {
         const div = document.createElement('div');
         div.style.marginBottom = '16px';
-        div.innerHTML = '<div style="font-weight:bold;margin-bottom:6px;">' + (idx+1) + ') ' + q.qAr + '</div>' +
-          q.options.map((opt, oIdx) => '<label class="qcm-opt"><input type="radio" name="qcm_'+idx+'" value="'+oIdx+'" /> ' + opt + '</label>').join('') +
-          '<div id="fb_'+idx+'" style="font-size:12px;margin-top:4px;display:none;"></div>';
+        const titleEl = document.createElement('div');
+        titleEl.style.fontWeight = 'bold';
+        titleEl.style.marginBottom = '6px';
+        titleEl.textContent = (idx + 1) + ') ' + String(q.qAr || '');
+        div.appendChild(titleEl);
+        (q.options || []).forEach((opt, oIdx) => {
+          const label = document.createElement('label');
+          label.className = 'qcm-opt';
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = 'qcm_' + idx;
+          input.value = String(oIdx);
+          label.appendChild(input);
+          label.appendChild(document.createTextNode(' ' + String(opt || '')));
+          div.appendChild(label);
+        });
+        const fb = document.createElement('div');
+        fb.id = 'fb_' + idx;
+        fb.style.fontSize = '12px';
+        fb.style.marginTop = '4px';
+        fb.style.display = 'none';
+        div.appendChild(fb);
         container.appendChild(div);
       });
     }

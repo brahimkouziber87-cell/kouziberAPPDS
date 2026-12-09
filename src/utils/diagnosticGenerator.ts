@@ -1,3 +1,9 @@
+import {
+  buildEconomieDiagnosticPaper,
+  buildLettresDiagnosticPaper,
+  buildTroncCommunDiagnosticPaper,
+} from "./diagnosticTrackProfiles";
+
 export interface DiagnosticQCMItem {
   id: string;
   questionAr: string;
@@ -72,6 +78,9 @@ export function generateMoroccanDiagnosticPaper(
 ): MoroccanDiagnosticPaper {
   const is2Bac = trackCode.startsWith("2BAC") || trackCode.startsWith("TERM_");
   const isTC = trackCode.startsWith("TC") || trackCode.startsWith("2NDE");
+  const isLettres = trackCode.includes("LETTRES") || trackCode === "TCLSH";
+  const isEco = trackCode.includes("ECO");
+  const isSM = trackCode === "2BAC_SM" || trackCode === "TERM_EXP_FR";
   const isMissionTrack =
     trackCode.endsWith("_FR") ||
     trackCode.startsWith("TERM_") ||
@@ -79,17 +88,36 @@ export function generateMoroccanDiagnosticPaper(
     trackCode.startsWith("2NDE");
   const isModelA = model === "A";
 
-  // توليد الرائز التشخيصي حسب السلك والشعبة وفق المنهاج المغربي الرسمي أو البعثة الفرنسية (AEFE)
+  // 1. مسلك الآداب والعلوم الإنسانية والتعليم الأصيل (TC / 1BAC / 2BAC)
+  if (isLettres) {
+    return buildLettresDiagnosticPaper(trackCode, duration, model);
+  }
+
+  // 2. مسلك العلوم الاقتصادية والتدبير المحاسباتي (1BAC / 2BAC)
+  if (isEco) {
+    return buildEconomieDiagnosticPaper(trackCode, duration, model);
+  }
+
+  // 3. الجذع المشترك العلمي والتكنولوجي (TC / 2nde) — مستلزمات الإعدادي
+  if (isTC) {
+    return buildTroncCommunDiagnosticPaper(trackCode, duration, model, isMissionTrack);
+  }
+
+  // 4. الثانية بكالوريا علوم (مع تمييز مسلك العلوم الرياضية) / البعثة Terminale
   if (is2Bac) {
     return {
-      titleAr: "الرائز التشخيصي الرسمي لتقويم المستلزمات والمكتسبات القبلية في مادة الرياضيات",
+      titleAr: isSM
+        ? "الرائز التشخيصي الرسمي المعمّق لتقويم المستلزمات — شعبة العلوم الرياضية"
+        : "الرائز التشخيصي الرسمي لتقويم المستلزمات والمكتسبات القبلية في مادة الرياضيات",
       titleFr: isMissionTrack
         ? "Test de Positionnement & Diagnostic des Acquis en Mathématiques (Entrée en Terminale — AEFE / BOEN)"
+        : isSM
+        ? "Test Diagnostique Officiel Approfondi — 2ème Bac Sciences Mathématiques"
         : "Test Diagnostique Officiel d'Évaluation des Prérequis en Mathématiques",
-      subtitleAr: `المستوى: السنة الثانية من سلك البكالوريا (${isModelA ? "النموذج أ" : "النموذج ب"}) · المدة: ${duration}`,
+      subtitleAr: `المستوى: ${isSM ? "السنة الثانية بكالوريا علوم رياضية (أ وب)" : "السنة الثانية من سلك البكالوريا علوم"} (${isModelA ? "النموذج أ" : "النموذج ب"}) · المدة: ${duration}`,
       subtitleFr: isMissionTrack
         ? `Niveau : Classe de Terminale (${isModelA ? "Sujet A" : "Sujet B"}) · Durée : ${duration}`
-        : `Niveau : 2ème Année du Baccalauréat (${isModelA ? "Sujet A" : "Sujet B"}) · Durée : ${duration}`,
+        : `Niveau : ${isSM ? "2ème Bac Sciences Mathématiques" : "2ème Année du Baccalauréat Sciences"} (${isModelA ? "Sujet A" : "Sujet B"}) · Durée : ${duration}`,
       duration,
       masteryThresholdPercent: 75,
       instructionsAr: [

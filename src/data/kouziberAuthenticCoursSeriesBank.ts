@@ -17,6 +17,8 @@ import { LessonItem } from "./curriculum";
 import type { FullPedagogicalFiche } from "../utils/ficheGenerator";
 import { buildGraduatedSeries, STAR_LEVELS, SkillLevel } from "../utils/graduatedSeriesEngine";
 
+import { KOUZIBER_AUTHENTIC_CHAPTERS_2BAC_TC } from "./kouziberAuthenticChapters2BacTc";
+
 export type CoursePedagogicalFigureKind =
   | "LEVER_BARYCENTRE"
   | "TRIANGLE_BARYCENTRE_CONCOURS"
@@ -24,7 +26,15 @@ export type CoursePedagogicalFigureKind =
   | "ANGULAR_VS_VERTICAL_TANGENT"
   | "CUBIC_VARIATION_AND_CURVE"
   | "LOGIC_TRUTH_TABLE"
-  | "SCALAR_PRODUCT_CIRCLE";
+  | "SCALAR_PRODUCT_CIRCLE"
+  | "TRIG_UNIT_CIRCLE"
+  | "LN_EXP_SYMMETRY"
+  | "TVI_CONTINUITY_CURVE"
+  | "INTEGRAL_AREA_CURVE"
+  | "COBWEB_SUITE_CONVERGENCE"
+  | "COMPLEX_ARGAND_ROTATION"
+  | "SPACE_SPHERE_TANGENT_PLANE"
+  | "PROBABILITY_WEIGHTED_TREE";
 
 export type CourseSemanticBlockKind =
   | "DEFI"
@@ -1570,7 +1580,7 @@ export function resolveAuthenticCourseAndSeriesChapter(
   model: "A" | "B" = "A"
 ): AuthenticCourseAndSeriesChapter {
   const probe = `${lesson.lessonFr} ${lesson.lessonAr}`;
-  const matched = KOUZIBER_AUTHENTIC_CHAPTERS.find((c) => c.match.test(probe));
+  const matched = ALL_KOUZIBER_AUTHENTIC_CHAPTERS.find((c) => c.match.test(probe));
   if (matched) {
     // إذا كان الفصل المرجعي متوفراً، ندمج عنوان الدرس الرسمي مع الغلاف الزمني الفعلي من المقرر
     return {
@@ -1711,6 +1721,47 @@ export function resolveAuthenticCourseAndSeriesChapter(
     };
   });
 
+  const domainMeta = (() => {
+    if (/statist|إحصاء|échantillon|عينات/i.test(probe)) {
+      return {
+        obsAr: `يُعد الإحصاء لغة قراءة المعطيات واستخلاص المؤشرات الدالة (المتوسط، الوسيط، الانحراف الطرازي) لاتخاذ قرارات علمية واقتصادية دقيقة.`,
+        obsFr: `La statistique offre les outils rigoureux de synthèse et d'interprétation des données réelles (moyenne, médiane, écart-type) pour éclairer la décision.`,
+        quoteAr: "الأرقام لا تكذب حين تُقرأ بمنهج إحصائي سليم.",
+        quoteFr: "Les données révèlent leur sens à travers la rigueur statistique.",
+        authorAr: "الإحصاء التطبيقي",
+        authorFr: "Statistique appliquée",
+      };
+    }
+    if (/matric|مصفوف|graphe|بيان|algèbre|جبر|polyn|حدود|équat|معادل|systèm|نظم/i.test(probe)) {
+      return {
+        obsAr: `يُجسد الجبر منذ الخوارزمي فن تحويل المسائل المعقدة إلى بنيات رمزية قابلة للحل الخوارزمي المعمم في الهندسة والاقتصاد وعلوم الحاسوب.`,
+        obsFr: `Depuis Al-Khwarizmi, l'algèbre transforme les problèmes concrets en structures symboliques résolubles de manière systématique en sciences et informatique.`,
+        quoteAr: "الجبر هو علم الموازنة والمقابلة ورد المجهول إلى المعلوم.",
+        quoteFr: "L'algèbre est la science qui ramène l'inconnu au connu avec méthode.",
+        authorAr: "محمد بن موسى الخوارزمي",
+        authorFr: "Muhammad ibn Musa al-Khwarizmi",
+      };
+    }
+    if (/géom|هندس|project|إسقاط|transform|تحويل|rotation|دوران/i.test(probe)) {
+      return {
+        obsAr: `تجمع الهندسة بين الرؤية الفضائية الدقيقة والبرهان الاستنتاجي الصارم، بدءاً من أصول إقليدس وصولاً إلى الهندسة التحليلية والرسوميات الرقمية.`,
+        obsFr: `La géométrie allie vision spatiale et démonstration déductive rigoureuse, des Éléments d'Euclide à la modélisation numérique contemporaine.`,
+        quoteAr: "لا يدخل هنا من لم يكن مهندساً.",
+        quoteFr: "Que nul n'entre ici s'il n'est géomètre.",
+        authorAr: "أكاديمية أفلاطون",
+        authorFr: "Académie de Platon",
+      };
+    }
+    return {
+      obsAr: `يشكل فصل « ${lesson.lessonAr} » محطة أساسية في بناء التفكير الرياضي الاستدلالي وربط المفاهيم الجبرية والتحليلية بتطبيقاتها الهندسية والعلمية.`,
+      obsFr: `Le chapitre « ${lesson.lessonFr} » occupe une place structurante dans le programme, articulant rigueur démonstrative, calcul analytique et modélisation géométrique.`,
+      quoteAr: "جوهر الرياضيات يكمن في حريتها وفي صرامة برهانها.",
+      quoteFr: "L'essence des mathématiques réside dans leur liberté et la rigueur de leurs démonstrations.",
+      authorAr: "جورج كانتور",
+      authorFr: "Georg Cantor",
+    };
+  })();
+
   return {
     id: `auto_${lesson.lessonFr.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
     match: /$^/,
@@ -1718,8 +1769,8 @@ export function resolveAuthenticCourseAndSeriesChapter(
     chapterTitleFr: lesson.lessonFr,
     volumeHoraireAr: fiche.hoursGlobal || `${lesson.hours} ساعات`,
     volumeHoraireFr: `${lesson.hours} heures`,
-    historicalObservationAr: `يشكل فصل « ${lesson.lessonAr} » محطة أساسية في بناء التفكير الرياضي الاستدلالي وربط المفاهيم الجبرية والتحليلية بتطبيقاتها الهندسية والعلمية.`,
-    historicalObservationFr: `Le chapitre « ${lesson.lessonFr} » occupe une place structurante dans le programme, articulant rigueur démonstrative, calcul analytique et modélisation géométrique.`,
+    historicalObservationAr: domainMeta.obsAr,
+    historicalObservationFr: domainMeta.obsFr,
     orientationsAr: fiche.targetCompetenciesAr.slice(0, 3),
     orientationsFr: fiche.targetCompetenciesFr.slice(0, 3),
     capacitiesAr: lesson.capacitiesAr,
@@ -1729,10 +1780,10 @@ export function resolveAuthenticCourseAndSeriesChapter(
     extensionsAr: fiche.extensionsAr.slice(0, 3),
     extensionsFr: fiche.extensionsFr.slice(0, 3),
     closingQuote: {
-      quoteAr: "جوهر الرياضيات يكمن في حريتها وفي صرامة برهانها.",
-      quoteFr: "L'essence des mathématiques réside dans leur liberté et la rigueur de leurs démonstrations.",
-      authorAr: "جورج كانتور",
-      authorFr: "Georg Cantor",
+      quoteAr: domainMeta.quoteAr,
+      quoteFr: domainMeta.quoteFr,
+      authorAr: domainMeta.authorAr,
+      authorFr: domainMeta.authorFr,
     },
     sections,
     resumeTable,
@@ -1741,11 +1792,19 @@ export function resolveAuthenticCourseAndSeriesChapter(
 }
 
 /**
+ * قائمة جميع الفصول الأصيلة الكاملة للأستاذ قزيبر إبراهيم (16 فصلاً: 4 للأولى بكالوريا + 8 للثانية بكالوريا + 4 للجذع المشترك)
+ */
+export const ALL_KOUZIBER_AUTHENTIC_CHAPTERS: AuthenticCourseAndSeriesChapter[] = [
+  ...KOUZIBER_AUTHENTIC_CHAPTERS,
+  ...KOUZIBER_AUTHENTIC_CHAPTERS_2BAC_TC,
+];
+
+/**
  * يسترجع الفصل الأصيل المطابق للدرس مباشرة إن وجد (لإغناء سلاسل التمارين والجذاذات)
  */
 export function findDirectAuthenticChapter(
   lesson: LessonItem
 ): AuthenticCourseAndSeriesChapter | null {
   const probe = `${lesson.lessonFr} ${lesson.lessonAr}`;
-  return KOUZIBER_AUTHENTIC_CHAPTERS.find((c) => c.match.test(probe)) || null;
+  return ALL_KOUZIBER_AUTHENTIC_CHAPTERS.find((c) => c.match.test(probe)) || null;
 }

@@ -72,7 +72,7 @@ export const PrintLayoutTemplatesModal: React.FC<PrintLayoutTemplatesModalProps>
 }) => {
   const [activeTab, setActiveTab] = useState<
     "TEMPLATES" | "MARGINS_AND_DENSITY" | "PAGE_BREAK_OPTIMIZER" | "LIVE_VISUALIZER"
-  >("MARGINS_AND_DENSITY");
+  >("TEMPLATES");
   const [selectedCategory, setSelectedCategory] = useState<PrintLayoutCategory>("ALL");
   const [hoveredTemplateId, setHoveredTemplateId] = useState<PrintLayoutTemplateId | null>(null);
   const [localBreakConfig, setLocalBreakConfig] = useState<SmartPageBreakConfig>(

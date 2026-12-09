@@ -22,9 +22,11 @@ import {
   FolderOpen,
   Highlighter,
   Layers,
+  LayoutTemplate,
   LogOut,
   Plus,
   Printer,
+  QrCode,
   RectangleHorizontal,
   RectangleVertical,
   RefreshCw,
@@ -54,6 +56,7 @@ import {
   DMSubType,
   DocLanguage,
   EducationSystem,
+  ExamModel,
   ExportFormat,
   ModuleType,
 } from "../data/curriculum";
@@ -102,6 +105,8 @@ export interface TopNavigationHeaderProps {
   onChangeDocLang: (lang: DocLanguage) => void;
   bilingualLayout: BilingualLayout;
   onChangeBilingualLayout: (layout: BilingualLayout) => void;
+  examModel?: ExamModel;
+  onChangeExamModel?: (model: ExamModel) => void;
   exportFormat: ExportFormat;
   onChangeExportFormat: (fmt: ExportFormat) => void;
   pageOrientation: "PORTRAIT" | "LANDSCAPE";
@@ -181,7 +186,7 @@ export interface TopNavigationHeaderProps {
   economicTwoUpPrintMode?: boolean;
   onToggleEconomicTwoUpPrintMode?: () => void;
 
-  // New Quality Features & Dual Mode
+  // Quality Features, Categorized Hubs & Dual Mode
   uiMode?: "ESSENTIAL" | "EXPERT";
   onOpenClassDashboard?: () => void;
   onOpenNewExamWizard?: () => void;
@@ -198,6 +203,15 @@ export interface TopNavigationHeaderProps {
   favoritesCount?: number;
   onOpenDualExamComparison?: () => void;
   onOpenLmsExport?: () => void;
+
+  // Unified Pedagogical Hub Triggers (consolidated from duplicate workspace ribbons)
+  onOpenTeacherSpaceHub?: () => void;
+  onOpenPortfolio14208?: () => void;
+  portfolioScorePercent?: number;
+  onOpenDiagnosticQrStudio?: () => void;
+  onOpenCentralFirebaseHub?: () => void;
+  onOpenSystemAuditSandbox?: () => void;
+  onOpenPrintLayoutTemplates?: () => void;
 }
 
 type TopDropdownId =
@@ -209,7 +223,7 @@ type TopDropdownId =
   | "PRINT_CENTER"
   | null;
 
-export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
+const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
   prof,
   school,
   currentTrackCode,
@@ -237,6 +251,8 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
   onChangeDocLang,
   bilingualLayout,
   onChangeBilingualLayout,
+  examModel,
+  onChangeExamModel,
   exportFormat,
   onChangeExportFormat,
   pageOrientation,
@@ -290,7 +306,6 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
   onResetPreferences,
   onOpenDidacticChecklist,
   onOpenWeeklyTimetable,
-  onOpenLessonPresentation,
   onOpenGeoGebraLibrary,
   onOpenMassarGradebook,
   onOpenVoiceCommandStudio,
@@ -299,7 +314,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
   onToggleA4LivePageBreaks,
   economicTwoUpPrintMode,
   onToggleEconomicTwoUpPrintMode,
-  uiMode = "EXPERT",
+  uiMode = "ESSENTIAL",
   onOpenClassDashboard,
   onOpenNewExamWizard,
   onToggleUiMode,
@@ -313,6 +328,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
   favoritesCount = 0,
   onOpenDualExamComparison,
   onOpenLmsExport,
+  onOpenTeacherSpaceHub,
+  onOpenPortfolio14208,
+  portfolioScorePercent,
+  onOpenDiagnosticQrStudio,
+  onOpenCentralFirebaseHub,
+  onOpenSystemAuditSandbox,
+  onOpenPrintLayoutTemplates,
 }) => {
   const [openMenu, setOpenMenu] = useState<TopDropdownId>(null);
   const [selectedSymbolCat, setSelectedSymbolCat] = useState<
@@ -343,8 +365,6 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
-
-  const isScore20 = Math.abs(totalPoints - 20) <= 0.05;
 
   const isEvalGroupActive =
     activeModule === "DS_142_08" || activeModule === "DM_SERIE";
@@ -397,208 +417,263 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
     }
   };
 
+  const menuItemClass = (active = false) =>
+    `w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-[12.5px] transition-colors cursor-pointer border ${
+      active
+        ? "bg-teal-50/90 text-teal-950 border-teal-200 font-bold"
+        : "bg-transparent border-transparent hover:bg-slate-100/90 text-slate-800 font-semibold"
+    }`;
+
+  const toolsHubItems = (
+    [
+      // 1. مركز التقويم والقسم
+      onOpenMassarGradebook && {
+        id: "massar-gradebook",
+        label: "دفتر نقط الفرض (مسار)",
+        description: "إدخال نقط التمارين وتصديرها نحو مسار وتطبيق التدبير",
+        icon: FileSpreadsheet,
+        iconClassName: "text-teal-700",
+        onClick: onOpenMassarGradebook,
+        category: "ASSESSMENT_CLASS" as const,
+      },
+      onOpenPortfolio14208 && {
+        id: "portfolio-14208",
+        label: "حقيبة الأستاذ والمذكرة 142-08",
+        description: "مرصد المطابقة الرسمي والوثائق التربوية السبع",
+        icon: Scale,
+        iconClassName: "text-slate-800",
+        onClick: onOpenPortfolio14208,
+        badge: portfolioScorePercent !== undefined ? `${portfolioScorePercent}%` : undefined,
+        category: "ASSESSMENT_CLASS" as const,
+      },
+      onOpenWeeklyTimetable && {
+        id: "timetable",
+        label: "جدول الحصص الأسبوعي",
+        description: "تنظيم جدول الحصص الأسبوعي وتصديره PDF",
+        icon: Clock,
+        iconClassName: "text-sky-700",
+        onClick: onOpenWeeklyTimetable,
+        category: "ASSESSMENT_CLASS" as const,
+      },
+      onOpenDualExamComparison && {
+        id: "compare",
+        label: "مقارنة فرضين (A / B)",
+        description: "مقارنة التدرج البيداغوجي وتوزيع النقط جنباً إلى جنب",
+        icon: Split,
+        iconClassName: "text-slate-700",
+        onClick: onOpenDualExamComparison,
+        category: "ASSESSMENT_CLASS" as const,
+      },
+      // 2. مركز التصميم والقوالب
+      onOpenPrintLayoutTemplates && {
+        id: "print-templates",
+        label: "مكتبة قوالب الطباعة (12 قالباً)",
+        description: "قوالب الأستاذ قزيبر إبراهيم الأصيلة والهوامش الذكية",
+        icon: LayoutTemplate,
+        iconClassName: "text-teal-700",
+        onClick: onOpenPrintLayoutTemplates,
+        category: "DESIGN_TEMPLATES" as const,
+      },
+      onOpenFavorites && {
+        id: "favorites",
+        label: "المفضلة البيداغوجية",
+        description: "الوصول السريع إلى النماذج والتمارين المحفوظة",
+        icon: Star,
+        iconClassName: "text-amber-600",
+        onClick: onOpenFavorites,
+        badge: favoritesCount,
+        category: "DESIGN_TEMPLATES" as const,
+      },
+      // 3. المختبرات والذكاء البيداغوجي
+      onOpenDiagnosticQrStudio && {
+        id: "diagnostic-qr",
+        label: "الروائز التشخيصية وبطاقات QR",
+        description: "استوديو التقويم التشخيصي والمواصفات الديناميكية",
+        icon: QrCode,
+        iconClassName: "text-teal-700",
+        onClick: onOpenDiagnosticQrStudio,
+        category: "LABS_AI" as const,
+      },
+      onOpenVoiceCommandStudio && {
+        id: "voice",
+        label: isVoiceListening ? "الأوامر الصوتية (استماع...)" : "الأوامر والإملاء الصوتي",
+        description: "التحكم في التبويبات وإملاء التمارين والرموز بالصوت",
+        icon: Mic,
+        iconClassName: "text-rose-600",
+        onClick: onOpenVoiceCommandStudio,
+        isActive: !!isVoiceListening,
+        category: "LABS_AI" as const,
+      },
+      onOpenSystemAuditSandbox && {
+        id: "system-audit",
+        label: "الفحص البيداغوجي والتقني (8/8)",
+        description: "تشخيص شامل للوثائق والمطابقة والتصدير",
+        icon: Stethoscope,
+        iconClassName: "text-emerald-700",
+        onClick: onOpenSystemAuditSandbox,
+        category: "LABS_AI" as const,
+      },
+      // 4. الأرشيف والتصدير السحابي
+      onOpenCentralFirebaseHub && {
+        id: "firebase-hub",
+        label: "خزانة الفروض السحابية (Firebase)",
+        description: "أرشفة واسترجاع الفروض وسلاسل LaTeX السحابية",
+        icon: Cloud,
+        iconClassName: "text-sky-700",
+        onClick: onOpenCentralFirebaseHub,
+        category: "ARCHIVE_EXPORT" as const,
+      },
+      onOpenLmsExport && {
+        id: "lms",
+        label: "تصدير للمنصات (LMS)",
+        description: "Moodle و Google Classroom و IMS QTI",
+        icon: GraduationCap,
+        iconClassName: "text-slate-700",
+        onClick: onOpenLmsExport,
+        category: "ARCHIVE_EXPORT" as const,
+      },
+    ] as Array<ToolsLauncherItem | undefined | false>
+  ).filter((item): item is ToolsLauncherItem => Boolean(item));
+
   return (
     <>
       {/* =====================================================================
-          المستوى الأول: الشريط العلوي المؤسسي المخصص لإنتاج الوثائق البيداغوجية
-          يضم القوائم المنسدلة المنظمة:
-          1) الفروض المحروسة · السلاسل · الفروض المنزلية
-          2) التوزيع السنوي · الجذاذات · ملخصات الدروس · التشخيص
-          3) لوحة الرموز والعمليات الرياضية (∫∑ الرموز)
-          4) لائحة المختبرات (لصناعة ورسم مكونات الوثيقة الرياضية)
-          5) لائحة Overleaf (LaTeX / حزم المشاريع)
-          6) لائحة مركز الطبع (PDF A4 / A5 مطوي للمؤسسات / الطباعة المجمعة)
+          المستوى الأول: الشريط العلوي المؤسسي الموحّد (3 مناطق واضحة)
          ===================================================================== */}
       <header
         ref={menuContainerRef}
-        className="top-navigation-header cool-header-gradient sticky top-0 z-40 no-print text-white border-b border-cyan-500/30 px-2 xl:px-4 py-1.5 min-h-[46px] flex flex-wrap items-center justify-between gap-1.5 xl:gap-2.5"
+        className="top-navigation-header cool-header-gradient sticky top-0 z-40 no-print text-white px-2.5 xl:px-4 py-1.5 min-h-[48px] flex flex-wrap items-center justify-between gap-2"
       >
-        {/* Zone 1: الهوية البصرية والمؤسسية (إنتاج الوثائق البيداغوجية) */}
-        <div className="flex items-center gap-2 shrink-0 min-w-0">
-          <button
-            type="button"
-            onClick={onOpenLogoStudio}
-            className={`cursor-pointer w-7 h-7 ${
-              logoVariant === "DOC2APP_MONO" ? "rounded-lg" : "rounded-full"
-            } p-0.5 ${
-              logoVariant === "DOC2APP_MONO"
-                ? "bg-gradient-to-tr from-slate-300 via-white to-slate-400 shadow-sm shadow-white/15"
-                : "bg-gradient-to-tr from-cyan-400 via-sky-400 to-teal-400 shadow-sm shadow-cyan-500/30"
-            } shrink-0 self-center flex items-center justify-center transition-transform hover:scale-105`}
-            title="Doc2App — تخصيص الهوية البصرية والشعار الأكاديمي للوثائق"
-          >
-            <TeacherLogo
-              variant={logoVariant}
-              size={24}
-              customImageUrl={customLogoUrl}
-            />
-          </button>
-
-          <div className="min-w-0 flex flex-col justify-center self-center gap-0.5">
-            <a
-              href="#top"
-              onClick={(e) => {
-                e.preventDefault();
-                onOpenLogoStudio();
-              }}
-              className="text-xs font-black tracking-tight text-white hover:text-cyan-300 transition-colors whitespace-nowrap shrink-0 leading-none flex items-center gap-1"
+        {/* المنطقة 1: الهوية المؤسسية + الاختصارات القيادية */}
+        <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onOpenLogoStudio}
+              className={`cursor-pointer w-8 h-8 ${
+                logoVariant === "DOC2APP_MONO" ? "rounded-lg" : "rounded-full"
+              } p-0.5 bg-slate-800 ring-1 ring-slate-600/80 hover:ring-teal-400/70 shrink-0 flex items-center justify-center transition`}
+              title="تخصيص الهوية البصرية والشعار الأكاديمي للوثائق"
             >
-              <span
-                dir="ltr"
-                className="font-mono text-[10.5px] font-black tracking-wider text-cyan-300"
+              <TeacherLogo
+                variant={logoVariant}
+                size={24}
+                customImageUrl={customLogoUrl}
+              />
+            </button>
+
+            <div className="min-w-0 flex flex-col justify-center gap-0.5">
+              <a
+                href="#top"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenLogoStudio();
+                }}
+                className="text-[12.5px] font-black tracking-tight text-white hover:text-teal-300 transition-colors whitespace-nowrap leading-none flex items-center gap-1.5"
               >
-                ∫DOC2APP
-              </span>
-              <span aria-hidden="true" className="text-slate-500">
-                ·
-              </span>
-              <span className="hidden md:inline text-[11.5px]">
-                إنتاج الوثائق البيداغوجية
-              </span>
-              <span className="md:hidden text-[11px]">إنتاج الوثائق</span>
-            </a>
-            <div className="text-[9.5px] text-slate-300 flex items-center gap-1 whitespace-nowrap leading-none">
-              <span className="font-bold text-white truncate max-w-[90px]">
-                {prof}
-              </span>
-              <span aria-hidden="true" className="text-cyan-400/70">
-                ·
-              </span>
-              <span className="hidden lg:inline truncate max-w-[95px] text-slate-300">
-                {school}
-              </span>
-              <span aria-hidden="true" className="hidden lg:inline text-cyan-400/70">
-                ·
-              </span>
-              <span className="font-mono text-[9.5px] font-bold text-cyan-300">
-                {currentTrackCode}
-              </span>
-              <span aria-hidden="true" className="text-cyan-400/70">
-                ·
-              </span>
-              {saveStatus === "saving" ? (
-                <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-cyan-300">
-                  <RefreshCw className="w-2.5 h-2.5 text-cyan-300 animate-spin shrink-0" />
-                  <span>حفظ</span>
+                <span dir="ltr" className="font-mono text-[11.5px] font-black text-teal-300">
+                  ∫DOC2APP
                 </span>
-              ) : saveStatus === "error" ? (
-                <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-rose-300">
-                  <AlertTriangle className="w-2.5 h-2.5 text-rose-400 shrink-0" />
-                  <span>تنبيه</span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span className="hidden md:inline">منصة الهندسة البيداغوجية</span>
+                <span className="md:hidden">الهندسة البيداغوجية</span>
+              </a>
+              <div className="text-[11px] text-slate-300 flex items-center gap-1.5 whitespace-nowrap leading-none">
+                <span className="font-semibold text-slate-100 truncate max-w-[110px]">
+                  {prof}
                 </span>
-              ) : (
-                <span
-                  className="inline-flex items-center gap-0.5 text-[9.5px] font-semibold text-emerald-300/95"
-                  title={
-                    lastSavedTime
-                      ? `الوثيقة محفوظة تلقائياً (${lastSavedTime.toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          second: "2-digit",
-                        })})`
-                      : "الوثيقة محفوظة تلقائياً"
-                  }
-                >
-                  <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400 shrink-0" />
-                  <span className="hidden xl:inline">محفوظ</span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span className="hidden xl:inline truncate max-w-[115px] text-slate-400">
+                  {school}
                 </span>
-              )}
+                <span aria-hidden="true" className="hidden xl:inline text-slate-600">·</span>
+                <span className="font-mono text-[11px] font-bold text-teal-300">
+                  {currentTrackCode}
+                </span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                {saveStatus === "saving" ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300">
+                    <RefreshCw className="w-3 h-3 animate-spin shrink-0" />
+                    <span>حفظ</span>
+                  </span>
+                ) : saveStatus === "error" ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-300">
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    <span>تنبيه</span>
+                  </span>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300/95"
+                    title={
+                      lastSavedTime
+                        ? `الوثيقة محفوظة تلقائياً (${lastSavedTime.toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })})`
+                        : "الوثيقة محفوظة تلقائياً"
+                    }
+                  >
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                    <span className="hidden 2xl:inline">محفوظ</span>
+                  </span>
+                )}
+              </div>
             </div>
+          </div>
+
+          <span aria-hidden="true" className="hidden sm:block w-px h-5 bg-slate-700/80" />
+
+          {/* لوحة القسم + فرض جديد */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenClassDashboard && (
+              <button
+                type="button"
+                onClick={onOpenClassDashboard}
+                className="h-8 px-2.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-700 text-[12px] font-bold flex items-center gap-1.5 cursor-pointer"
+                title="لوحة القسم: الأسبوع الحالي والفرض القادم حسب الرزنامة"
+                data-testid="open-class-dashboard"
+              >
+                <CalendarDays className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                <span className="hidden sm:inline">لوحة القسم</span>
+              </button>
+            )}
+            {onOpenNewExamWizard && (
+              <button
+                type="button"
+                onClick={onOpenNewExamWizard}
+                className="h-8 px-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                title="فرض جديد في 3 خطوات من ملاحق المذكرة 142-08"
+                data-testid="open-new-exam-wizard"
+              >
+                <FilePlus2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">فرض جديد</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Zone 1.4: لوحة القسم والفرض الجديد (ظاهران دائماً، حتى على الهاتف) */}
-        <div className="flex items-center gap-1 shrink-0">
-          {onOpenClassDashboard && (
-            <button
-              type="button"
-              onClick={onOpenClassDashboard}
-              className="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-[12px] font-black flex items-center gap-1 cursor-pointer"
-              title="لوحة القسم: الأسبوع الحالي والفرض القادم حسب الرزنامة"
-              data-testid="open-class-dashboard"
-            >
-              <CalendarDays className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              <span className="hidden sm:inline">لوحة القسم</span>
-            </button>
-          )}
-          {onOpenNewExamWizard && (
-            <button
-              type="button"
-              onClick={onOpenNewExamWizard}
-              className="h-8 px-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[12px] font-black flex items-center gap-1 cursor-pointer"
-              title="فرض جديد في 3 خطوات من ملاحق المذكرة 142-08"
-              data-testid="open-new-exam-wizard"
-            >
-              <FilePlus2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">فرض جديد</span>
-            </button>
-          )}
-        </div>
-
-        {/* Zone 1.5: أزرار لوحة الأوامر السريعة ونمط الواجهة */}
-        <div className="flex items-center gap-1 shrink-0">
-          {onOpenCommandPalette && (
-            <button
-              type="button"
-              onClick={onOpenCommandPalette}
-              className="hidden sm:flex items-center gap-1 h-7 px-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700/80 transition-all text-[10.5px] font-semibold cursor-pointer shadow-xs"
-              title="لوحة الأوامر السريعة الشاملة (Ctrl+K / ⌘K)"
-            >
-              <Search className="w-3 h-3 text-cyan-400 shrink-0" />
-              <span className="hidden 2xl:inline text-[10.5px] font-bold">بحث</span>
-              <kbd className="font-mono text-[9.5px] bg-slate-950/80 border border-slate-700/90 text-cyan-300 px-1 py-0.2 rounded font-black">
-                ⌘K
-              </kbd>
-            </button>
-          )}
-
-          {onToggleUiMode && (
-            <button
-              type="button"
-              onClick={onToggleUiMode}
-              className={`h-7 px-2 rounded-lg text-[10.5px] font-black transition-all flex items-center gap-1 cursor-pointer border ${
-                uiMode === "ESSENTIAL"
-                  ? "bg-amber-400 text-slate-950 border-amber-300 shadow-sm"
-                  : "bg-slate-900/80 hover:bg-slate-800 text-slate-200 border-slate-700/80"
-              }`}
-              title={
-                uiMode === "ESSENTIAL"
-                  ? "الوضع المبسّط مفعّل: اضغط لإظهار الأدوات المتقدمة (محاكي الخطوط، الهوامش، حزم LaTeX)"
-                  : "الوضع المتقدم مفعّل: اضغط للعودة إلى الوضع المبسّط"
-              }
-            >
-              <Zap className={`w-3 h-3 shrink-0 ${uiMode === "ESSENTIAL" ? "text-slate-950" : "text-amber-400"}`} />
-              <span>{uiMode === "ESSENTIAL" ? "مبسّط" : "متقدم"}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Zone 2: القوائم المنسدلة المنظمة في الشريط العلوي */}
+        {/* المنطقة 2: القوائم المنسدلة الرئيسية (الوثائق والمختبرات) */}
         <nav
-          aria-label="القوائم المنسدلة الرئيسية لإنتاج الوثائق البيداغوجية"
+          aria-label="القوائم الرئيسية لإنتاج الوثائق البيداغوجية"
           className="flex flex-wrap items-center gap-1 shrink-0 max-w-full"
         >
-          {/* =================================================================
-              1. اللائحة المنسدلة الأولى: الفروض المحروسة · السلاسل · الفروض المنزلية
-             ================================================================= */}
+          {/* 1. الفروض والسلاسل */}
           <div className="relative">
             <button
               type="button"
               onClick={() => toggleDropdown("EVAL_EXERCISES")}
-              className={`h-7 px-2 rounded-lg text-[11px] font-black whitespace-nowrap shrink-0 flex items-center gap-1 transition-all cursor-pointer border ${
-                openMenu === "EVAL_EXERCISES"
-                  ? "bg-cyan-400 !text-slate-950 border-cyan-300 shadow-md shadow-cyan-500/25"
-                  : isEvalGroupActive
-                  ? "bg-gradient-to-r from-cyan-400 via-sky-400 to-teal-400 !text-slate-950 border-cyan-300 shadow-sm shadow-cyan-500/20"
-                  : "bg-slate-900/90 hover:bg-slate-800 !text-slate-100 border-slate-700/90"
+              className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
+                openMenu === "EVAL_EXERCISES" || isEvalGroupActive
+                  ? "bg-white text-slate-950 border-white shadow-xs"
+                  : "bg-slate-800/80 hover:bg-slate-700/90 text-slate-100 border-slate-700/80"
               }`}
-              title="لائحة إنتاج الفروض المحروسة، السلاسل، والفروض المنزلية"
+              title="إنتاج الفروض المحروسة، السلاسل، والفروض المنزلية"
             >
               <FileCheck2
-                className={`w-3 h-3 shrink-0 ${
+                className={`w-3.5 h-3.5 shrink-0 ${
                   openMenu === "EVAL_EXERCISES" || isEvalGroupActive
-                    ? "text-slate-950"
-                    : "text-cyan-400"
+                    ? "text-teal-700"
+                    : "text-teal-300"
                 }`}
               />
               <span>{evalDropdownActiveLabel}</span>
@@ -612,47 +687,41 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             <AnimatePresence>
               {openMenu === "EVAL_EXERCISES" && (
                 <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  initial={{ opacity: 0, y: 6, scale: 0.985 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.985 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute right-0 mt-2 w-80 rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl p-2.5 z-50 text-right space-y-1.5"
+                  className="studio-dropdown-panel absolute right-0 mt-2 w-84 rounded-2xl p-2.5 z-50 text-right space-y-1.5"
                 >
-                  <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-slate-800 flex items-center justify-between">
-                    <span>إنتاج وثائق التقويم والتمارين</span>
-                    <span className="font-mono text-cyan-400 tabular-nums">
+                  <div className="px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500 border-b border-slate-200/80 flex items-center justify-between">
+                    <span>وثائق التقويم والتمارين</span>
+                    <span className="font-mono text-teal-700 tabular-nums">
                       {activeExercisesCount} تمارين · {totalPoints.toFixed(1)}/20
                     </span>
                   </div>
 
-                  {/* 1.1 الفروض المحروسة */}
                   <button
                     type="button"
                     onClick={() => {
                       onSelectModule("DS_142_08");
                       setOpenMenu(null);
                     }}
-                    className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
-                      activeModule === "DS_142_08"
-                        ? "bg-cyan-500/20 text-cyan-200 border border-cyan-500/50 font-black"
-                        : "hover:bg-slate-800 text-slate-100 font-bold"
-                    }`}
+                    className={menuItemClass(activeModule === "DS_142_08")}
                   >
                     <div className="flex items-center gap-2.5">
-                      <FileCheck2 className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <FileCheck2 className="w-4 h-4 text-teal-700 shrink-0" />
                       <div className="text-right">
-                        <div>الفروض المحروسة (Devoirs Surveillés)</div>
-                        <div className="text-[10px] text-slate-400 font-normal">
-                          مذكرة 142-08 · نماذج A/B/C/D وعناصر الإجابة
+                        <div>الفروض المحروسة (DS)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">
+                          مذكرة 142-08 · نماذج A/B وعناصر الإجابة
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-cyan-300 shrink-0">
+                    <span className="text-[11px] font-mono text-teal-700 font-bold shrink-0">
                       DS
                     </span>
                   </button>
 
-                  {/* 1.2 السلاسل (سلاسل التمارين TD) */}
                   <button
                     type="button"
                     onClick={() => {
@@ -660,32 +729,29 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       onSelectDmSubType("SERIE_TD");
                       setOpenMenu(null);
                     }}
-                    className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                    className={menuItemClass(
                       activeModule === "DM_SERIE" && dmSubType === "SERIE_TD"
-                        ? "bg-teal-500/20 text-teal-200 border border-teal-500/50 font-black"
-                        : "hover:bg-slate-800 text-slate-100 font-bold"
-                    }`}
+                    )}
                   >
                     <div className="flex items-center gap-2.5">
-                      <FileSpreadsheet className="w-4 h-4 text-teal-400 shrink-0" />
+                      <FileSpreadsheet className="w-4 h-4 text-sky-700 shrink-0" />
                       <div className="text-right">
-                        <div>السلاسل (سلاسل التمارين Séries TD)</div>
-                        <div className="text-[10px] text-slate-400 font-normal">
+                        <div>سلاسل التمارين (Séries TD)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">
                           تدرج الكفايات N1→N2→N3 مع تذكير القواعد
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-teal-300 shrink-0">
+                    <span className="text-[11px] font-mono text-sky-700 font-bold shrink-0">
                       TD
                     </span>
                   </button>
 
-                  {/* 1.3 الفروض المنزلية (Devoirs Maison DM) مدمجة مع خيار إضافة فرض منزلي جديد */}
                   <div
-                    className={`w-full p-1.5 rounded-xl flex items-center justify-between gap-2 text-xs transition-colors border ${
+                    className={`w-full p-1.5 rounded-xl flex items-center justify-between gap-2 text-[12.5px] transition-colors border ${
                       activeModule === "DM_SERIE" && dmSubType === "DEVOIR_MAISON"
-                        ? "bg-sky-500/20 text-sky-200 border-sky-500/50"
-                        : "bg-slate-900/60 hover:bg-slate-800 text-slate-100 border-slate-800"
+                        ? "bg-teal-50/90 text-teal-950 border-teal-200"
+                        : "bg-slate-50/70 hover:bg-slate-100/90 text-slate-800 border-slate-200/70"
                     }`}
                   >
                     <button
@@ -697,15 +763,15 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       }}
                       className="flex-1 flex items-center gap-2.5 text-right cursor-pointer py-1 px-1.5"
                     >
-                      <FileText className="w-4 h-4 text-sky-400 shrink-0" />
+                      <FileText className="w-4 h-4 text-slate-700 shrink-0" />
                       <div className="text-right">
                         <div className="font-bold flex items-center gap-1.5">
-                          <span>الفروض المنزلية (Devoirs Maison DM)</span>
-                          <span className="text-[10px] font-mono text-sky-300 font-bold">
+                          <span>الفروض المنزلية (DM)</span>
+                          <span className="text-[11px] font-mono text-teal-700 font-bold">
                             {dmNumber}
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-400 font-normal">
+                        <div className="text-[11px] text-slate-500 font-normal">
                           وظائف منزلية للبحث والتعمق وتاريخ الإرجاع
                         </div>
                       </div>
@@ -719,25 +785,24 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           onCreateNewHomeworkDoc();
                           setOpenMenu(null);
                         }}
-                        className="px-2 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-[10.5px] flex items-center gap-1 transition cursor-pointer shadow-xs shrink-0"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11.5px] flex items-center gap-1 transition cursor-pointer shrink-0"
                         title="إنشاء وثيقة فرض منزلي جديدة مستقلة"
                       >
-                        <Plus className="w-3 h-3 stroke-[2.5]" />
-                        <span>فرض جديد</span>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>جديد</span>
                       </button>
                     )}
                   </div>
 
-                  {/* قائمة وثائق الفروض المنزلية المستقلة المنشأة للتبديل السريع بينها */}
                   {homeworkDocsList.length > 0 && onSelectHomeworkDoc && (
-                    <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-2 space-y-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 px-1">
-                        <span>وثائق الفروض المنزلية المستقلة:</span>
-                        <span className="font-mono text-sky-400">
-                          {homeworkDocsList.length} وثائق
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 px-1">
+                        <span>وثائق الفروض المنزلية:</span>
+                        <span className="font-mono text-teal-700">
+                          {homeworkDocsList.length}
                         </span>
                       </div>
-                      <div className="max-h-32 overflow-y-auto space-y-1 pr-0.5">
+                      <div className="max-h-28 overflow-y-auto studio-scroll space-y-1">
                         {homeworkDocsList.map((hwDoc) => {
                           const isCurrentHw =
                             activeModule === "DM_SERIE" &&
@@ -751,17 +816,17 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                                 onSelectHomeworkDoc(hwDoc.id);
                                 setOpenMenu(null);
                               }}
-                              className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-[11px] transition-colors cursor-pointer ${
+                              className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-[12px] transition-colors cursor-pointer ${
                                 isCurrentHw
-                                  ? "bg-sky-500/25 text-sky-200 border border-sky-400/50 font-black"
-                                  : "hover:bg-slate-800/90 text-slate-300 font-semibold"
+                                  ? "bg-teal-100/80 text-teal-950 font-bold"
+                                  : "hover:bg-white text-slate-700 font-medium"
                               }`}
                             >
                               <div className="flex items-center gap-1.5 truncate">
-                                <FileText className="w-3 h-3 text-sky-400 shrink-0" />
+                                <FileText className="w-3.5 h-3.5 text-teal-700 shrink-0" />
                                 <span className="truncate">{hwDoc.titleAr}</span>
                               </div>
-                              <span className="text-[9.5px] font-mono text-slate-400 shrink-0">
+                              <span className="text-[11px] font-mono text-slate-500 shrink-0">
                                 {hwDoc.dmNumber}
                               </span>
                             </button>
@@ -771,22 +836,21 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                     </div>
                   )}
 
-                  {/* أدوات بناء وهندسة الفرض داخل اللائحة */}
-                  <div className="border-t border-slate-800 pt-1.5 mt-1 space-y-1">
+                  <div className="border-t border-slate-200/80 pt-1.5 space-y-1">
                     <button
                       type="button"
                       onClick={() => {
                         setOpenMenu(null);
                         onOpenBaremeModal();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <Scale className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                        <Scale className="w-4 h-4 text-teal-700 shrink-0" />
                         <span>مدبر سلم التنقيط وتجزئة النقط</span>
                       </div>
-                      <span className="text-[10px] font-mono text-teal-300 tabular-nums">
-                        {totalPoints.toFixed(2)}/20
+                      <span className="text-[11px] font-mono text-teal-700 tabular-nums">
+                        {totalPoints.toFixed(1)}/20
                       </span>
                     </button>
 
@@ -797,15 +861,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           setOpenMenu(null);
                           onOpenSpec2DMatrix();
                         }}
-                        className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-cyan-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                        className={menuItemClass()}
                       >
                         <div className="flex items-center gap-2">
-                          <Table2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                          <Table2 className="w-4 h-4 text-slate-700 shrink-0" />
                           <span>جدول التخصيص ثنائي الأبعاد (142-08)</span>
                         </div>
-                        <span className="text-[10px] font-mono text-cyan-300">
-                          2D Spec
-                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">2D</span>
                       </button>
                     )}
 
@@ -815,13 +877,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onToggleImportedExamStudio();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-amber-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass(isExamSimulationActive)}
                     >
                       <div className="flex items-center gap-2">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
                         <span>محاكاة فرض مستورد (PDF أو صورة)</span>
                       </div>
-                      <span className="text-[10px] font-mono text-amber-300">
+                      <span className="text-[11px] font-mono text-slate-500">
                         {isExamSimulationActive ? "نشط" : "محاكاة"}
                       </span>
                     </button>
@@ -833,20 +895,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           setOpenMenu(null);
                           onOpenOcrScanner();
                         }}
-                        className="w-full px-3 py-2.5 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-500/40 text-emerald-200 flex items-center justify-between gap-2 text-xs font-black transition-colors cursor-pointer"
+                        className="w-full px-3 py-2 rounded-xl bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200 text-teal-950 flex items-center justify-between gap-2 text-[12.5px] font-bold transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          <ScanLine className="w-4 h-4 text-emerald-400 shrink-0" />
-                          <div className="text-right">
-                            <div>التصحيح التلقائي للأوراق الممسوحة (OCR) وإنتاج وثيقة التصحيح</div>
-                            <div className="text-[10px] text-slate-300 font-normal">
-                              تصحيح آلي لأوراق التلاميذ بالذكاء الاصطناعي وتوليد مطبوع التصحيح والدعم (PDF)
-                            </div>
-                          </div>
+                          <ScanLine className="w-4 h-4 text-teal-700 shrink-0" />
+                          <span>التصحيح التلقائي للأوراق (OCR)</span>
                         </div>
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
-                          OCR Grader
-                        </span>
+                        <span className="text-[11px] font-mono text-teal-800">OCR</span>
                       </button>
                     )}
 
@@ -857,15 +912,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           setOpenMenu(null);
                           onOpenCustomExamComposer();
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/40 text-cyan-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                        className={menuItemClass()}
                       >
                         <div className="flex items-center gap-2">
-                          <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
-                          <span>تأليف امتحان تركيبي هجين (Hybrid Composer)</span>
+                          <Layers className="w-4 h-4 text-slate-700 shrink-0" />
+                          <span>تأليف امتحان تركيبي هجين</span>
                         </div>
-                        <span className="text-[10px] font-mono text-cyan-300">
-                          Σ 20/20
-                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">Σ 20</span>
                       </button>
                     )}
 
@@ -876,15 +929,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           setOpenMenu(null);
                           onOpenEvalGridTemplatesLibrary();
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-teal-950/40 hover:bg-teal-900/50 border border-teal-500/40 text-teal-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                        className={menuItemClass()}
                       >
                         <div className="flex items-center gap-2">
-                          <Table2 className="w-4 h-4 text-teal-400 shrink-0" />
-                          <span>مكتبة قوالب شبكات التقويم الرسمية (142-08)</span>
+                          <Table2 className="w-4 h-4 text-teal-700 shrink-0" />
+                          <span>مكتبة شبكات التقويم الرسمية (142-08)</span>
                         </div>
-                        <span className="text-[10px] font-mono text-teal-300">
-                          142-08
-                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">142-08</span>
                       </button>
                     )}
                   </div>
@@ -893,27 +944,23 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             </AnimatePresence>
           </div>
 
-          {/* =================================================================
-              2. اللائحة المنسدلة الثانية: التوزيع السنوي · الجذاذات · ملخصات الدروس · التشخيص
-             ================================================================= */}
+          {/* 2. التوزيع والجذاذات */}
           <div className="relative">
             <button
               type="button"
               onClick={() => toggleDropdown("PLANNING_DOCS")}
-              className={`h-7 px-2 rounded-lg text-[11px] font-black whitespace-nowrap shrink-0 flex items-center gap-1 transition-all cursor-pointer border ${
-                openMenu === "PLANNING_DOCS"
-                  ? "bg-cyan-400 !text-slate-950 border-cyan-300 shadow-md shadow-cyan-500/25"
-                  : isPlanningGroupActive
-                  ? "bg-gradient-to-r from-cyan-400 via-sky-400 to-teal-400 !text-slate-950 border-cyan-300 shadow-sm shadow-cyan-500/20"
-                  : "bg-slate-900/90 hover:bg-slate-800 !text-slate-100 border-slate-700/90"
+              className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
+                openMenu === "PLANNING_DOCS" || isPlanningGroupActive
+                  ? "bg-white text-slate-950 border-white shadow-xs"
+                  : "bg-slate-800/80 hover:bg-slate-700/90 text-slate-100 border-slate-700/80"
               }`}
-              title="لائحة التوزيع السنوي، الجذاذات، ملخصات الدروس، والتشخيص"
+              title="التوزيع السنوي، الجذاذات، ملخصات الدروس، والروائز التشخيصية"
             >
               <BookOpen
-                className={`w-3 h-3 shrink-0 ${
+                className={`w-3.5 h-3.5 shrink-0 ${
                   openMenu === "PLANNING_DOCS" || isPlanningGroupActive
-                    ? "text-slate-950"
-                    : "text-teal-400"
+                    ? "text-teal-700"
+                    : "text-teal-300"
                 }`}
               />
               <span>{planningDropdownActiveLabel}</span>
@@ -927,45 +974,37 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             <AnimatePresence>
               {openMenu === "PLANNING_DOCS" && (
                 <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  initial={{ opacity: 0, y: 6, scale: 0.985 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.985 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute right-0 mt-2 w-80 rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl p-2.5 z-50 text-right space-y-1.5"
+                  className="studio-dropdown-panel absolute right-0 mt-2 w-80 rounded-2xl p-2.5 z-50 text-right space-y-1.5"
                 >
-                  <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-slate-800 flex items-center justify-between">
-                    <span>وثائق التخطيط والسيناريو البيداغوجي</span>
-                    <span className="font-mono text-teal-400">OP 2007</span>
+                  <div className="px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500 border-b border-slate-200/80 flex items-center justify-between">
+                    <span>التخطيط والسيناريو البيداغوجي</span>
+                    <span className="font-mono text-teal-700">OP 2007</span>
                   </div>
 
-                  {/* 2.1 التوزيع السنوي */}
                   <button
                     type="button"
                     onClick={() => {
                       onSelectModule("REPARTITION_CERTIF");
                       setOpenMenu(null);
                     }}
-                    className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
-                      activeModule === "REPARTITION_CERTIF"
-                        ? "bg-cyan-500/20 text-cyan-200 border border-cyan-500/50 font-black"
-                        : "hover:bg-slate-800 text-slate-100 font-bold"
-                    }`}
+                    className={menuItemClass(activeModule === "REPARTITION_CERTIF")}
                   >
                     <div className="flex items-center gap-2.5">
-                      <CalendarRange className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <CalendarRange className="w-4 h-4 text-teal-700 shrink-0" />
                       <div className="text-right">
-                        <div>التوزيع السنوي (Progression Annuelle)</div>
-                        <div className="text-[10px] text-slate-400 font-normal">
+                        <div>التوزيع السنوي (Progression)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">
                           توزيع الأسابيع، الغلاف الزمني، ومحطات الفروض
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-cyan-300 shrink-0">
-                      S1/S2
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500 shrink-0">S1/S2</span>
                   </button>
 
-                  {/* 2.2 الجذاذات التربوية */}
                   <button
                     type="button"
                     onClick={() => {
@@ -973,32 +1012,25 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       onChangeFicheContentDetailLevel("FULL_WITH_PROOFS");
                       setOpenMenu(null);
                     }}
-                    className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                    className={menuItemClass(
                       activeModule === "FICHE_OP2007" &&
-                      ficheContentDetailLevel === "FULL_WITH_PROOFS"
-                        ? "bg-teal-500/20 text-teal-200 border border-teal-500/50 font-black"
-                        : "hover:bg-slate-800 text-slate-100 font-bold"
-                    }`}
+                        ficheContentDetailLevel === "FULL_WITH_PROOFS"
+                    )}
                   >
                     <div className="flex items-center gap-2.5">
-                      <BookOpen className="w-4 h-4 text-teal-400 shrink-0" />
+                      <BookOpen className="w-4 h-4 text-sky-700 shrink-0" />
                       <div className="text-right">
                         <div>
-                          {isMission
-                            ? "الجذاذات وأنشطة Python"
-                            : "الجذاذات التربوية (Fiches OP 2007)"}
+                          {isMission ? "الجذاذات وأنشطة Python" : "الجذاذات التربوية (OP 2007)"}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-normal">
+                        <div className="text-[11px] text-slate-500 font-normal">
                           السيناريو الديداكتيكي الكامل مع البراهين والأنشطة
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-teal-300 shrink-0">
-                      Fiche
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500 shrink-0">Fiche</span>
                   </button>
 
-                  {/* 2.3 ملخصات الدروس */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1006,72 +1038,58 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       onChangeFicheContentDetailLevel("SYNTHETIC_OFFICIAL");
                       setOpenMenu(null);
                     }}
-                    className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                    className={menuItemClass(
                       activeModule === "FICHE_OP2007" &&
-                      ficheContentDetailLevel === "SYNTHETIC_OFFICIAL"
-                        ? "bg-amber-500/20 text-amber-200 border border-amber-500/50 font-black"
-                        : "hover:bg-slate-800 text-slate-100 font-bold"
-                    }`}
+                        ficheContentDetailLevel === "SYNTHETIC_OFFICIAL"
+                    )}
                   >
                     <div className="flex items-center gap-2.5">
-                      <FileText className="w-4 h-4 text-amber-400 shrink-0" />
+                      <FileText className="w-4 h-4 text-amber-600 shrink-0" />
                       <div className="text-right">
-                        <div>ملخصات الدروس (Résumés & Fiches Mémo)</div>
-                        <div className="text-[10px] text-slate-400 font-normal">
-                          الملخص الرسمي المركز للتعاريف والخاصيات والمبرهنات
+                        <div>ملخصات الدروس (Résumés)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">
+                          الملخص الرسمي للتعاريف والخاصيات والمبرهنات
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-amber-300 shrink-0">
-                      Résumé
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500 shrink-0">Résumé</span>
                   </button>
 
-                  {/* 2.4 التشخيص (الروائز التشخيصية) */}
                   <button
                     type="button"
                     onClick={() => {
                       onSelectModule("DIAGNOSTIC");
                       setOpenMenu(null);
                     }}
-                    className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
-                      activeModule === "DIAGNOSTIC"
-                        ? "bg-emerald-500/20 text-emerald-200 border border-emerald-500/50 font-black"
-                        : "hover:bg-slate-800 text-slate-100 font-bold"
-                    }`}
+                    className={menuItemClass(activeModule === "DIAGNOSTIC")}
                   >
                     <div className="flex items-center gap-2.5">
-                      <Stethoscope className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <Stethoscope className="w-4 h-4 text-emerald-700 shrink-0" />
                       <div className="text-right">
-                        <div>التشخيص (وثيقة الرائز التشخيصي)</div>
-                        <div className="text-[10px] text-slate-400 font-normal">
-                          إنتاج رائز المكتسبات القبلية وشبكة التصحيح
+                        <div>الروائز التشخيصية (QR)</div>
+                        <div className="text-[11px] text-slate-500 font-normal">
+                          رائز المكتسبات القبلية وشبكة التصحيح
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-emerald-300 shrink-0">
-                      Diag
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500 shrink-0">Diag</span>
                   </button>
 
-                  {/* بطاقة التأشير الديداكتيكي للوثائق */}
                   {onOpenDidacticChecklist && (
-                    <div className="border-t border-slate-800 pt-1.5 mt-1">
+                    <div className="border-t border-slate-200/80 pt-1.5">
                       <button
                         type="button"
                         onClick={() => {
                           setOpenMenu(null);
                           onOpenDidacticChecklist();
                         }}
-                        className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-cyan-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                        className={menuItemClass()}
                       >
                         <div className="flex items-center gap-2">
-                          <FileCheck2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                          <span>بطاقة التأشير الديداكتيكي للوثيقة (142-08)</span>
+                          <FileCheck2 className="w-4 h-4 text-teal-700 shrink-0" />
+                          <span>بطاقة التأشير الديداكتيكي (142-08)</span>
                         </div>
-                        <span className="text-[10px] font-mono text-cyan-300">
-                          Visa
-                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">Visa</span>
                       </button>
                     </div>
                   )}
@@ -1080,150 +1098,132 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             </AnimatePresence>
           </div>
 
-          {/* =================================================================
-              3. اللائحة المنسدلة للرموز والعمليات الرياضية في الشريط العلوي (∫∑ الرموز)
-             ================================================================= */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => toggleDropdown("MATH_SYMBOLS")}
-              className={`h-7 px-2 rounded-lg text-[11px] font-black whitespace-nowrap shrink-0 flex items-center gap-1 transition-all cursor-pointer border ${
-                openMenu === "MATH_SYMBOLS"
-                  ? "bg-slate-800 text-cyan-300 border-cyan-400 shadow-md"
-                  : "bg-slate-900/90 hover:bg-slate-800 text-slate-100 border-slate-700/90"
-              }`}
-              title="لوحة الرموز والعمليات الرياضية السريعة في الشريط العلوي (∫, ∑, ℝ, u⃗, lim)"
-            >
-              <span className="font-serif text-xs font-black text-cyan-400">
-                ∫∑
-              </span>
-              <span>الرموز</span>
-              <ChevronDown
-                className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${
-                  openMenu === "MATH_SYMBOLS" ? "rotate-180 text-cyan-300" : ""
+          {/* 3. الرموز الرياضية (متاح في الوضع المتقدم، ويبقى قابلاً للوصول السريع عبر ⌘K) */}
+          {uiMode === "EXPERT" && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => toggleDropdown("MATH_SYMBOLS")}
+                className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
+                  openMenu === "MATH_SYMBOLS"
+                    ? "bg-white text-slate-950 border-white"
+                    : "bg-slate-800/80 hover:bg-slate-700/90 text-slate-100 border-slate-700/80"
                 }`}
-              />
-            </button>
+                title="لوحة الرموز والعمليات الرياضية السريعة"
+              >
+                <span className="font-serif text-sm font-black text-teal-400">∫∑</span>
+                <span>الرموز</span>
+                <ChevronDown
+                  className={`w-3 h-3 transition-transform duration-150 ${
+                    openMenu === "MATH_SYMBOLS" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
 
-            <AnimatePresence>
-              {openMenu === "MATH_SYMBOLS" && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                  transition={{ duration: 0.14 }}
-                  className="absolute right-0 sm:left-0 sm:right-auto mt-2 w-[360px] sm:w-[430px] rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl p-3 z-50 text-right space-y-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-6 h-6 rounded-lg bg-cyan-950 border border-cyan-700/60 text-cyan-300 flex items-center justify-center font-serif text-xs font-black">
-                        ∫∑
-                      </span>
+              <AnimatePresence>
+                {openMenu === "MATH_SYMBOLS" && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.985 }}
+                    transition={{ duration: 0.14 }}
+                    className="studio-dropdown-panel absolute right-0 sm:left-0 sm:right-auto mt-2 w-[360px] sm:w-[430px] rounded-2xl p-3 z-50 text-right space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
                       <div>
-                        <div className="text-xs font-black text-white">
+                        <div className="text-[13px] font-black text-slate-900">
                           لوحة الرموز والعمليات الرياضية
                         </div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[11px] text-slate-500">
                           انقر على أي رمز لنسخه فوراً إلى الحافظة
                         </div>
                       </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setCopyLatexMode((v) => !v)}
-                      className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border transition cursor-pointer ${
-                        copyLatexMode
-                          ? "bg-amber-400 text-slate-950 border-amber-300 font-black"
-                          : "bg-slate-800 text-cyan-300 border-slate-700 hover:bg-slate-700"
-                      }`}
-                      title="تبديل وضع النسخ بين الرمز الرياضي المباشر (∫) أو صيغة LaTeX (\int)"
-                    >
-                      {copyLatexMode ? "نسخ: كود LaTeX" : "نسخ: رمز مباشر"}
-                    </button>
-                  </div>
-
-                  {copiedSymbolText && (
-                    <div className="px-2.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 text-[11px] font-bold flex items-center justify-between">
-                      <span className="flex items-center gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>تم نسخ الرمز إلى الحافظة:</span>
-                      </span>
-                      <code
-                        dir="ltr"
-                        className="font-mono text-xs text-emerald-300 bg-slate-950/70 px-2 py-0.5 rounded"
-                      >
-                        {copiedSymbolText}
-                      </code>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-5 gap-1 p-1 bg-slate-950/90 rounded-xl border border-slate-800 text-[10.5px] font-bold">
-                    {(
-                      [
-                        { id: "ALL", label: "الكل" },
-                        { id: "ANALYSIS", label: "تحليل ∫" },
-                        { id: "GEOMETRY", label: "هندسة u⃗" },
-                        { id: "SETS_LOGIC", label: "منطق ℝ" },
-                        { id: "GREEK", label: "يوناني α" },
-                      ] as const
-                    ).map((cat) => (
                       <button
-                        key={cat.id}
                         type="button"
-                        onClick={() => setSelectedSymbolCat(cat.id)}
-                        className={`py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${
-                          selectedSymbolCat === cat.id
-                            ? "bg-cyan-500 text-slate-950 font-black"
-                            : "text-slate-400 hover:text-white hover:bg-slate-800"
+                        onClick={() => setCopyLatexMode((v) => !v)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition cursor-pointer ${
+                          copyLatexMode
+                            ? "bg-slate-900 text-white border-slate-900"
+                            : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/80"
                         }`}
                       >
-                        {cat.label}
+                        {copyLatexMode ? "LaTeX" : "رمز مباشر"}
                       </button>
-                    ))}
-                  </div>
+                    </div>
 
-                  <div className="grid grid-cols-6 sm:grid-cols-7 gap-1.5 max-h-60 overflow-y-auto studio-scroll p-0.5">
-                    {filteredMathSymbols.map((item) => (
-                      <button
-                        key={item.glyph}
-                        type="button"
-                        onClick={() => handleSelectMathSymbol(item)}
-                        title={`${item.nameAr} (${item.nameFr}) · LaTeX: ${
-                          item.latex || item.glyph
-                        }`}
-                        className="h-9 px-1.5 rounded-xl bg-slate-800/90 hover:bg-cyan-500/20 border border-slate-700/80 hover:border-cyan-400/70 text-slate-100 hover:text-cyan-200 text-xs font-bold flex flex-col items-center justify-center transition-all cursor-pointer active:scale-95"
-                      >
-                        <span className="font-serif text-sm leading-none">
-                          {item.glyph}
+                    {copiedSymbolText && (
+                      <div className="px-2.5 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-[12px] font-bold flex items-center justify-between">
+                        <span className="flex items-center gap-1.5">
+                          <Check className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                          <span>تم النسخ:</span>
                         </span>
-                      </button>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                        <code dir="ltr" className="font-mono text-xs bg-white px-2 py-0.5 rounded border border-teal-200">
+                          {copiedSymbolText}
+                        </code>
+                      </div>
+                    )}
 
-          {/* =================================================================
-              4. اللائحة المنسدلة الرابعة: لائحة المختبرات (لصناعة ورسم مكونات الوثيقة)
-             ================================================================= */}
+                    <div className="grid grid-cols-5 gap-1 p-1 bg-slate-100 rounded-xl text-[11.5px] font-bold">
+                      {(
+                        [
+                          { id: "ALL", label: "الكل" },
+                          { id: "ANALYSIS", label: "تحليل" },
+                          { id: "GEOMETRY", label: "هندسة" },
+                          { id: "SETS_LOGIC", label: "منطق" },
+                          { id: "GREEK", label: "يوناني" },
+                        ] as const
+                      ).map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setSelectedSymbolCat(cat.id)}
+                          className={`py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${
+                            selectedSymbolCat === cat.id
+                              ? "bg-slate-900 text-white"
+                              : "text-slate-600 hover:text-slate-900 hover:bg-white"
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-6 sm:grid-cols-7 gap-1.5 max-h-60 overflow-y-auto studio-scroll p-0.5">
+                      {filteredMathSymbols.map((item) => (
+                        <button
+                          key={item.glyph}
+                          type="button"
+                          onClick={() => handleSelectMathSymbol(item)}
+                          title={`${item.nameAr} (${item.nameFr}) · LaTeX: ${item.latex || item.glyph}`}
+                          className="h-9 px-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-900 hover:text-teal-900 text-xs font-bold flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                        >
+                          <span className="font-serif text-sm leading-none">{item.glyph}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+
+          {/* 4. المختبرات */}
           <div className="relative">
             <button
               type="button"
               onClick={() => toggleDropdown("LABS")}
-              className={`h-7 px-2 rounded-lg text-[11px] font-black whitespace-nowrap shrink-0 flex items-center gap-1 transition-all cursor-pointer border ${
+              className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
                 openMenu === "LABS"
-                  ? "bg-slate-800 text-cyan-300 border-cyan-500/80 shadow-md"
-                  : "bg-slate-900/90 hover:bg-slate-800 text-slate-100 border-slate-700/90"
+                  ? "bg-white text-slate-950 border-white"
+                  : "bg-slate-800/80 hover:bg-slate-700/90 text-slate-100 border-slate-700/80"
               }`}
-              title="لائحة مختبرات التأليف الرياضي والرسوم المبيانية والهندسية للوثائق"
+              title="مختبرات التأليف الرياضي والرسوم المبيانية والهندسية"
             >
-              <Layers className="w-3 h-3 text-cyan-400 shrink-0" />
+              <Layers className="w-3.5 h-3.5 text-teal-300 shrink-0" />
               <span>المختبرات</span>
               <ChevronDown
-                className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${
-                  openMenu === "LABS" ? "rotate-180 text-cyan-300" : ""
+                className={`w-3 h-3 transition-transform duration-150 ${
+                  openMenu === "LABS" ? "rotate-180" : ""
                 }`}
               />
             </button>
@@ -1231,17 +1231,15 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             <AnimatePresence>
               {openMenu === "LABS" && (
                 <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  initial={{ opacity: 0, y: 6, scale: 0.985 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.985 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute left-0 mt-2 w-80 rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl p-2.5 z-50 text-right space-y-1"
+                  className="studio-dropdown-panel absolute left-0 mt-2 w-80 rounded-2xl p-2.5 z-50 text-right space-y-1 max-h-[75vh] overflow-y-auto studio-scroll"
                 >
-                  <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-slate-800 flex items-center justify-between">
-                    <span>مختبرات التأليف والرسوم الرياضية</span>
-                    <span className="font-mono text-cyan-400">
-                      PLOTS · CAS · TICE
-                    </span>
+                  <div className="px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500 border-b border-slate-200/80 flex items-center justify-between">
+                    <span>مختبرات التأليف والرسوم</span>
+                    <span className="font-mono text-teal-700">PLOTS · CAS</span>
                   </div>
 
                   <button
@@ -1250,15 +1248,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       setOpenMenu(null);
                       onOpenAdvancedPedagogyStudio();
                     }}
-                    className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                    className={menuItemClass()}
                   >
                     <div className="flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>مختبر المنحنيات C_f وجداول التغيرات</span>
+                      <Layers className="w-4 h-4 text-teal-700 shrink-0" />
+                      <span>المنحنيات C_f وجداول التغيرات</span>
                     </div>
-                    <span className="text-[10px] font-mono text-emerald-300">
-                      tkz-tab
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">tkz-tab</span>
                   </button>
 
                   {onOpenInteractiveCurveSpline && (
@@ -1268,17 +1264,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onOpenInteractiveCurveSpline();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="w-4 text-center font-serif text-cyan-400 font-black">
-                          C_f
-                        </span>
-                        <span>محرر المنحنى البياني بالماوس (Spline)</span>
+                        <span className="w-4 text-center font-serif text-teal-700 font-black">C_f</span>
+                        <span>محرر المنحنى البياني (Spline)</span>
                       </div>
-                      <span className="text-[10px] font-mono text-cyan-300">
-                        تفاعلي
-                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">تفاعلي</span>
                     </button>
                   )}
 
@@ -1289,17 +1281,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onOpenSignTableStudio();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="w-4 text-center font-mono text-indigo-400 font-black">
-                          ±||
-                        </span>
-                        <span>مولد جدول الإشارة ومجموعة التعريف D_f</span>
+                        <span className="w-4 text-center font-mono text-slate-700 font-black">±||</span>
+                        <span>جدول الإشارة ومجموعة التعريف</span>
                       </div>
-                      <span className="text-[10px] font-mono text-indigo-300">
-                        MathJS
-                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">MathJS</span>
                     </button>
                   )}
 
@@ -1310,17 +1298,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onOpenIntegralAreaStudio();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="w-4 text-center font-serif text-emerald-400 font-black">
-                          ∫
-                        </span>
-                        <span>مختبر التكامل والمساحات المظللة</span>
+                        <span className="w-4 text-center font-serif text-teal-700 font-black">∫</span>
+                        <span>التكامل والمساحات المظللة</span>
                       </div>
-                      <span className="text-[10px] font-mono text-emerald-300">
-                        Aires
-                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">Aires</span>
                     </button>
                   )}
 
@@ -1331,17 +1315,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onOpenSpaceGeometry3DStudio();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="w-4 text-center font-mono text-sky-400 font-black">
-                          3D
-                        </span>
-                        <span>مختبر المجسمات والهندسة الفضائية SVG</span>
+                        <span className="w-4 text-center font-mono text-sky-700 font-black">3D</span>
+                        <span>المجسمات والهندسة الفضائية</span>
                       </div>
-                      <span className="text-[10px] font-mono text-sky-300">
-                        Espace
-                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">SVG</span>
                     </button>
                   )}
 
@@ -1352,15 +1332,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onOpenGeoGebraLibrary();
                       }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-200 flex items-center justify-between gap-2 text-xs font-black transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200 text-teal-950 flex items-center justify-between gap-2 text-[12.5px] font-bold transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <Compass className="w-4 h-4 text-cyan-400 shrink-0" />
-                        <span>مكتبة قوالب GeoGebra التفاعلية وإدراج الأشكال</span>
+                        <Compass className="w-4 h-4 text-teal-700 shrink-0" />
+                        <span>مكتبة قوالب GeoGebra التفاعلية</span>
                       </div>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">
-                        GGB
-                      </span>
+                      <span className="text-[11px] font-mono text-teal-800">GGB</span>
                     </button>
                   )}
 
@@ -1370,15 +1348,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       setOpenMenu(null);
                       onOpenPythonLab();
                     }}
-                    className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                    className={menuItemClass()}
                   >
                     <div className="flex items-center gap-2">
-                      <Code2 className="w-4 h-4 text-teal-400 shrink-0" />
-                      <span>مختبر خوارزميات Python للثانوي</span>
+                      <Code2 className="w-4 h-4 text-slate-700 shrink-0" />
+                      <span>مختبر خوارزميات Python</span>
                     </div>
-                    <span className="text-[10px] font-mono text-teal-300">
-                      TICE
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">TICE</span>
                   </button>
 
                   <button
@@ -1387,34 +1363,30 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       setOpenMenu(null);
                       onOpenWolframVerifier();
                     }}
-                    className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                    className={menuItemClass()}
                   >
                     <div className="flex items-center gap-2">
-                      <Calculator className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span>مختبر الحساب الرمزي (Wolfram CAS)</span>
+                      <Calculator className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>الحساب الرمزي (Wolfram CAS)</span>
                     </div>
-                    <span className="text-[10px] font-mono text-amber-300">
-                      CAS
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">CAS</span>
                   </button>
 
-                  <div className="border-t border-slate-800 pt-1 mt-1 space-y-1">
+                  <div className="border-t border-slate-200/80 pt-1.5 mt-1 space-y-1">
                     <button
                       type="button"
                       onClick={() => {
                         setOpenMenu(null);
                         onOpenAiAssistant();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-cyan-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <BrainCircuit className="w-4 h-4 text-cyan-400 shrink-0" />
-                        <span>مختبر المساعد الذكي لصياغة التمارين</span>
+                        <BrainCircuit className="w-4 h-4 text-teal-700 shrink-0" />
+                        <span>المساعد الذكي لصياغة التمارين</span>
                       </div>
-                      <span className="text-[10px] font-mono text-cyan-300">
-                        {selectedAiModel === "gemini-4-argon"
-                          ? "Argon 4"
-                          : "Flash"}
+                      <span className="text-[11px] font-mono text-teal-700">
+                        {selectedAiModel === "gemini-4-argon" ? "Argon" : "Flash"}
                       </span>
                     </button>
 
@@ -1424,26 +1396,22 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           type="button"
                           onClick={() => {
                             setOpenMenu(null);
-                            onOpenAiPedagogicalAction(
-                              "GENERATE_ISOMORPHIC_VARIANT"
-                            );
+                            onOpenAiPedagogicalAction("GENERATE_ISOMORPHIC_VARIANT");
                           }}
-                          className="px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold bg-slate-800/90 hover:bg-slate-800 text-cyan-300 border border-slate-700 flex items-center justify-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold bg-slate-100 hover:bg-slate-200/80 text-slate-800 flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <Sparkles className="w-3 h-3 text-cyan-400 shrink-0" />
+                          <Sparkles className="w-3.5 h-3.5 text-teal-700 shrink-0" />
                           <span>أسئلة موازية</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => {
                             setOpenMenu(null);
-                            onOpenAiPedagogicalAction(
-                              "SIMPLIFY_COMPLEX_WORDING"
-                            );
+                            onOpenAiPedagogicalAction("SIMPLIFY_COMPLEX_WORDING");
                           }}
-                          className="px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold bg-slate-800/90 hover:bg-slate-800 text-teal-300 border border-slate-700 flex items-center justify-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold bg-slate-100 hover:bg-slate-200/80 text-slate-800 flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <Edit3 className="w-3 h-3 text-teal-400 shrink-0" />
+                          <Edit3 className="w-3.5 h-3.5 text-sky-700 shrink-0" />
                           <span>تبسيط المسائل</span>
                         </button>
                       </div>
@@ -1456,15 +1424,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           setOpenMenu(null);
                           onOpenPdfHighlighterStudio();
                         }}
-                        className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-amber-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                        className={menuItemClass()}
                       >
                         <div className="flex items-center gap-2">
-                          <Highlighter className="w-4 h-4 text-amber-400 shrink-0" />
+                          <Highlighter className="w-4 h-4 text-amber-600 shrink-0" />
                           <span>عارض PDF والتوليد بالتظليل</span>
                         </div>
-                        <span className="text-[10px] font-mono text-amber-300">
-                          PDF→Ex
-                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">PDF→Ex</span>
                       </button>
                     )}
 
@@ -1475,15 +1441,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           setOpenMenu(null);
                           onOpenAsymptoteVisualizer();
                         }}
-                        className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-cyan-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                        className={menuItemClass()}
                       >
                         <div className="flex items-center gap-2">
-                          <TrendingUp className="w-4 h-4 text-cyan-400 shrink-0" />
-                          <span>مستكشف المقاربات والفروع اللانهائية (C_f)</span>
+                          <TrendingUp className="w-4 h-4 text-teal-700 shrink-0" />
+                          <span>المقاربات والفروع اللانهائية</span>
                         </div>
-                        <span className="text-[10px] font-mono text-cyan-300">
-                          Asymptotes
-                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">C_f</span>
                       </button>
                     )}
 
@@ -1493,15 +1457,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onOpenLogoStudio();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <Award className="w-4 h-4 text-cyan-400 shrink-0" />
-                        <span>استوديو الهوية والشعار الرسمي للوثائق</span>
+                        <Award className="w-4 h-4 text-slate-700 shrink-0" />
+                        <span>الهوية والشعار الرسمي للوثائق</span>
                       </div>
-                      <span className="text-[10px] font-mono text-slate-400">
-                        SVG
-                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">SVG</span>
                     </button>
                   </div>
                 </motion.div>
@@ -1509,28 +1471,28 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             </AnimatePresence>
           </div>
 
-          {/* =================================================================
-              5. اللائحة المنسدلة الخامسة: لائحة Overleaf
-             ================================================================= */}
+          {/* 5. Overleaf / LaTeX */}
           <div className="relative">
             <button
               type="button"
               onClick={() => toggleDropdown("OVERLEAF")}
-              className={`h-7 px-2 rounded-lg text-[11px] font-black whitespace-nowrap shrink-0 flex items-center gap-1 transition-all cursor-pointer border ${
+              className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
                 openMenu === "OVERLEAF"
-                  ? "bg-slate-800 text-amber-300 border-amber-500/80 shadow-md"
-                  : "bg-slate-900/90 hover:bg-slate-800 text-slate-100 border-slate-700/90"
+                  ? "bg-white text-slate-950 border-white"
+                  : "bg-slate-800/80 hover:bg-slate-700/90 text-slate-100 border-slate-700/80"
               }`}
-              title="لائحة Overleaf ومشاريع LaTeX وأرشيف الوثائق"
+              title="Overleaf ومشاريع LaTeX وأرشيف الوثائق"
             >
-              <FolderOpen className="w-3 h-3 text-amber-400 shrink-0" />
+              <FolderOpen className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span>Overleaf</span>
-              <span className="font-mono tabular-nums text-[9.5px] text-amber-300">
-                ({exportHistoryCount})
-              </span>
+              {exportHistoryCount > 0 && (
+                <span className="font-mono tabular-nums text-[11px] text-slate-300">
+                  ({exportHistoryCount})
+                </span>
+              )}
               <ChevronDown
-                className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${
-                  openMenu === "OVERLEAF" ? "rotate-180 text-amber-300" : ""
+                className={`w-3 h-3 transition-transform duration-150 ${
+                  openMenu === "OVERLEAF" ? "rotate-180" : ""
                 }`}
               />
             </button>
@@ -1538,16 +1500,16 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             <AnimatePresence>
               {openMenu === "OVERLEAF" && (
                 <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  initial={{ opacity: 0, y: 6, scale: 0.985 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.985 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute left-0 mt-2 w-80 rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl p-2.5 z-50 text-right space-y-1"
+                  className="studio-dropdown-panel absolute left-0 mt-2 w-80 rounded-2xl p-2.5 z-50 text-right space-y-1"
                 >
-                  <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-slate-800 flex items-center justify-between">
-                    <span>بيئة Overleaf والأكواد المصدرية</span>
-                    <span className="font-mono text-amber-400 tabular-nums">
-                      XeLaTeX · {exportHistoryCount} ملف
+                  <div className="px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500 border-b border-slate-200/80 flex items-center justify-between">
+                    <span>Overleaf والأكواد المصدرية</span>
+                    <span className="font-mono text-teal-700 tabular-nums">
+                      XeLaTeX · {exportHistoryCount}
                     </span>
                   </div>
 
@@ -1558,15 +1520,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onDirectExportOverleafZip();
                       }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-200 flex items-center justify-between gap-2 text-xs font-black transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-between gap-2 text-[12.5px] font-bold transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <FolderArchive className="w-4 h-4 text-amber-400 shrink-0" />
-                        <span>تحميل حزمة مشروع Overleaf (.zip)</span>
+                        <FolderArchive className="w-4 h-4 text-teal-300 shrink-0" />
+                        <span>تحميل مشروع Overleaf (.zip)</span>
                       </div>
-                      <span className="text-[10px] font-mono text-amber-300">
-                        main.tex
-                      </span>
+                      <span className="text-[11px] font-mono text-teal-200">main.tex</span>
                     </button>
                   )}
 
@@ -1576,14 +1536,14 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       setOpenMenu(null);
                       onOpenExportDashboard();
                     }}
-                    className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                    className={menuItemClass()}
                   >
                     <div className="flex items-center gap-2">
-                      <FolderOpen className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span>سجل حزم Overleaf والوثائق المصدّرة</span>
+                      <FolderOpen className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>سجل الوثائق والحزم المصدّرة</span>
                     </div>
-                    <span className="text-[10px] font-mono text-amber-300 tabular-nums">
-                      {exportHistoryCount} ملفات
+                    <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                      {exportHistoryCount}
                     </span>
                   </button>
 
@@ -1593,51 +1553,44 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       setOpenMenu(null);
                       onOpenExportCenter();
                     }}
-                    className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                    className={menuItemClass()}
                   >
                     <div className="flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <Layers className="w-4 h-4 text-teal-700 shrink-0" />
                       <span>مركز الاستخراج المتعدد (LaTeX)</span>
                     </div>
-                    <span className="text-[10px] font-mono text-cyan-300">
-                      TikZ
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">TikZ</span>
                   </button>
 
-                  <div className="grid grid-cols-1 gap-1.5 px-1 py-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChangeExportFormat("LATEX");
-                        setOpenMenu(null);
-                      }}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
-                        exportFormat === "LATEX"
-                          ? "bg-amber-400 text-slate-950 border-amber-300 font-black"
-                          : "bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700"
-                      }`}
-                    >
-                      <Code2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>كود LaTeX</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChangeExportFormat("LATEX");
+                      setOpenMenu(null);
+                    }}
+                    className={menuItemClass(exportFormat === "LATEX")}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Code2 className="w-4 h-4 text-slate-700 shrink-0" />
+                      <span>عرض كود LaTeX المصدري</span>
+                    </div>
+                    <span className="text-[11px] font-mono text-slate-500">.tex</span>
+                  </button>
 
-                  <div className="border-t border-slate-800 pt-1 mt-1 space-y-1">
+                  <div className="border-t border-slate-200/80 pt-1.5 mt-1 space-y-1">
                     <button
                       type="button"
                       onClick={() => {
                         setOpenMenu(null);
                         onOpenJsonConfigModal();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-amber-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <FileJson className="w-4 h-4 text-amber-400 shrink-0" />
-                        <span>حفظ أو استيراد قالب الوثيقة (.json)</span>
+                        <FileJson className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>حفظ أو استيراد القالب (.json)</span>
                       </div>
-                      <span className="text-[10px] font-mono text-amber-300">
-                        v3.0
-                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">v3</span>
                     </button>
 
                     {onExportCompanionBridgeJson && (
@@ -1647,16 +1600,13 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                           setOpenMenu(null);
                           onExportCompanionBridgeJson();
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-teal-950/70 hover:bg-teal-900/80 border border-teal-500/40 text-teal-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
-                        title="تصدير بيانات الوثيقة الحالية (الدروس، القدرات، وسلم التنقيط) لاستيرادها في تطبيق الغياب والمواكبة والتدبير البيداغوجي"
+                        className={menuItemClass()}
                       >
                         <div className="flex items-center gap-2">
-                          <Share2 className="w-4 h-4 text-teal-400 shrink-0" />
-                          <span>تصدير لتطبيق المواكبة والتدبير البيداغوجي</span>
+                          <Share2 className="w-4 h-4 text-teal-700 shrink-0" />
+                          <span>تصدير لتطبيق المواكبة والتدبير</span>
                         </div>
-                        <span className="text-[10px] font-mono text-teal-300">
-                          Bridge
-                        </span>
+                        <span className="text-[11px] font-mono text-teal-700">Bridge</span>
                       </button>
                     )}
 
@@ -1666,46 +1616,78 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onToggleDrivePanel();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-sky-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass(driveConnected)}
                     >
                       <div className="flex items-center gap-2">
-                        <Cloud className="w-4 h-4 text-sky-400 shrink-0" />
+                        <Cloud className="w-4 h-4 text-sky-600 shrink-0" />
                         <span>
                           {driveConnected
-                            ? `خزانة Google Drive (${
-                                driveUserDisplayName?.split(" ")[0] || "متصل"
-                              })`
+                            ? `Google Drive (${driveUserDisplayName?.split(" ")[0] || "متصل"})`
                             : "ربط أرشيف Google Drive"}
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-sky-300">
-                        Cloud
-                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">Cloud</span>
                     </button>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
+        </nav>
 
-          {/* =================================================================
-              6. اللائحة المنسدلة السادسة: لائحة مركز الطبع
-             ================================================================= */}
+        {/* المنطقة 3: البحث السريع + نمط الواجهة + الإجراء الرئيسي الوحيد (الطبع / PDF) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="hidden sm:flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-[12px] font-semibold cursor-pointer"
+              title="لوحة الأوامر السريعة الشاملة (Ctrl+K / ⌘K)"
+            >
+              <Search className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+              <span className="hidden 2xl:inline">بحث</span>
+              <kbd className="font-mono text-[10.5px] bg-slate-950/70 border border-slate-700 text-teal-300 px-1.5 py-0.2 rounded">
+                ⌘K
+              </kbd>
+            </button>
+          )}
+
+          {onToggleUiMode && (
+            <button
+              type="button"
+              onClick={onToggleUiMode}
+              className={`h-8 px-2.5 rounded-lg text-[12px] font-bold flex items-center gap-1 cursor-pointer border ${
+                uiMode === "ESSENTIAL"
+                  ? "bg-slate-800/90 hover:bg-slate-700 text-teal-200 border-teal-500/40"
+                  : "bg-amber-400 text-slate-950 border-amber-300"
+              }`}
+              title={
+                uiMode === "ESSENTIAL"
+                  ? "الوضع اليومي السلس مفعّل — اضغط لإظهار الأدوات المتقدمة"
+                  : "الوضع الاحترافي المتقدم مفعّل — اضغط للعودة للوضع اليومي السلس"
+              }
+            >
+              <Zap className="w-3.5 h-3.5 shrink-0" />
+              <span>{uiMode === "ESSENTIAL" ? "سلس" : "متقدم"}</span>
+            </button>
+          )}
+
+          {/* زر الطبع والتصدير الرئيسي (Primary CTA) */}
           <div className="relative">
             <button
               type="button"
               onClick={() => toggleDropdown("PRINT_CENTER")}
-              className={`h-7 px-2 rounded-lg text-[11px] font-black whitespace-nowrap shrink-0 flex items-center gap-1 transition-all cursor-pointer border ${
+              className={`h-8 px-3 rounded-lg text-[12px] font-black whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border shadow-xs ${
                 openMenu === "PRINT_CENTER"
-                  ? "bg-emerald-400 text-slate-950 border-emerald-300 shadow-md shadow-emerald-500/25"
-                  : "bg-gradient-to-r from-cyan-400 via-sky-400 to-teal-400 text-slate-950 border-cyan-300 shadow-md shadow-cyan-500/20 hover:brightness-105"
+                  ? "bg-teal-400 text-slate-950 border-teal-300"
+                  : "bg-teal-500 hover:bg-teal-400 text-slate-950 border-teal-400"
               }`}
-              title="لائحة مركز الطبع والتصدير الورقي والمؤسسي (A4 / A5 مطوي / Batch)"
+              title="مركز الطبع والتصدير الورقي والمؤسسي (A4 / A5 مطوي / Batch)"
             >
-              <Printer className="w-3 h-3 text-slate-950 shrink-0" />
-              <span>الطبع</span>
+              <Printer className="w-3.5 h-3.5 shrink-0" />
+              <span>الطبع و PDF</span>
               <ChevronDown
-                className={`w-3 h-3 text-slate-950 transition-transform duration-150 ${
+                className={`w-3 h-3 transition-transform duration-150 ${
                   openMenu === "PRINT_CENTER" ? "rotate-180" : ""
                 }`}
               />
@@ -1714,20 +1696,17 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
             <AnimatePresence>
               {openMenu === "PRINT_CENTER" && (
                 <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  initial={{ opacity: 0, y: 6, scale: 0.985 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.985 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute left-0 mt-2 w-80 rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl p-2.5 z-50 text-right space-y-1.5"
+                  className="studio-dropdown-panel absolute left-0 mt-2 w-84 rounded-2xl p-2.5 z-50 text-right space-y-1.5"
                 >
-                  <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 border-b border-slate-800 flex items-center justify-between">
+                  <div className="px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500 border-b border-slate-200/80 flex items-center justify-between">
                     <span>مركز الطبع والنسخ المؤسسي</span>
-                    <span className="font-mono text-emerald-400">
-                      A4 · A5 · 300 DPI
-                    </span>
+                    <span className="font-mono text-teal-700">A4 · A5 · Vector</span>
                   </div>
 
-                  {/* تصدير PDF الرسمي مقاس A4 */}
                   <button
                     type="button"
                     disabled={isExportingPDF}
@@ -1735,22 +1714,17 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                       setOpenMenu(null);
                       onExportPDF();
                     }}
-                    className="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-teal-400 text-slate-950 flex items-center justify-between gap-2 text-xs font-black transition-all cursor-pointer disabled:opacity-60"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-between gap-2 text-[12.5px] font-bold transition-all cursor-pointer disabled:opacity-60"
                   >
                     <div className="flex items-center gap-2">
-                      <FileDown className="w-4 h-4 text-slate-950 shrink-0" />
+                      <FileDown className="w-4 h-4 text-teal-300 shrink-0" />
                       <span>
-                        {isExportingPDF
-                          ? "جاري توليد ملف PDF..."
-                          : "تصدير الوثيقة بصيغة PDF (A4)"}
+                        {isExportingPDF ? "جاري توليد ملف PDF..." : "تصدير الوثيقة PDF (A4)"}
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono bg-slate-950/15 px-1.5 py-0.5 rounded font-black">
-                      PDF
-                    </span>
+                    <span className="text-[11px] font-mono bg-white/15 px-1.5 py-0.5 rounded">PDF</span>
                   </button>
 
-                  {/* الطباعة المجمعة للمؤسسات بتنسيق A5 مطوي */}
                   {onExportInstitutionalFoldedA5 && (
                     <button
                       type="button"
@@ -1759,53 +1733,44 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onExportInstitutionalFoldedA5();
                       }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900/90 border border-emerald-500/60 text-emerald-100 flex items-center justify-between gap-2 text-xs font-black transition-colors cursor-pointer"
-                      title="تصدير الفروض بتنسيق A5 مطوي (صفحتان A5 في ورقة A4 أفقية) لتقليل استهلاك الورق بنسبة 50%"
+                      className="w-full px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100/80 border border-teal-200 text-teal-950 flex items-center justify-between gap-2 text-[12.5px] font-bold transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <BookOpen className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>الطباعة المجمعة للمؤسسات (A5 مطوي)</span>
+                        <BookOpen className="w-4 h-4 text-teal-700 shrink-0" />
+                        <span>طباعة مؤسسية A5 مطوي</span>
                       </div>
-                      <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-500/40 shrink-0">
-                        -50% ورق
-                      </span>
+                      <span className="text-[11px] font-mono text-teal-800">-50% ورق</span>
                     </button>
                   )}
 
-                  {/* الطباعة الفورية للورقة الحالية A4 */}
                   <button
                     type="button"
                     onClick={() => {
                       setOpenMenu(null);
                       onPrintA4();
                     }}
-                    className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                    className={menuItemClass()}
                   >
                     <div className="flex items-center gap-2">
-                      <Printer className="w-4 h-4 text-sky-400 shrink-0" />
-                      <span>طباعة فورية للورقة الحالية (A4)</span>
+                      <Printer className="w-4 h-4 text-slate-700 shrink-0" />
+                      <span>طباعة فورية للورقة (A4)</span>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      Ctrl+P
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">Ctrl+P</span>
                   </button>
 
-                  {/* الطباعة المجمعة لطابور الوثائق Batch */}
                   <button
                     type="button"
                     onClick={() => {
                       setOpenMenu(null);
                       onOpenBatchPrint();
                     }}
-                    className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-100 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                    className={menuItemClass()}
                   >
                     <div className="flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
-                      <span>الطباعة المجمعة لطابور الوثائق (Batch)</span>
+                      <Layers className="w-4 h-4 text-slate-700 shrink-0" />
+                      <span>الطباعة المجمعة للطابور (Batch)</span>
                     </div>
-                    <span className="text-[10px] font-mono text-cyan-300">
-                      Queue
-                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">Queue</span>
                   </button>
 
                   {onOpenReprographicsStudio && (
@@ -1815,82 +1780,61 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                         setOpenMenu(null);
                         onOpenReprographicsStudio();
                       }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-cyan-200 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer"
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <Printer className="w-4 h-4 text-cyan-400 shrink-0" />
-                        <span>إعدادات مصلحة النسخ RISO وتدبيس +8mm</span>
+                        <Printer className="w-4 h-4 text-teal-700 shrink-0" />
+                        <span>إعدادات النسخ RISO وتدبيس +8mm</span>
                       </div>
-                      <span className="text-[10px] font-mono text-cyan-300">
-                        RISO
-                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">RISO</span>
                     </button>
                   )}
 
-                  {/* ضوابط إعداد الصفحة والورقة داخل مركز الطبع */}
-                  <div className="border-t border-slate-800 pt-1.5 mt-1 space-y-1">
+                  <div className="border-t border-slate-200/80 pt-1.5 space-y-1">
                     <button
                       type="button"
-                      onClick={() => {
-                        onTogglePageOrientation();
-                      }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                      onClick={onTogglePageOrientation}
+                      className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
                         {pageOrientation === "LANDSCAPE" ? (
-                          <RectangleHorizontal className="w-4 h-4 text-amber-400 shrink-0" />
+                          <RectangleHorizontal className="w-4 h-4 text-amber-600 shrink-0" />
                         ) : (
-                          <RectangleVertical className="w-4 h-4 text-cyan-400 shrink-0" />
+                          <RectangleVertical className="w-4 h-4 text-teal-700 shrink-0" />
                         )}
-                        <span>اتجاه الورقة (عمودي / أفقي)</span>
+                        <span>اتجاه الورقة</span>
                       </div>
-                      <span className="text-[10px] font-mono text-cyan-300">
+                      <span className="text-[11px] font-mono text-teal-700 font-bold">
                         {pageOrientation === "LANDSCAPE" ? "أفقي" : "عمودي"}
                       </span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => {
-                        onToggleAnswerWorkspace();
-                      }}
-                      className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                      onClick={onToggleAnswerWorkspace}
+                      className={menuItemClass(includeAnswerWorkspace)}
                     >
                       <div className="flex items-center gap-2">
-                        <Edit3 className="w-4 h-4 text-teal-400 shrink-0" />
-                        <span>حيز الإجابة المعاير داخل الورقة</span>
+                        <Edit3 className="w-4 h-4 text-teal-700 shrink-0" />
+                        <span>حيز الإجابة المعاير للتلميذ</span>
                       </div>
-                      <span
-                        className={`text-[10px] font-mono ${
-                          includeAnswerWorkspace
-                            ? "text-emerald-300 font-bold"
-                            : "text-slate-400"
-                        }`}
-                      >
-                        {includeAnswerWorkspace ? "مفعّل ✓" : "معطّل"}
+                      <span className="text-[11px] font-mono font-bold">
+                        {includeAnswerWorkspace ? "مفعّل" : "معطّل"}
                       </span>
                     </button>
 
                     {onToggleEconomicTwoUpPrintMode && (
                       <button
                         type="button"
-                        onClick={() => {
-                          onToggleEconomicTwoUpPrintMode();
-                        }}
-                        className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                        onClick={onToggleEconomicTwoUpPrintMode}
+                        className={menuItemClass(Boolean(economicTwoUpPrintMode))}
                       >
                         <div className="flex items-center gap-2">
-                          <BookOpen className="w-4 h-4 text-emerald-400 shrink-0" />
-                          <span>معاينة الطباعة الاقتصادية 2-في-1 (2-Up)</span>
+                          <BookOpen className="w-4 h-4 text-teal-700 shrink-0" />
+                          <span>طباعة اقتصادية 2-في-1 (2-Up)</span>
                         </div>
-                        <span
-                          className={`text-[10px] font-mono ${
-                            economicTwoUpPrintMode
-                              ? "text-emerald-300 font-bold"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          {economicTwoUpPrintMode ? "مفعّل ✓" : "معطّل"}
+                        <span className="text-[11px] font-mono font-bold">
+                          {economicTwoUpPrintMode ? "مفعّل" : "معطّل"}
                         </span>
                       </button>
                     )}
@@ -1898,23 +1842,15 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                     {onToggleA4LivePageBreaks && (
                       <button
                         type="button"
-                        onClick={() => {
-                          onToggleA4LivePageBreaks();
-                        }}
-                        className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                        onClick={onToggleA4LivePageBreaks}
+                        className={menuItemClass(Boolean(showA4LivePageBreaks))}
                       >
                         <div className="flex items-center gap-2">
-                          <Layers className="w-4 h-4 text-sky-400 shrink-0" />
-                          <span>إظهار فواصل الصفحات الحية (A4)</span>
+                          <Layers className="w-4 h-4 text-sky-700 shrink-0" />
+                          <span>إظهار فواصل الصفحات A4</span>
                         </div>
-                        <span
-                          className={`text-[10px] font-mono ${
-                            showA4LivePageBreaks
-                              ? "text-sky-300 font-bold"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          {showA4LivePageBreaks ? "مفعّل ✓" : "معطّل"}
+                        <span className="text-[11px] font-mono font-bold">
+                          {showA4LivePageBreaks ? "مفعّل" : "معطّل"}
                         </span>
                       </button>
                     )}
@@ -1922,23 +1858,15 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                     {onToggleInlineEditable && (
                       <button
                         type="button"
-                        onClick={() => {
-                          onToggleInlineEditable();
-                        }}
-                        className="w-full px-3 py-2 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center justify-between gap-2 text-xs font-semibold transition-colors cursor-pointer"
+                        onClick={onToggleInlineEditable}
+                        className={menuItemClass(isInlineEditable)}
                       >
                         <div className="flex items-center gap-2">
-                          <Edit3 className="w-4 h-4 text-indigo-400 shrink-0" />
-                          <span>التعديل النصي المباشر داخل الورقة</span>
+                          <Edit3 className="w-4 h-4 text-slate-700 shrink-0" />
+                          <span>التعديل النصي المباشر بالورقة</span>
                         </div>
-                        <span
-                          className={`text-[10px] font-mono ${
-                            isInlineEditable
-                              ? "text-indigo-300 font-bold"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          {isInlineEditable ? "مفعّل ✓" : "معطّل"}
+                        <span className="text-[11px] font-mono font-bold">
+                          {isInlineEditable ? "مفعّل" : "معطّل"}
                         </span>
                       </button>
                     )}
@@ -1947,251 +1875,224 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
               )}
             </AnimatePresence>
           </div>
-        </nav>
+        </div>
       </header>
 
       {/* =====================================================================
-          المستوى الثاني: شريط ضوابط الوثيقة والأدوات المصغر (إظهار كافة الأيقونات دون قص)
+          المستوى الثاني: شريط التحكم السياقي الهادئ (صف واحد موحد دون تكرار)
          ===================================================================== */}
-      <div className="bg-white/95 backdrop-blur-xs border-b border-slate-200/90 px-2 xl:px-4 py-1 shadow-2xs no-print">
-        <div className="w-full flex flex-wrap items-center justify-between gap-1.5">
-          {/* الجناح الأيمن: مواصفات الوثيقة واللغة + المساعد الذكي وسلم التنقيط */}
-          <div className="flex flex-wrap items-center gap-1">
-            <div className="flex items-center gap-1 p-0.5 bg-slate-50/90 rounded-lg border border-slate-200/80 text-[10.5px]">
-              {/* المنظومة التعليمية */}
-              <div className="h-6 flex items-center gap-0.5 p-0.5 bg-slate-200/60 rounded-md">
-                <button
-                  type="button"
-                  onClick={() => onSystemChange("MAROC_NATIONAL")}
-                  className={`h-5 px-1.5 rounded font-bold transition whitespace-nowrap cursor-pointer ${
-                    educationSystem === "MAROC_NATIONAL"
-                      ? "bg-slate-900 text-white shadow-2xs"
-                      : "text-slate-600 hover:text-slate-950"
-                  }`}
-                >
-                  الوطنية
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSystemChange("MISSION_FRANCAISE")}
-                  className={`h-5 px-1.5 rounded font-bold transition whitespace-nowrap cursor-pointer ${
-                    educationSystem === "MISSION_FRANCAISE"
-                      ? "bg-blue-900 text-white shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  البعثة
-                </button>
-              </div>
-
-              {/* لغة الوثيقة */}
-              <div className="h-6 flex items-center gap-0.5 p-0.5 bg-slate-200/60 rounded-md">
-                <button
-                  type="button"
-                  onClick={() => onChangeDocLang("FR")}
-                  className={`h-5 px-1.5 rounded font-bold transition whitespace-nowrap cursor-pointer ${
-                    docLang === "FR"
-                      ? "bg-white text-slate-950 shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  FR
-                </button>
-                {!isMission && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onChangeDocLang("AR")}
-                      className={`h-5 px-1.5 rounded font-bold transition whitespace-nowrap cursor-pointer ${
-                        docLang === "AR"
-                          ? "bg-white text-slate-950 shadow-2xs"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      AR
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onChangeDocLang("BILINGUAL")}
-                      className={`h-5 px-1.5 rounded font-bold transition whitespace-nowrap cursor-pointer ${
-                        docLang === "BILINGUAL"
-                          ? "bg-teal-700 text-white shadow-2xs"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      مزدوج
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {docLang === "BILINGUAL" && !isMission && (
-                <select
-                  value={bilingualLayout}
-                  onChange={(e) =>
-                    onChangeBilingualLayout(e.target.value as BilingualLayout)
-                  }
-                  className="h-6 border border-teal-300 bg-teal-50/70 text-teal-950 rounded-md px-1.5 text-[10.5px] font-bold"
-                >
-                  <option value="SIDE_BY_SIDE">عمودان</option>
-                  <option value="QUESTION_BY_QUESTION">سؤال بسؤال</option>
-                  <option value="TWO_VERSIONS">نسختان</option>
-                </select>
-              )}
-
-              {/* محرك التصدير */}
-              <div className="h-6 flex items-center gap-0.5 p-0.5 bg-slate-200/60 rounded-md font-mono">
-                <button
-                  type="button"
-                  onClick={() => onChangeExportFormat("PDF")}
-                  className={`h-5 px-1.5 rounded font-bold transition flex items-center gap-0.5 whitespace-nowrap cursor-pointer ${
-                    exportFormat === "PDF"
-                      ? "bg-slate-900 text-white shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <FileText className="w-2.5 h-2.5 shrink-0" />
-                  <span>PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeExportFormat("LATEX")}
-                  className={`h-5 px-1.5 rounded font-bold transition whitespace-nowrap cursor-pointer ${
-                    exportFormat === "LATEX"
-                      ? "bg-white text-slate-950 shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  LaTeX
-                </button>
-              </div>
+      <div className="bg-white/95 backdrop-blur-sm border-b border-slate-200/90 px-2.5 xl:px-4 py-1.5 no-print">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
+          {/* اليمين: المنظومة + اللغة + النموذج + صيغة العرض */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* المنظومة */}
+            <div className="h-7 flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 text-[12px]">
+              <button
+                type="button"
+                onClick={() => onSystemChange("MAROC_NATIONAL")}
+                className={`h-6 px-2 rounded-md font-bold transition whitespace-nowrap cursor-pointer ${
+                  educationSystem === "MAROC_NATIONAL"
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-950"
+                }`}
+              >
+                الوطنية
+              </button>
+              <button
+                type="button"
+                onClick={() => onSystemChange("MISSION_FRANCAISE")}
+                className={`h-6 px-2 rounded-md font-bold transition whitespace-nowrap cursor-pointer ${
+                  educationSystem === "MISSION_FRANCAISE"
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-950"
+                }`}
+              >
+                البعثة
+              </button>
             </div>
 
-            {/* شريحة الذكاء الاصطناعي وسلم التنقيط */}
-            <div className="flex items-center gap-1 p-0.5 bg-slate-50/90 rounded-lg border border-slate-200/80 text-[10.5px]">
-              <div className="h-6 flex items-center rounded-md bg-white border border-slate-200 p-0.5">
-                <button
-                  type="button"
-                  onClick={onOpenAiAssistant}
-                  className="h-full px-1.5 text-[10.5px] font-bold text-slate-800 hover:text-cyan-900 hover:bg-slate-100 rounded transition flex items-center gap-1 cursor-pointer"
-                  title="فتح المساعد الديداكتيكي والرياضياتي الذكي لصياغة الوثائق"
-                >
-                  <BrainCircuit className="w-3 h-3 text-cyan-700 shrink-0" />
-                  <span className="font-mono font-bold tracking-tight">
-                    {selectedAiModel === "gemini-4-argon" ? "Argon" : "Flash"}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenAiSettings}
-                  className="h-full w-4.5 hover:bg-slate-100 text-slate-500 hover:text-slate-900 rounded transition flex items-center justify-center shrink-0 cursor-pointer border-r border-slate-200"
-                  title="تفضيلات محرك الذكاء الاصطناعي"
-                  aria-label="تفضيلات محرك الذكاء الاصطناعي"
-                >
-                  <Settings className="w-2.5 h-2.5" />
-                </button>
-              </div>
-
-              {(activeModule === "DS_142_08" ||
-                (activeModule === "DM_SERIE" &&
-                  dmSubType === "DEVOIR_MAISON")) && (
-                <button
-                  type="button"
-                  onClick={onOpenBaremeModal}
-                  className="h-6 px-1.5 text-[10.5px] font-bold text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 rounded-md transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                  title="تجزئة النقط وسلم التنقيط الدقيق وفق المذكرة 142-08"
-                >
-                  <Scale className="w-3 h-3 text-teal-700 shrink-0" />
-                  <span
-                    className={`font-mono tabular-nums font-black ${
-                      isScore20 ? "text-teal-700" : "text-amber-700"
+            {/* اللغة */}
+            <div className="h-7 flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 text-[12px]">
+              <button
+                type="button"
+                onClick={() => onChangeDocLang("FR")}
+                className={`h-6 px-2 rounded-md font-bold transition whitespace-nowrap cursor-pointer ${
+                  docLang === "FR"
+                    ? "bg-white text-slate-950 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                FR
+              </button>
+              {!isMission && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onChangeDocLang("AR")}
+                    className={`h-6 px-2 rounded-md font-bold transition whitespace-nowrap cursor-pointer ${
+                      docLang === "AR"
+                        ? "bg-white text-slate-950 shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    {totalPoints.toFixed(1)}/20
-                  </span>
-                </button>
+                    AR
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeDocLang("BILINGUAL")}
+                    className={`h-6 px-2 rounded-md font-bold transition whitespace-nowrap cursor-pointer ${
+                      docLang === "BILINGUAL"
+                        ? "bg-teal-700 text-white shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    مزدوج
+                  </button>
+                </>
               )}
             </div>
+
+            {docLang === "BILINGUAL" && !isMission && (
+              <select
+                value={bilingualLayout}
+                onChange={(e) =>
+                  onChangeBilingualLayout(e.target.value as BilingualLayout)
+                }
+                className="h-7 border border-teal-200 bg-teal-50/70 text-teal-950 rounded-lg px-2 text-[12px] font-bold"
+              >
+                <option value="SIDE_BY_SIDE">عمودان</option>
+                <option value="QUESTION_BY_QUESTION">سؤال بسؤال</option>
+                <option value="TWO_VERSIONS">نسختان</option>
+              </select>
+            )}
+
+            {/* نموذج الفرض A / B / A+B عند التقويم */}
+            {onChangeExamModel &&
+              examModel &&
+              (activeModule === "DS_142_08" || activeModule === "DM_SERIE") && (
+                <div
+                  className="h-7 flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 text-[12px]"
+                  role="group"
+                  aria-label="نموذج الفرض"
+                >
+                  {(
+                    [
+                      { id: "A", label: "A" },
+                      { id: "B", label: "B" },
+                      { id: "BOTH", label: "A+B" },
+                    ] as const
+                  ).map((mOpt) => (
+                    <button
+                      key={mOpt.id}
+                      type="button"
+                      onClick={() => onChangeExamModel(mOpt.id)}
+                      className={`h-6 px-2 rounded-md font-mono font-bold transition cursor-pointer ${
+                        examModel === mOpt.id
+                          ? "bg-teal-700 text-white shadow-2xs"
+                          : "text-slate-600 hover:text-slate-950"
+                      }`}
+                      title={`النموذج ${mOpt.label}`}
+                    >
+                      {mOpt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+            {/* صيغة العرض PDF / LaTeX */}
+            <div className="h-7 flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 font-mono text-[12px]">
+              <button
+                type="button"
+                onClick={() => onChangeExportFormat("PDF")}
+                className={`h-6 px-2 rounded-md font-bold transition flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                  exportFormat === "PDF"
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <FileText className="w-3 h-3 shrink-0" />
+                <span>A4</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeExportFormat("LATEX")}
+                className={`h-6 px-2 rounded-md font-bold transition whitespace-nowrap cursor-pointer ${
+                  exportFormat === "LATEX"
+                    ? "bg-white text-slate-950 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                LaTeX
+              </button>
+            </div>
+
+            {/* زر فضاء الأساتذة السريع (19 مسلكاً) */}
+            {onOpenTeacherSpaceHub && (
+              <button
+                type="button"
+                onClick={onOpenTeacherSpaceHub}
+                className="h-7 px-2.5 rounded-lg bg-teal-50 hover:bg-teal-100/90 text-teal-900 border border-teal-200 text-[12px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                title="فضاء الأساتذة: مصفوفة المسالك الـ 19، السلاسل المتدرجة، وأرشيف الامتحانات الوطنية"
+              >
+                <GraduationCap className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                <span>فضاء الأساتذة</span>
+              </button>
+            )}
           </div>
 
-          {/* الجناح الأيسر: قائمة الأدوات المتخصصة + أزرار الحالة الأساسية (المراجعة، Drive، القراءة، الإعدادات) */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
-            <ToolsLauncherMenu
-              items={([
-                onOpenVoiceCommandStudio && {
-                  id: "voice",
-                  label: isVoiceListening ? "الأوامر الصوتية (استماع...)" : "الأوامر الصوتية",
-                  description: "التحكم في التبويبات وإدراج العناصر الرياضية بالصوت",
-                  icon: Mic,
-                  iconClassName: "text-rose-600",
-                  onClick: onOpenVoiceCommandStudio,
-                  isActive: !!isVoiceListening,
-                },
-                onOpenMassarGradebook && {
-                  id: "massar-gradebook",
-                  label: "دفتر نقط الفرض (مسار)",
-                  description: "إدخال نقط التمارين وتصديرها نحو تطبيق التدبير",
-                  icon: FileSpreadsheet,
-                  iconClassName: "text-emerald-600",
-                  onClick: onOpenMassarGradebook,
-                },
-                onOpenWeeklyTimetable && {
-                  id: "timetable",
-                  label: "جدول الحصص",
-                  description: "إنشاء جدول الحصص الأسبوعي وتصديره PDF",
-                  icon: Clock,
-                  iconClassName: "text-indigo-600",
-                  onClick: onOpenWeeklyTimetable,
-                },
-                onOpenDualExamComparison && {
-                  id: "compare",
-                  label: "مقارنة فرضين",
-                  description: "مقارنة التدرج البيداغوجي وتوزيع النقط جنباً إلى جنب",
-                  icon: Split,
-                  iconClassName: "text-indigo-600",
-                  onClick: onOpenDualExamComparison,
-                },
-                onOpenLmsExport && {
-                  id: "lms",
-                  label: "تصدير LMS",
-                  description: "Moodle و Google Classroom و IMS QTI",
-                  icon: GraduationCap,
-                  iconClassName: "text-amber-600",
-                  onClick: onOpenLmsExport,
-                },
-                onOpenFavorites && {
-                  id: "favorites",
-                  label: "المفضلة",
-                  description: "الوصول السريع إلى النماذج والتمارين المحفوظة",
-                  icon: Star,
-                  iconClassName: "text-amber-500",
-                  onClick: onOpenFavorites,
-                  badge: favoritesCount,
-                },
-              ] as Array<ToolsLauncherItem | undefined | false>).filter(
-                (item): item is ToolsLauncherItem => Boolean(item)
-              )}
-            />
+          {/* اليسار: المساعد الذكي + مراكز الأدوات + التدقيق + Drive + القراءة + الإعدادات */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+            {/* المساعد الذكي */}
+            <div className="h-7 flex items-center rounded-lg bg-white border border-slate-200 overflow-hidden">
+              <button
+                type="button"
+                onClick={onOpenAiAssistant}
+                className="h-full px-2 text-[12px] font-bold text-slate-800 hover:bg-slate-50 transition flex items-center gap-1.5 cursor-pointer"
+                title="المساعد الديداكتيكي الذكي لصياغة التمارين والوثائق"
+              >
+                <BrainCircuit className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                <span className="font-mono font-bold">
+                  {selectedAiModel === "gemini-4-argon" ? "Argon" : "Flash"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenAiSettings}
+                className="h-full px-1.5 hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition flex items-center justify-center cursor-pointer border-r border-slate-200"
+                title="تفضيلات محرك الذكاء الاصطناعي"
+                aria-label="تفضيلات محرك الذكاء الاصطناعي"
+              >
+                <Settings className="w-3 h-3" />
+              </button>
+            </div>
 
-            {/* على الهاتف: المراجعة والمطابقة في شريط الحالة أسفل الورقة، والإعدادات في الشريط السريع */}
-            <div className="hidden sm:flex flex-wrap items-center gap-1 p-0.5 bg-slate-50/90 rounded-lg border border-slate-200/80">
+            {/* مراكز الأدوات الـ 4 المجمّعة */}
+            <ToolsLauncherMenu items={toolsHubItems} label="مراكز الأدوات" />
 
+            {/* أدوات الحالة الأساسية على الشاشات الأكبر */}
+            <div className="hidden sm:flex items-center gap-1">
               <button
                 type="button"
                 onClick={onToggleAuditPanel}
-                className={`h-7 px-1.5 rounded-md font-bold border transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
+                className={`h-7 px-2 rounded-lg font-bold border transition whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer ${
                   showAuditPanel
-                    ? "bg-slate-900 text-cyan-300 border-slate-900"
+                    ? "bg-slate-900 text-white border-slate-900"
                     : auditIssueCount === 0
-                    ? "bg-teal-50 text-teal-900 border-teal-200 hover:bg-teal-100"
-                    : "bg-white text-slate-800 border-slate-200 hover:bg-slate-100"
+                    ? "bg-teal-50/90 text-teal-900 border-teal-200 hover:bg-teal-100/80"
+                    : "bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100/80"
                 }`}
-                title="فتح مرصد المراجعة الشاملة وتدقيق جودة الوثيقة (142-08)"
+                title="مرصد المراجعة والتدقيق البيداغوجي الشامل (142-08)"
               >
-                <CheckCircle2 className="w-3 h-3 text-teal-600 shrink-0" />
-                <span className="font-mono tabular-nums font-black">
-                  {auditScorePercent}%
-                </span>
+                <CheckCircle2
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    showAuditPanel
+                      ? "text-teal-300"
+                      : auditIssueCount === 0
+                      ? "text-teal-700"
+                      : "text-amber-600"
+                  }`}
+                />
+                <span className="font-mono tabular-nums">{auditScorePercent}%</span>
               </button>
 
               {!driveConnected ? (
@@ -2199,20 +2100,20 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                   type="button"
                   onClick={onToggleDrivePanel}
                   disabled={isLoggingInDrive}
-                  className="h-7 bg-white hover:bg-slate-100 text-slate-700 font-bold px-1.5 rounded-md border border-slate-200 transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-                  title="Google Drive"
+                  className="h-7 bg-white hover:bg-slate-50 text-slate-700 font-bold px-2 rounded-lg border border-slate-200 transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                  title="أرشيف Google Drive"
                 >
-                  <Cloud className="w-3 h-3 text-sky-600 shrink-0" />
+                  <Cloud className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                   <span>{isLoggingInDrive ? "..." : "Drive"}</span>
                 </button>
               ) : (
-                <div className="h-7 flex items-center gap-1 bg-teal-50 border border-teal-200 px-1.5 rounded-md shrink-0">
+                <div className="h-7 flex items-center gap-1 bg-teal-50 border border-teal-200 px-2 rounded-lg shrink-0">
                   <button
                     type="button"
                     onClick={onToggleDrivePanel}
-                    className="flex items-center gap-1 text-teal-900 font-bold hover:text-teal-950 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="flex items-center gap-1 text-teal-900 font-bold hover:text-teal-950 whitespace-nowrap cursor-pointer"
                   >
-                    <Cloud className="w-3 h-3 text-teal-700 shrink-0" />
+                    <Cloud className="w-3.5 h-3.5 text-teal-700 shrink-0" />
                     <span>{driveUserDisplayName?.split(" ")[0] || "Drive"}</span>
                   </button>
                   <button
@@ -2222,7 +2123,7 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                     aria-label="تسجيل الخروج من Google Drive"
                     className="text-slate-500 hover:text-rose-600 p-0.5 flex items-center justify-center cursor-pointer"
                   >
-                    <LogOut className="w-2.5 h-2.5" />
+                    <LogOut className="w-3 h-3" />
                   </button>
                 </div>
               )}
@@ -2231,14 +2132,18 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                 <button
                   type="button"
                   onClick={onToggleReadingMode}
-                  className={`h-7 px-1.5 rounded-md font-black border transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-7 px-2 rounded-lg font-bold border transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                     isReadingMode
-                      ? "bg-amber-400 text-slate-950 border-amber-300 ring-2 ring-amber-400/50"
-                      : "bg-indigo-950 hover:bg-indigo-900 text-amber-200 border-indigo-700"
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
                   }`}
-                  title="وضع القراءة والمراجعة المركّزة (Reading Mode): Alt+R"
+                  title="وضع القراءة والمراجعة المركّزة (Alt+R)"
                 >
-                  <BookOpen className="w-3 h-3 text-amber-400 shrink-0" />
+                  <BookOpen
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isReadingMode ? "text-teal-300" : "text-slate-600"
+                    }`}
+                  />
                   <span>{isReadingMode ? "إنهاء القراءة" : "القراءة"}</span>
                 </button>
               )}
@@ -2246,15 +2151,15 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
               <button
                 type="button"
                 onClick={onToggleConfigDeck}
-                className={`h-7 px-1.5 rounded-md font-bold border transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`h-7 px-2 rounded-lg font-bold border transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                   isConfigDeckCollapsed
                     ? "bg-slate-900 text-white border-slate-900"
-                    : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
+                    : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
                 }`}
-                title="طي أو إظهار لوحة الإعدادات"
+                title="طي أو إظهار لوحة الإعدادات الجانبية"
               >
-                <Sliders className="w-3 h-3 shrink-0" />
-                <span>{isConfigDeckCollapsed ? "إظهار" : "إعدادات"}</span>
+                <Sliders className="w-3.5 h-3.5 shrink-0" />
+                <span>{isConfigDeckCollapsed ? "إظهار الإعدادات" : "التركيز A4"}</span>
               </button>
 
               <button
@@ -2262,9 +2167,9 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
                 onClick={onResetPreferences}
                 title="استعادة الإعدادات الافتراضية"
                 aria-label="استعادة الإعدادات الافتراضية"
-                className="h-7 w-7 text-slate-500 hover:text-rose-600 flex items-center justify-center rounded-md border border-slate-200 hover:border-rose-200 hover:bg-rose-50 transition shrink-0 cursor-pointer"
+                className="h-7 w-7 text-slate-500 hover:text-rose-600 flex items-center justify-center rounded-lg border border-slate-200 hover:border-rose-200 hover:bg-rose-50 transition shrink-0 cursor-pointer"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -2273,3 +2178,5 @@ export const TopNavigationHeader: React.FC<TopNavigationHeaderProps> = ({
     </>
   );
 };
+
+export const TopNavigationHeader = React.memo(TopNavigationHeaderInner);

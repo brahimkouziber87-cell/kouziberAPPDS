@@ -10,6 +10,7 @@
  */
 import { getQuestionBaremesAndLevels, getVariantQuestions, LessonItem } from "../data/curriculum";
 import { getDedicatedExercise } from "../data/dedicatedExercises";
+import { generateExerciseCorrection } from "./correctionGenerator";
 
 export type StarLevel = 1 | 2 | 3 | 4;
 export type SkillLevel = "N1" | "N2" | "N3";
@@ -95,6 +96,19 @@ export function collectLessonExerciseSources(lesson: LessonItem): SourceQuestion
       } else if (model === "B" && lesson.sampleSolutionModelB_Ar?.length === k) {
         solsAr = lesson.sampleSolutionModelB_Ar;
         solsFr = lesson.sampleSolutionModelB_Fr || [];
+      }
+    }
+    if (solsAr.length !== k || solsAr.some((s) => !s || !s.trim())) {
+      const corr = generateExerciseCorrection(
+        lesson,
+        0,
+        model,
+        questionsAr.slice(0, k),
+        questionsFr.slice(0, k)
+      );
+      if (corr.solutions.length === k) {
+        solsAr = corr.solutions.map((s) => s.solutionTextAr || "");
+        solsFr = corr.solutions.map((s) => s.solutionTextFr || "");
       }
     }
 

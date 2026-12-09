@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   HashRouter,
   NavLink,
@@ -155,17 +155,23 @@ import {
   createCustomConfigFromTemplate,
   applyEvalGridCustomConfigToGridData,
 } from "./utils/evaluationGridExporter";
-import { EvalGridTemplates142_08Panel } from "./components/EvalGridTemplates142_08Panel";
+const EvalGridTemplates142_08Panel = React.lazy(() =>
+  import("./components/EvalGridTemplates142_08Panel").then((m) => ({
+    default: m.EvalGridTemplates142_08Panel,
+  }))
+);
 import {
   convertBlueprintToSimulatedLessons,
   IMPORTED_EXAMS_ARCHIVE,
   ImportedExamBlueprint,
   SimulationMode,
 } from "./utils/importedExamSimulator";
-import {
-  ImportedExamSimulatorPanel,
-  ImportSimulatorTabId,
-} from "./components/ImportedExamSimulatorPanel";
+import type { ImportSimulatorTabId } from "./components/ImportedExamSimulatorPanel";
+const ImportedExamSimulatorPanel = React.lazy(() =>
+  import("./components/ImportedExamSimulatorPanel").then((m) => ({
+    default: m.ImportedExamSimulatorPanel,
+  }))
+);
 import {
   DocumentViewMarginModelId,
   LessonHeaderIconBadge,
@@ -175,10 +181,12 @@ import {
 } from "./components/PrintablePreview";
 import type { GenerationDiagnosticEntry } from "./components/AiGenerationDiagnosticsModal";
 import { TouchPreviewCanvas } from "./components/TouchPreviewCanvas";
-import {
-  SpecMatrix2DInspectorCard,
-  AdaptiveApplyPayload,
-} from "./components/SpecMatrix2DInspectorCard";
+import type { AdaptiveApplyPayload } from "./components/SpecMatrix2DInspectorCard";
+const SpecMatrix2DInspectorCard = React.lazy(() =>
+  import("./components/SpecMatrix2DInspectorCard").then((m) => ({
+    default: m.SpecMatrix2DInspectorCard,
+  }))
+);
 import { TeacherLogo, TeacherLogoVariant } from "./components/TeacherLogo";
 import { TopNavigationHeader } from "./components/TopNavigationHeader";
 import { OfflineStatusBanner } from "./components/OfflineStatusBanner";
@@ -301,6 +309,15 @@ import {
   loadCalligraphyFontsOnDemand,
   shouldLoadDecorativeFonts,
 } from "./utils/lazyFontsLoader";
+import { resolveSmartKouziberTemplateForContext } from "./utils/kouziberUnifiedSuite";
+import {
+  isKouziberAuthenticTemplate,
+  type KouziberAuthenticThemeId,
+} from "./utils/kouziberAuthenticExamEngine";
+import {
+  isKouziberCoursSeriesTemplate,
+  type KouziberCoursSeriesThemeId,
+} from "./utils/kouziberCoursAndSeriesEngine";
 
 const MathTeacherInspectorStudioModal = React.lazy(
   () => import("./components/MathTeacherInspectorStudioModal")
@@ -514,8 +531,17 @@ import {
 import { evaluateNote14208DsCompliance } from "./utils/note14208DsCompliance";
 import { loadTeacherModeConfig, type Planning14208Slot } from "./utils/teacherSpaceOuzrourEngine";
 import { loadUiPreferences, saveUiPreferences } from "./utils/schoolCalendar";
-import { NewExamWizardModal, type NewExamWizardResult } from "./components/NewExamWizardModal";
-import { ClassDashboardModal } from "./components/ClassDashboardModal";
+import type { NewExamWizardResult } from "./components/NewExamWizardModal";
+const NewExamWizardModal = React.lazy(() =>
+  import("./components/NewExamWizardModal").then((m) => ({
+    default: m.NewExamWizardModal,
+  }))
+);
+const ClassDashboardModal = React.lazy(() =>
+  import("./components/ClassDashboardModal").then((m) => ({
+    default: m.ClassDashboardModal,
+  }))
+);
 import { DocumentStatusBar } from "./components/DocumentStatusBar";
 import { Note14208ComplianceCard } from "./components/Note14208ComplianceCard";
 import type { MoroccanDiagnosticPaper } from "./utils/diagnosticGenerator";
@@ -818,6 +844,16 @@ function AppWorkspace() {
   const [customDocSubtitle, setCustomDocSubtitle] = useState<string>("");
   const [customHeaderNote, setCustomHeaderNote] = useState<string>("");
   const [customExerciseTitles, setCustomExerciseTitles] = useState<Record<number, string>>({});
+
+  // تأجيل القيم النصية عالية التردد الممررة لمعاينة A4 لضمان سلاسة الكتابة 60fps دون حجب تصيير KaTeX
+  const deferredSchool = useDeferredValue(school);
+  const deferredProf = useDeferredValue(prof);
+  const deferredYear = useDeferredValue(year);
+  const deferredAcademy = useDeferredValue(academy);
+  const deferredDirection = useDeferredValue(direction);
+  const deferredCustomDocTitle = useDeferredValue(customDocTitle);
+  const deferredCustomDocSubtitle = useDeferredValue(customDocSubtitle);
+  const deferredCustomHeaderNote = useDeferredValue(customHeaderNote);
   const [docFontFamily, setDocFontFamily] = useState<DocFontFamily>(
     initial.docFontFamily || "ACADEMIC_SERIF"
   );
@@ -856,7 +892,33 @@ function AppWorkspace() {
   const savedTeacherMode = useMemo(() => loadTeacherModeConfig(), []);
   const [watermarkText, setWatermarkText] = useState<string>(savedTeacherMode?.watermarkText?.trim() || "");
   const [printLayoutTemplateId, setPrintLayoutTemplateId] =
-    useState<PrintLayoutTemplateId>(savedTeacherMode?.twoColumns ? "DUAL_COLUMN_COMPACT" : "STANDARD_ACADEMIC");
+    useState<PrintLayoutTemplateId>(
+      initial.printLayoutTemplateId ||
+        (savedTeacherMode?.twoColumns ? "DUAL_COLUMN_COMPACT" : "KOUZIBER_PURPLE_MODERN_AB")
+    );
+  const [kouziberAutoSuite] = useState<boolean>(
+    initial.kouziberAutoSuite ?? true
+  );
+  const [preferredKouziberDsTheme, setPreferredKouziberDsTheme] =
+    useState<KouziberAuthenticThemeId>(
+      initial.preferredKouziberDsTheme || "KOUZIBER_PURPLE_MODERN_AB"
+    );
+  const [preferredKouziberCoursTheme, setPreferredKouziberCoursTheme] =
+    useState<KouziberCoursSeriesThemeId>(
+      initial.preferredKouziberCoursTheme || "KOUZIBER_COURS_STY"
+    );
+
+  const handleSelectPrintLayoutTemplate = useCallback(
+    (tpl: PrintLayoutTemplateId) => {
+      setPrintLayoutTemplateId(tpl);
+      if (isKouziberAuthenticTemplate(tpl)) {
+        setPreferredKouziberDsTheme(tpl);
+      } else if (isKouziberCoursSeriesTemplate(tpl)) {
+        setPreferredKouziberCoursTheme(tpl);
+      }
+    },
+    []
+  );
   const [showPrintLayoutTemplatesModal, setShowPrintLayoutTemplatesModal] =
     useState<boolean>(false);
   const [smartPageBreakConfig, setSmartPageBreakConfig] =
@@ -1928,6 +1990,10 @@ function AppWorkspace() {
           includeInteractiveQrFooter,
           studentGridStyle,
           appliedTitleCalligraphy,
+          printLayoutTemplateId,
+          kouziberAutoSuite,
+          preferredKouziberDsTheme,
+          preferredKouziberCoursTheme,
         };
         localStorage.setItem(DOCUMENT_PREFS_STORAGE_KEY, JSON.stringify(prefsToSave));
         setSaveStatus("saved");
@@ -2000,6 +2066,10 @@ function AppWorkspace() {
     includeInteractiveQrFooter,
     studentGridStyle,
     appliedTitleCalligraphy,
+    printLayoutTemplateId,
+    kouziberAutoSuite,
+    preferredKouziberDsTheme,
+    preferredKouziberCoursTheme,
   ]);
 
   // تحميل خطوط الزخرفة والخط اليدوي عند الحاجة فقط (On-Demand Font Loader)
@@ -2451,6 +2521,32 @@ function AppWorkspace() {
   const totalCustomWeight = useMemo(() => {
     return activeCustomLessons.reduce((sum, l) => sum + l.weight, 0);
   }, [activeCustomLessons]);
+
+  const effectivePrintLayoutTemplateId = useMemo(
+    () =>
+      resolveSmartKouziberTemplateForContext({
+        currentTemplateId: printLayoutTemplateId,
+        activeModule,
+        dmSubType,
+        docLang,
+        examModel,
+        lessons: activeCustomLessons,
+        preferredDsTheme: preferredKouziberDsTheme,
+        preferredCoursTheme: preferredKouziberCoursTheme,
+        autoSuiteEnabled: kouziberAutoSuite,
+      }),
+    [
+      printLayoutTemplateId,
+      activeModule,
+      dmSubType,
+      docLang,
+      examModel,
+      activeCustomLessons,
+      preferredKouziberDsTheme,
+      preferredKouziberCoursTheme,
+      kouziberAutoSuite,
+    ]
+  );
 
   // حساب الإحصائيات الحية للفرض المحروس (مجموع النقط الفعلي، عدد الأسئلة، توزيع المستويات N1/N2/N3)
   const liveExamStats = useMemo(() => {
@@ -4624,7 +4720,7 @@ function AppWorkspace() {
         appliedTitleCalligraphy,
         pageMarginsMm: customPageMarginsMm,
         variationSeed: examVariationSeed,
-        printLayoutTemplateId,
+        printLayoutTemplateId: effectivePrintLayoutTemplateId,
         exerciseSolutionQrs,
         smartPageBreakConfig,
         subQuestionDecompositionMode,
@@ -4695,7 +4791,7 @@ function AppWorkspace() {
       appliedTitleCalligraphy,
       customPageMarginsMm,
       examVariationSeed,
-      printLayoutTemplateId,
+      effectivePrintLayoutTemplateId,
       exerciseSolutionQrs,
       smartPageBreakConfig,
       subQuestionDecompositionMode,
@@ -8037,6 +8133,8 @@ function AppWorkspace() {
         onChangeDocLang={setDocLang}
         bilingualLayout={bilingualLayout}
         onChangeBilingualLayout={setBilingualLayout}
+        examModel={examModel}
+        onChangeExamModel={setExamModel}
         exportFormat={exportFormat}
         onChangeExportFormat={(fmt) => {
           setExportFormat(fmt);
@@ -8053,6 +8151,7 @@ function AppWorkspace() {
         includeAnswerWorkspace={includeAnswerWorkspace}
         onToggleAnswerWorkspace={() => setIncludeAnswerWorkspace((v) => !v)}
         isInlineEditable={isInlineEditable}
+        onToggleInlineEditable={() => setIsInlineEditable((v) => !v)}
         totalPoints={liveExamStats.totalPoints}
         auditScorePercent={deepAudit14208Result.overallScorePercent}
         auditIssueCount={pedagogicalAuditReport.issueCount}
@@ -8150,6 +8249,7 @@ function AppWorkspace() {
         onOpenVoiceCommandStudio={() => setIsVoiceCommandStudioOpen(true)}
         isVoiceListening={isVoiceListeningGlobal}
         showA4LivePageBreaks={showA4LivePageBreaks}
+        onToggleA4LivePageBreaks={() => setShowA4LivePageBreaks((v) => !v)}
         economicTwoUpPrintMode={economicTwoUpPrintMode}
         onToggleEconomicTwoUpPrintMode={() => setEconomicTwoUpPrintMode((v) => !v)}
         uiMode={uiMode}
@@ -8176,6 +8276,22 @@ function AppWorkspace() {
         favoritesCount={favorites.length}
         onOpenDualExamComparison={() => setShowDualExamComparisonModal(true)}
         onOpenLmsExport={() => setShowLmsExportModal(true)}
+        onOpenTeacherSpaceHub={() => {
+          setTeacherSpaceHubTab("CHAPTERS_MATRIX");
+          setShowTeacherSpaceHubModal(true);
+        }}
+        onOpenPortfolio14208={() => setShowMoroccanPortfolio14208Modal(true)}
+        portfolioScorePercent={deepAudit14208Result.overallScorePercent}
+        onOpenDiagnosticQrStudio={() => {
+          setDiagnosticAndSpecStudioTab("DIAGNOSTIC_STUDIO");
+          setShowDiagnosticAndSpecStudioModal(true);
+        }}
+        onOpenCentralFirebaseHub={() => {
+          setCentralFirebaseHubInitialTab("FIREBASE_DASHBOARD");
+          setShowCentralFirebaseHubModal(true);
+        }}
+        onOpenSystemAuditSandbox={() => setShowSystemAuditSandboxModal(true)}
+        onOpenPrintLayoutTemplates={() => setShowPrintLayoutTemplatesModal(true)}
       />
 
       {/* هيكل مساحة العمل بعرض كامل بدون لائحة جانبية */}
@@ -8434,356 +8550,58 @@ function AppWorkspace() {
           ];
 
           return (
-            <section className="bg-white rounded-2xl border border-slate-200/95 shadow-xs overflow-hidden text-xs no-print">
-              {/* الصف 1: هوية المسلك والمعايير الرسمية + مبدل اللغة والنموذج + فضاء الأساتذة والأدوات المرجعية المدمجة */}
-              <div className="px-3.5 py-2 bg-gradient-to-l from-slate-50/70 via-white to-slate-50/70 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
-                {/* كبسولة الهوية البيداغوجية الموحدة */}
-                <div className="inline-flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200/90 text-slate-700 min-w-0 shadow-2xs">
-                  <span className="inline-flex items-center gap-1 font-black text-slate-950">
-                    <span className="w-1.5 h-1.5 rounded-full bg-teal-600 shrink-0" />
-                    <span>
-                      {activeModule === "DS_142_08"
-                        ? includeDetailedSolutions
-                          ? "الفرض المحروس وعناصر الإجابة"
-                          : "الفرض المحروس (142-08)"
-                        : activeModule === "DM_SERIE"
-                        ? dmSubType === "DEVOIR_MAISON"
-                          ? "الفرض المنزلي (DM)"
-                          : "سلسلة التمارين (TD)"
-                        : activeModule === "FICHE_OP2007"
-                        ? ficheContentDetailLevel === "SYNTHETIC_OFFICIAL"
-                          ? "ملخص الدرس التربوي"
-                          : "الجذاذة البيداغوجية (OP 2007)"
-                        : activeModule === "DIAGNOSTIC"
-                        ? "التقويم التشخيصي (QR)"
-                        : "التوزيع السنوي والدوري"}
-                    </span>
-                  </span>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="font-extrabold text-slate-800">
-                    {isMission ? currentTrack.labelFr : currentTrack.labelAr}
-                  </span>
-                  <span className="font-mono text-[10px] font-bold text-slate-500 bg-white px-1.5 py-0.2 rounded border border-slate-200/80">
-                    {currentTrack.code}
-                  </span>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="font-mono tabular-nums text-[11px] text-slate-600">
-                    معامل <strong className="text-slate-950">{trackStd.officialCoefficient}</strong> · {trackStd.dsCountPerSemester} فروض/دورة ({trackStd.weeklyHours})
-                  </span>
-                  {(activeModule === "DS_142_08" || activeModule === "DM_SERIE") && (
-                    <span className="font-mono font-black text-teal-800 bg-teal-50/90 border border-teal-200/80 px-1.5 py-0.2 rounded-md tabular-nums text-[10.5px]">
-                      {liveExamStats.totalExercises}ت · {liveExamStats.totalQuestions}س
-                      {activeModule === "DM_SERIE" && dmSubType === "SERIE_TD"
-                        ? ""
-                        : ` · ${liveExamStats.totalPoints.toFixed(0)}/20ن`}
-                    </span>
-                  )}
-                </div>
-
-                {/* شريط اللغة والنموذج وفضاء الأساتذة والأدوات المرجعية المتكاملة */}
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  {/* مبدل اللغة والنموذج المدمج */}
-                  <div className="inline-flex items-center gap-1 bg-slate-100/95 p-0.5 rounded-xl border border-slate-200/90 h-7 shadow-2xs">
-                    <div
-                      className="inline-flex items-center gap-0.5"
-                      role="group"
-                      aria-label="لغة الوثيقة"
-                    >
-                      {(
-                        [
-                          { id: "AR", label: "AR" },
-                          { id: "FR", label: "FR" },
-                          { id: "BILINGUAL", label: "AR/FR" },
-                        ] as const
-                      ).map((langOpt) => (
-                        <button
-                          key={langOpt.id}
-                          type="button"
-                          onClick={() => setDocLang(langOpt.id)}
-                          className={`h-6 px-1.5 rounded-lg text-[10px] font-black transition cursor-pointer ${
-                            docLang === langOpt.id
-                              ? "bg-slate-900 text-white shadow-2xs"
-                              : "text-slate-600 hover:text-slate-950 hover:bg-white/80"
-                          }`}
-                          title={`لغة الوثيقة: ${langOpt.label}`}
-                        >
-                          {langOpt.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {(activeModule === "DS_142_08" || activeModule === "DM_SERIE") && (
-                      <>
-                        <span aria-hidden="true" className="w-px h-4 bg-slate-300/80" />
-                        <div
-                          className="inline-flex items-center gap-0.5"
-                          role="group"
-                          aria-label="نموذج الفرض"
-                        >
-                          {(
-                            [
-                              { id: "A", label: "A" },
-                              { id: "B", label: "B" },
-                              { id: "BOTH", label: "A+B" },
-                            ] as const
-                          ).map((mOpt) => (
-                            <button
-                              key={mOpt.id}
-                              type="button"
-                              onClick={() => setExamModel(mOpt.id)}
-                              className={`h-6 px-1.5 rounded-lg text-[10px] font-mono font-black transition cursor-pointer ${
-                                examModel === mOpt.id
-                                  ? "bg-teal-700 text-white shadow-2xs"
-                                  : "text-slate-600 hover:text-slate-950 hover:bg-white/80"
-                              }`}
-                              title={`النموذج ${mOpt.label}`}
-                            >
-                              {mOpt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {/* الأزرار القيادية الرئيسية: فضاء الأساتذة + حقيبة 142-08 */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTeacherSpaceHubTab("CHAPTERS_MATRIX");
-                      setShowTeacherSpaceHubModal(true);
-                    }}
-                    className="h-7 px-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-black inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-                    title="فتح فضاء الأساتذة ووضع الأستاذ الموحد: مصفوفة الفصول لجميع المسالك الـ 19 (AR/FR)، السلاسل المتدرجة ★..★★★★، برمجة الفروض 142-08، وأرشيف الامتحانات الوطنية 2008-2026"
-                  >
-                    <GraduationCap className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-                    <span>فضاء الأساتذة</span>
-                    <span className="font-mono tabular-nums text-[10px] text-teal-100 bg-white/15 px-1.5 py-0.2 rounded font-black">
-                      19/19
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowMoroccanPortfolio14208Modal(true)}
-                    className="h-7 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-                    title="فتح مرصد المذكرة 142-08 والتوجيهات 2007 وحقيبة الأستاذ الرسمية (7 وثائق)"
-                  >
-                    <Scale className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                    <span>حقيبة 142-08</span>
-                    <span className="font-mono tabular-nums text-[10px] text-emerald-300 bg-white/10 px-1.5 py-0.2 rounded font-black">
-                      {deepAudit14208Result.overallScorePercent}%
-                    </span>
-                  </button>
-
-                  {/* شريط الأدوات المرجعية السريعة الموحد (Unified Quick Reference Pill Group) */}
-                  <div className="inline-flex flex-wrap items-center justify-center bg-slate-50/95 p-0.5 rounded-xl border border-slate-200/90 shadow-2xs gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDiagnosticAndSpecStudioTab("DYNAMIC_SPEC_MATRIX");
-                        setShowDiagnosticAndSpecStudioModal(true);
-                      }}
-                      className="h-6 px-2 rounded-lg hover:bg-white text-slate-700 hover:text-slate-950 text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
-                      title="جدول المواصفات الهندسي ثنائي الأبعاد (2D Specification Matrix)"
-                    >
-                      <FileSpreadsheet className="w-3 h-3 text-teal-700 shrink-0" />
-                      <span>جدول المواصفات</span>
-                    </button>
-                    <span aria-hidden="true" className="w-px h-3.5 bg-slate-200" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDiagnosticAndSpecStudioTab("DIAGNOSTIC_STUDIO");
-                        setShowDiagnosticAndSpecStudioModal(true);
-                      }}
-                      className="h-6 px-2 rounded-lg hover:bg-white text-slate-700 hover:text-slate-950 text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
-                      title="استوديو الروائز التشخيصية وبطاقات QR"
-                    >
-                      <QrCode className="w-3 h-3 text-indigo-700 shrink-0" />
-                      <span>الروائز QR</span>
-                    </button>
-                    <span aria-hidden="true" className="w-px h-3.5 bg-slate-200" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowQuickVoiceDictation(true);
-                        setIsVoiceCommandStudioOpen(true);
-                      }}
-                      className="h-6 px-2 rounded-lg hover:bg-white text-slate-700 hover:text-slate-950 text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
-                      title="مركز الأوامر الصوتية والإملاء الصوتي"
-                    >
-                      <Mic className="w-3 h-3 text-rose-600 shrink-0" />
-                      <span>الإملاء الصوتي</span>
-                    </button>
-                    <span aria-hidden="true" className="w-px h-3.5 bg-slate-200" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCentralFirebaseHubInitialTab("FIREBASE_DASHBOARD");
-                        setShowCentralFirebaseHubModal(true);
-                      }}
-                      className="h-6 px-2 rounded-lg hover:bg-white text-slate-700 hover:text-slate-950 text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
-                      title="خزانة الفروض السحابية واستوديو LaTeX"
-                    >
-                      <Cloud className="w-3 h-3 text-amber-600 shrink-0" />
-                      <span>خزانة الفروض</span>
-                    </button>
-                    <span aria-hidden="true" className="w-px h-3.5 bg-slate-200" />
-                    <button
-                      type="button"
-                      onClick={() => setShowSystemAuditSandboxModal(true)}
-                      className="h-6 px-2 rounded-lg hover:bg-white text-slate-700 hover:text-slate-950 text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
-                      title="تشغيل الفحص الفني والبيداغوجي الشامل للنظام (8/8)"
-                    >
-                      <Stethoscope className="w-3 h-3 text-emerald-700 shrink-0" />
-                      <span>فحص 8/8</span>
-                    </button>
-                  </div>
-                </div>
+            <section className="bg-white/95 rounded-2xl border border-slate-200/90 shadow-2xs px-3 py-2 text-[12px] no-print flex flex-wrap items-center justify-between gap-2">
+              {/* هوية المسلك الحالية المختصرة */}
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-teal-600 shrink-0" />
+                <span className="font-bold text-slate-900 truncate max-w-[200px] sm:max-w-none">
+                  {isMission ? currentTrack.labelFr : currentTrack.labelAr}
+                </span>
+                <span className="hidden md:inline font-mono text-[11px] font-bold text-slate-500 tabular-nums">
+                  معامل {trackStd.officialCoefficient} · {trackStd.weeklyHours}
+                </span>
               </div>
 
-              {/* الصف 2: مبدل الوثائق التربوية الثمانية + ضوابط معاينة الورقة A4 في نسق متوازن وواضح بالكامل */}
-              <div className="px-3.5 py-1.5 bg-slate-50/75 border-t border-slate-200/80 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
-                {/* مبدل الوثائق الثمانية الموحد */}
-                <div
-                  role="tablist"
-                  aria-label="مبدل الوثائق البيداغوجية"
-                  className="inline-flex flex-wrap items-center justify-center gap-0.5 bg-slate-200/70 p-0.5 rounded-xl border border-slate-200/90 shadow-2xs"
-                >
-                  {docSwitcherItems.map((tab) => (
-                    <button
-                      key={tab.num}
-                      type="button"
-                      role="tab"
-                      aria-selected={tab.isActive}
-                      onClick={tab.onClick}
-                      className={`h-6.5 px-2 rounded-lg text-[11px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
-                        tab.isActive
-                          ? "!bg-slate-900 !text-white font-black shadow-2xs"
-                          : "!bg-transparent !text-slate-700 font-bold hover:!text-slate-950 hover:!bg-white/90"
-                      }`}
-                    >
-                      <span
-                        className={`font-mono text-[10px] ${
-                          tab.isActive ? "text-cyan-300" : "text-slate-400"
-                        }`}
-                      >
-                        {tab.num}.
-                      </span>
-                      <span>{tab.label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* ضوابط المعاينة السريعة وتخطيط الطباعة الحي (Print Layout) المدمجة */}
-                <div className="inline-flex flex-wrap items-center justify-center gap-1 bg-white p-0.5 rounded-xl border border-slate-200/90 shadow-2xs">
-                  <div className="inline-flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !(showA4LivePageBreaks || simulatePrintMediaQuery);
-                        setShowA4LivePageBreaks(next);
-                        setSimulatePrintMediaQuery(next);
-                      }}
-                      className={`h-6 px-2 rounded-lg text-[10.5px] font-bold transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                        showA4LivePageBreaks || simulatePrintMediaQuery
-                          ? "bg-teal-900 text-teal-50 shadow-2xs"
-                          : "text-slate-700 hover:bg-slate-100"
-                      }`}
-                      title="تفعيل تخطيط الطباعة الحي (Print Layout) لعرض فواصل الصفحات والهوامش بالوقت الفعلي حسب مقاس PDF المختار"
-                    >
-                      <Layers
-                        className={`w-3 h-3 shrink-0 ${
-                          showA4LivePageBreaks || simulatePrintMediaQuery
-                            ? "text-amber-300"
-                            : "text-teal-700"
-                        }`}
-                      />
-                      <span>تخطيط الطباعة</span>
-                    </button>
-                    <select
-                      aria-label="مقاس صفحة PDF"
-                      value={printPageSizePreset}
-                      onChange={(e) => {
-                        const preset = e.target.value as PrintPageSizePreset;
-                        setPrintPageSizePreset(preset);
-                        setSmartPageBreakConfig((prev) => ({
-                          ...prev,
-                          paperFormat: preset === "LETTER" ? "LETTER" : "A4",
-                        }));
-                      }}
-                      className="h-6 px-1.5 rounded-lg text-[10px] font-mono font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-800 border-0 cursor-pointer focus:outline-none transition"
-                      title="اختيار مقاس PDF (A4 / US Letter / Custom) لتحديث فواصل الصفحات والهوامش فوراً"
-                    >
-                      <option value="A4">A4</option>
-                      <option value="LETTER">Letter</option>
-                      <option value="CUSTOM">Custom</option>
-                    </select>
-                  </div>
-
-                  <span aria-hidden="true" className="w-px h-3.5 bg-slate-200" />
-
+              {/* مبدّل الوثائق الثمانية الصافي في صف واحد */}
+              <div
+                role="tablist"
+                aria-label="مبدل الوثائق البيداغوجية"
+                className="inline-flex flex-wrap items-center gap-0.5 bg-slate-100 p-0.5 rounded-xl border border-slate-200/80"
+              >
+                {docSwitcherItems.map((tab) => (
                   <button
+                    key={tab.num}
                     type="button"
-                    onClick={() => setIncludeAnswerWorkspace((v) => !v)}
-                    className={`h-6 px-2 rounded-lg text-[10.5px] font-bold transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                      includeAnswerWorkspace
-                        ? "bg-teal-700 text-white shadow-2xs"
-                        : "text-slate-700 hover:bg-slate-100"
-                    }`}
-                    title="ترك فراغ الإجابة الكاملة المعاير للتلميذ تحت كل سؤال"
-                  >
-                    <Edit3 className="w-3 h-3 shrink-0" />
-                    <span>{includeAnswerWorkspace ? "حيز الإجابة ✓" : "حيز الإجابة"}</span>
-                  </button>
-
-                  <span aria-hidden="true" className="w-px h-3.5 bg-slate-200" />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowAuditPanel((v) => !v)}
-                    className={`h-6 px-2 rounded-lg text-[10.5px] font-bold transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                      showAuditPanel
-                        ? "bg-slate-900 text-white shadow-2xs"
-                        : "text-slate-700 hover:bg-slate-100"
+                    role="tab"
+                    aria-selected={tab.isActive}
+                    onClick={tab.onClick}
+                    className={`h-7 px-2.5 rounded-lg text-[12px] transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
+                      tab.isActive
+                        ? "bg-slate-900 text-white font-bold shadow-2xs"
+                        : "bg-transparent text-slate-600 font-semibold hover:text-slate-950 hover:bg-white/80"
                     }`}
                   >
-                    <CheckCircle2
-                      className={`w-3 h-3 shrink-0 ${
-                        showAuditPanel ? "text-emerald-300" : "text-teal-700"
+                    <span
+                      className={`font-mono text-[11px] ${
+                        tab.isActive ? "text-teal-300" : "text-slate-400"
                       }`}
-                    />
-                    <span>تقرير المطابقة</span>
-                  </button>
-
-                  <span aria-hidden="true" className="hidden lg:inline-block w-px h-3.5 bg-slate-200" />
-
-                  <button
-                    type="button"
-                    onClick={() => setIsConfigDeckCollapsed((v) => !v)}
-                    className={`hidden lg:inline-flex items-center gap-1 h-6 px-2 rounded-lg text-[10.5px] font-bold transition cursor-pointer whitespace-nowrap ${
-                      isConfigDeckCollapsed
-                        ? "bg-slate-900 text-white shadow-2xs"
-                        : "text-slate-700 hover:bg-slate-100"
-                    }`}
-                  >
-                    <Sliders className="w-3 h-3 shrink-0" />
-                    <span>
-                      {isConfigDeckCollapsed ? "إظهار الإعدادات" : "التركيز A4"}
+                    >
+                      {tab.num}.
                     </span>
+                    <span>{tab.label}</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleOpenMobileConfigSheet(1)}
-                    className="lg:hidden h-6 px-2 rounded-lg text-[10.5px] font-bold bg-slate-900 text-white inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                  >
-                    <Sliders className="w-3 h-3 text-amber-300 shrink-0" />
-                    <span>الإعدادات</span>
-                  </button>
-                </div>
+                ))}
               </div>
+
+              {/* زر الإعدادات على الجوال فقط (على الحاسوب الزر موجود في الشريط العلوي دون تكرار) */}
+              <button
+                type="button"
+                onClick={() => handleOpenMobileConfigSheet(1)}
+                className="lg:hidden h-7 px-2.5 rounded-lg text-[12px] font-bold bg-slate-900 text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Sliders className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                <span>الإعدادات</span>
+              </button>
             </section>
           );
         })()}
@@ -8950,6 +8768,7 @@ function AppWorkspace() {
                 {/* مكون مصفوفة التخصيص ثنائية الأبعاد (2D) لتدقيق المفتش التربوي (الدروس × المهارات N1/N2/N3) */}
                 {(activeModule === "DS_142_08" ||
                   (activeModule === "DM_SERIE" && dmSubType === "DEVOIR_MAISON")) && (
+                  <React.Suspense fallback={null}>
                   <SpecMatrix2DInspectorCard
                     lessons={activeCustomLessons}
                     n1={n1}
@@ -8998,6 +8817,7 @@ function AppWorkspace() {
                       handleApplyAdaptiveSpecMatrixWeightsAndExercises
                     }
                   />
+                  </React.Suspense>
                 )}
 
                 {/* شريط التفعيل الفوري للمقترحات والنقائص البيداغوجية الـ 4 المدمجة في الورقة (A4) */}
@@ -9102,6 +8922,7 @@ function AppWorkspace() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden no-print"
             >
+              <React.Suspense fallback={null}>
               <ImportedExamSimulatorPanel
                 activeBlueprint={activeImportedBlueprint}
                 isSimulationActive={isExamSimulationActive}
@@ -9121,6 +8942,7 @@ function AppWorkspace() {
                 onInsertQuestionToExam={handleInsertVerifiedWolframQuestion}
                 onNotify={(type, text) => setStatusMessage({ type, text })}
               />
+              </React.Suspense>
             </motion.section>
           )}
         </AnimatePresence>
@@ -11214,6 +11036,7 @@ function AppWorkspace() {
                       </div>
 
                       {/* مكتبة قوالب شبكات التقويم الجاهزة المتوافقة مع المذكرة 142-08 في لوحة إعدادات التقويم */}
+                      <React.Suspense fallback={null}>
                       <EvalGridTemplates142_08Panel
                         config={evalGridCustomConfig}
                         onChangeConfig={setEvalGridCustomConfig}
@@ -11236,6 +11059,7 @@ function AppWorkspace() {
                         compactMode={true}
                         onNotify={(type, text) => setStatusMessage({ type, text })}
                       />
+                      </React.Suspense>
                       </>
                     )}
                   </div>
@@ -13846,6 +13670,7 @@ function AppWorkspace() {
                 {/* التبويب 3: مكتبة قوالب شبكات التقويم الجاهزة (المذكرة 142-08) وتعديلها المباشر */}
                 {col3Tab === "EVAL_GRID" &&
                   (activeModule === "DS_142_08" || activeModule === "DM_SERIE") && (
+                    <React.Suspense fallback={null}>
                     <EvalGridTemplates142_08Panel
                       config={evalGridCustomConfig}
                       onChangeConfig={setEvalGridCustomConfig}
@@ -13868,6 +13693,7 @@ function AppWorkspace() {
                       compactMode={false}
                       onNotify={(type, text) => setStatusMessage({ type, text })}
                     />
+                    </React.Suspense>
                   )}
 
                 {/* التبويب 4: مكتبة العناصر المفضلة (نماذج الفروض والتمارين المخصصة) */}
@@ -16049,11 +15875,11 @@ function AppWorkspace() {
                     track={currentTrack}
                     sem={semester}
                     dsKey={dsKey}
-                    school={school}
-                    prof={prof}
-                    year={year}
-                    academy={academy}
-                    direction={direction}
+                    school={deferredSchool}
+                    prof={deferredProf}
+                    year={deferredYear}
+                    academy={deferredAcademy}
+                    direction={deferredDirection}
                     headerStyle={headerStyle}
                     includeStudentBox={includeStudentBox}
                     includeGradeBox={includeGradeBox}
@@ -16089,9 +15915,9 @@ function AppWorkspace() {
                     includeLogoWatermark={includeLogoWatermark}
                     watermarkText={watermarkText}
                     customLogoUrl={customLogoUrl}
-                    customDocTitle={customDocTitle}
-                    customDocSubtitle={customDocSubtitle}
-                    customHeaderNote={customHeaderNote}
+                    customDocTitle={deferredCustomDocTitle}
+                    customDocSubtitle={deferredCustomDocSubtitle}
+                    customHeaderNote={deferredCustomHeaderNote}
                     customExerciseTitles={customExerciseTitles}
                     docFontFamily={docFontFamily}
                     docFontSize={docFontSize}
@@ -16243,8 +16069,8 @@ function AppWorkspace() {
                         text: `تم التبديل إلى « ${autoSpec.labelAr} » وضبط هوامش الورقة تلقائياً (${autoSpec.topMm}mm أعلى/أسفل · ${autoSpec.xMm}mm يمين/يسار).`,
                       });
                     }}
-                    printLayoutTemplateId={printLayoutTemplateId}
-                    onChangePrintLayoutTemplate={setPrintLayoutTemplateId}
+                    printLayoutTemplateId={effectivePrintLayoutTemplateId}
+                    onChangePrintLayoutTemplate={handleSelectPrintLayoutTemplate}
                     onOpenPrintLayoutTemplatesModal={() =>
                       setShowPrintLayoutTemplatesModal(true)
                     }
@@ -16296,7 +16122,7 @@ function AppWorkspace() {
               </TouchPreviewCanvas>
             )}
           </div>
-          {viewMode !== "CODE" && !readingModeConfig.enabled && (
+          {viewMode !== "CODE" && !readingModeConfig.enabled && !mobileConfigSheetOpen && (
             <DocumentStatusBar
               docLabelAr={documentLabelAr}
               compliance={note14208DsCompliance}
@@ -16318,6 +16144,7 @@ function AppWorkspace() {
         </section>
         </div>
       </main>
+      <React.Suspense fallback={null}>
       {showClassDashboard && (
         <ClassDashboardModal
           tracks={nationalTracksForDashboard}
@@ -16361,7 +16188,6 @@ function AppWorkspace() {
           onClose={() => setShowNewExamWizard(false)}
         />
       )}
-      <React.Suspense fallback={null}>
       {showAiDiagnosticsModal && (
         <AiGenerationDiagnosticsModal
           isOpen={showAiDiagnosticsModal}
@@ -16748,12 +16574,12 @@ function AppWorkspace() {
         <PrintLayoutTemplatesModal
           isOpen={showPrintLayoutTemplatesModal}
           onClose={() => setShowPrintLayoutTemplatesModal(false)}
-          activeTemplateId={printLayoutTemplateId}
+          activeTemplateId={effectivePrintLayoutTemplateId}
           onSelectTemplate={(tpl) => {
-            setPrintLayoutTemplateId(tpl);
+            handleSelectPrintLayoutTemplate(tpl);
             setStatusMessage({
               type: "success",
-              text: `تم تفعيل هيكل الطباعة: « ${getPrintLayoutTemplate(tpl).labelAr} » بنجاح!`,
+              text: `تم تفعيل هيكل الطباعة: « ${getPrintLayoutTemplate(tpl).labelAr} » وحفظه في تفضيلات الأستاذ بنجاح!`,
             });
           }}
           smartPageBreakConfig={smartPageBreakConfig}

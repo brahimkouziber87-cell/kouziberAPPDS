@@ -20,6 +20,9 @@ import {
 import { LatexPackageTheme, PaperSurfaceTexture, StudentGridStyle } from "./latexPackagesAndMath";
 import type { AppliedTitleCalligraphyConfig } from "../components/ArabicCalligraphySimulator";
 import type { TeacherLogoVariant } from "../components/TeacherLogo";
+import type { PrintLayoutTemplateId } from "./printLayoutTemplates";
+import type { KouziberAuthenticThemeId } from "./kouziberAuthenticExamEngine";
+import type { KouziberCoursSeriesThemeId } from "./kouziberCoursAndSeriesEngine";
 
 export const DOCUMENT_PREFS_STORAGE_KEY = "pedagogical_math_prefs_v4";
 
@@ -80,6 +83,10 @@ export interface SavedPreferences {
   includeInteractiveQrFooter?: boolean;
   studentGridStyle?: StudentGridStyle;
   appliedTitleCalligraphy?: AppliedTitleCalligraphyConfig;
+  printLayoutTemplateId?: PrintLayoutTemplateId;
+  kouziberAutoSuite?: boolean;
+  preferredKouziberDsTheme?: KouziberAuthenticThemeId;
+  preferredKouziberCoursTheme?: KouziberCoursSeriesThemeId;
 }
 
 export const DEFAULT_PREFS: SavedPreferences = {
@@ -138,6 +145,10 @@ export const DEFAULT_PREFS: SavedPreferences = {
   branchColorMode: "AUTO_BY_LESSON",
   includeInteractiveQrFooter: true,
   studentGridStyle: "SEYES_FRENCH",
+  printLayoutTemplateId: "KOUZIBER_PURPLE_MODERN_AB",
+  kouziberAutoSuite: true,
+  preferredKouziberDsTheme: "KOUZIBER_PURPLE_MODERN_AB",
+  preferredKouziberCoursTheme: "KOUZIBER_COURS_STY",
   appliedTitleCalligraphy: {
     fontId: "DEFAULT_DOC",
     scale: "BALANCED",

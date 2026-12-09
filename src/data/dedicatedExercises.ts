@@ -136,7 +136,7 @@ const differentialEquations: DedicatedSpec = {
       },
       {
         q: L(
-          `حدد الحل $f$ للمعادلة $(E_1)$ الذي يحقق $f(0) = ${eq + 1}$، ثم أحسب $\\lim_{x \\to +\\infty} f(x)$.`,
+          `حدد الحل $f$ للمعادلة $(E_1)$ الذي يحقق $f(0) = ${eq + 1}$، ثم احسب $\\lim_{x \\to +\\infty} f(x)$.`,
           `Déterminer la solution $f$ de $(E_1)$ vérifiant $f(0) = ${eq + 1}$, puis calculer $\\lim_{x \\to +\\infty} f(x)$.`
         ),
         s: L(
@@ -182,7 +182,7 @@ const integralCalculus: DedicatedSpec = {
     return [
       {
         q: L(
-          `أحسب التكامل $I = \\int_0^1 (3x^2 + ${2 * r}x)\\,dx$.`,
+          `احسب التكامل $I = \\int_0^1 (3x^2 + ${2 * r}x)\\,dx$.`,
           `Calculer l'intégrale $I = \\int_0^1 (3x^2 + ${2 * r}x)\\,dx$.`
         ),
         s: L(
@@ -193,7 +193,7 @@ const integralCalculus: DedicatedSpec = {
       },
       {
         q: L(
-          `باستعمال المكاملة بالأجزاء، أحسب $J = \\int_0^1 (x + ${r})e^{-x}\\,dx$.`,
+          `باستعمال المكاملة بالأجزاء، احسب $J = \\int_0^1 (x + ${r})e^{-x}\\,dx$.`,
           `À l'aide d'une intégration par parties, calculer $J = \\int_0^1 (x + ${r})e^{-x}\\,dx$.`
         ),
         s: L(
@@ -204,7 +204,7 @@ const integralCalculus: DedicatedSpec = {
       },
       {
         q: L(
-          `أحسب التكامل $K = \\int_1^{e} \\frac{\\ln x}{x}\\,dx$.`,
+          `احسب التكامل $K = \\int_1^{e} \\frac{\\ln x}{x}\\,dx$.`,
           `Calculer l'intégrale $K = \\int_1^{e} \\frac{\\ln x}{x}\\,dx$.`
         ),
         s: L(
@@ -215,7 +215,7 @@ const integralCalculus: DedicatedSpec = {
       },
       {
         q: L(
-          `نعتبر الدالة $f(x) = (x + ${r})e^{-x}$. أحسب بـ $\\text{cm}^2$ مساحة الحيز المحصور بين منحنى $f$ ومحور الأفاصيل والمستقيمين $x = 0$ و $x = 1$ (مع $\\|\\vec{i}\\| = \\|\\vec{j}\\| = 2\\text{ cm}$).`,
+          `نعتبر الدالة $f(x) = (x + ${r})e^{-x}$. احسب بـ $\\text{cm}^2$ مساحة الحيز المحصور بين منحنى $f$ ومحور الأفاصيل والمستقيمين $x = 0$ و $x = 1$ (مع $\\|\\vec{i}\\| = \\|\\vec{j}\\| = 2\\text{ cm}$).`,
           `Soit $f(x) = (x + ${r})e^{-x}$. Calculer en $\\text{cm}^2$ l'aire du domaine limité par la courbe de $f$, l'axe des abscisses et les droites $x = 0$ et $x = 1$ (unité : $2\\text{ cm}$).`
         ),
         s: L(
@@ -553,7 +553,7 @@ const analyticSpace1Bac: DedicatedSpec = {
     return [
       {
         q: L(
-          `في الفضاء المنسوب إلى معلم $(O, \\vec{i}, \\vec{j}, \\vec{k})$ نعتبر النقط $A${P.A}$ و $B${P.B}$ و $C${P.C}$. أحسب إحداثيات $\\overrightarrow{AB}$ و $\\overrightarrow{AC}$ وبين أن النقط $A$ و $B$ و $C$ غير مستقيمية.`,
+          `في الفضاء المنسوب إلى معلم $(O, \\vec{i}, \\vec{j}, \\vec{k})$ نعتبر النقط $A${P.A}$ و $B${P.B}$ و $C${P.C}$. احسب إحداثيات $\\overrightarrow{AB}$ و $\\overrightarrow{AC}$ وبين أن النقط $A$ و $B$ و $C$ غير مستقيمية.`,
           `Dans l'espace muni d'un repère $(O, \\vec{i}, \\vec{j}, \\vec{k})$, on considère $A${P.A}$, $B${P.B}$ et $C${P.C}$. Calculer les coordonnées de $\\overrightarrow{AB}$ et $\\overrightarrow{AC}$ et montrer que $A$, $B$, $C$ ne sont pas alignés.`
         ),
         s: L(
@@ -608,7 +608,7 @@ const matrices: DedicatedSpec = {
       : { A: "\\begin{pmatrix} 3 & 1 \\\\ 2 & 1 \\end{pmatrix}", twoAmI: "\\begin{pmatrix} 5 & 2 \\\\ 4 & 1 \\end{pmatrix}", A2: "\\begin{pmatrix} 11 & 4 \\\\ 8 & 3 \\end{pmatrix}", det: 1, rel: "A^2 - 4A + I = 0", inv: "4I - A = \\begin{pmatrix} 1 & -1 \\\\ -2 & 3 \\end{pmatrix}", sys: "\\begin{cases} 3x + y = 5 \\\\ 2x + y = 4 \\end{cases}", sol: "(1, 2)", deriv: "A(4I - A) = I" };
     return [
       {
-        q: L(`نعتبر المصفوفة $A = ${P.A}$. أحسب $2A - I$ و $A^2$.`, `Soit la matrice $A = ${P.A}$. Calculer $2A - I$ et $A^2$.`),
+        q: L(`نعتبر المصفوفة $A = ${P.A}$. احسب $2A - I$ و $A^2$.`, `Soit la matrice $A = ${P.A}$. Calculer $2A - I$ et $A^2$.`),
         s: L(`$2A - I = ${P.twoAmI}$ و $A^2 = ${P.A2}$.`, `$2A - I = ${P.twoAmI}$ et $A^2 = ${P.A2}$.`),
         c: [C(0.5, "العمليات على المصفوفات", "Opérations sur les matrices"), C(0.5, "جداء مصفوفتين", "Produit matriciel")],
       },
@@ -618,7 +618,7 @@ const matrices: DedicatedSpec = {
         c: [C(0.5, "التحقق من العلاقة", "Vérification"), C(0.75, "استنتاج المقلوب", "Inverse")],
       },
       {
-        q: L(`أحسب محددة المصفوفة $A$ وتحقق من النتيجة السابقة.`, `Calculer le déterminant de $A$ et contrôler le résultat précédent.`),
+        q: L(`احسب محددة المصفوفة $A$ وتحقق من النتيجة السابقة.`, `Calculer le déterminant de $A$ et contrôler le résultat précédent.`),
         s: L(`$\\det A = ${P.det} \\neq 0$، والمقلوب $\\frac{1}{\\det A}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$ يعطي نفس النتيجة.`, `$\\det A = ${P.det} \\neq 0$ ; la formule $\\frac{1}{\\det A}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$ redonne $A^{-1}$.`),
         c: [C(0.5, "حساب المحددة", "Déterminant"), C(0.25, "التحقق", "Contrôle")],
       },
@@ -678,12 +678,12 @@ const functionStudy1Bac: DedicatedSpec = {
       : { f: "x^3 - 3x^2 + 2", fp: "3x^2 - 6x = 3x(x - 2)", x1: 0, x2: 2, f1: 2, f2: -2, I: "I(1, 0)", fpp: "6x - 6", tan: "y = -3x + 3", sym: "f(2 - x) + f(x) = 0", nsol: 3 };
     return [
       {
-        q: L(`نعتبر الدالة $f(x) = ${P.f}$ المعرفة على $\\mathbb{R}$. أحسب نهايتي $f$ عند $-\\infty$ و $+\\infty$.`, `Soit $f(x) = ${P.f}$ définie sur $\\mathbb{R}$. Calculer les limites de $f$ en $-\\infty$ et en $+\\infty$.`),
+        q: L(`نعتبر الدالة $f(x) = ${P.f}$ المعرفة على $\\mathbb{R}$. احسب نهايتي $f$ عند $-\\infty$ و $+\\infty$.`, `Soit $f(x) = ${P.f}$ définie sur $\\mathbb{R}$. Calculer les limites de $f$ en $-\\infty$ et en $+\\infty$.`),
         s: L(`نهاية دالة حدودية هي نهاية حدها الأعلى درجة: $\\lim_{-\\infty} f = -\\infty$ و $\\lim_{+\\infty} f = +\\infty$.`, `Limite du terme de plus haut degré : $\\lim_{-\\infty} f = -\\infty$, $\\lim_{+\\infty} f = +\\infty$.`),
         c: [C(0.25, "النهاية عند $-\\infty$", "Limite en $-\\infty$"), C(0.25, "النهاية عند $+\\infty$", "Limite en $+\\infty$")],
       },
       {
-        q: L(`أحسب $f'(x)$ وادرس إشارتها، ثم ضع جدول تغيرات $f$.`, `Calculer $f'(x)$, étudier son signe et dresser le tableau de variations de $f$.`),
+        q: L(`احسب $f'(x)$ وادرس إشارتها، ثم ضع جدول تغيرات $f$.`, `Calculer $f'(x)$, étudier son signe et dresser le tableau de variations de $f$.`),
         s: L(`$f'(x) = ${P.fp}$. $f$ تزايدية على $]-\\infty, ${P.x1}]$ وعلى $[${P.x2}, +\\infty[$، وتناقصية على $[${P.x1}, ${P.x2}]$، مع $f(${P.x1}) = ${P.f1}$ (قيمة قصوى محلية) و $f(${P.x2}) = ${P.f2}$ (قيمة دنيا محلية).`, `$f'(x) = ${P.fp}$ ; $f$ croissante sur $]-\\infty, ${P.x1}]$ et $[${P.x2}, +\\infty[$, décroissante sur $[${P.x1}, ${P.x2}]$ ; $f(${P.x1}) = ${P.f1}$, $f(${P.x2}) = ${P.f2}$.`),
         c: [C(0.5, "حساب المشتقة وتعميلها", "Dérivée factorisée"), C(0.5, "الإشارة وجدول التغيرات", "Signe et tableau"), C(0.25, "القيم القصوى", "Extremums")],
       },
@@ -713,7 +713,7 @@ const lineInPlaneLettres: DedicatedSpec = {
       : { A: "A(2, 1)", B: "B(4, 7)", AB: "(2, 6)", len: "2\\sqrt{10}", I: "I(3, 4)", m: 3, eq: "y = 3x - 5", C: "C(0, 2)", par: "y = 3x + 2", perp: "y = -\\frac{1}{3}x + 2", inter: "\\left(\\frac{21}{10}, \\frac{13}{10}\\right)" };
     return [
       {
-        q: L(`في معلم متعامد ممنظم نعتبر النقطتين $${P.A}$ و $${P.B}$. أحسب إحداثيات المتجهة $\\overrightarrow{AB}$ والمسافة $AB$ وإحداثيات المنتصف $I$ للقطعة $[AB]$.`, `Dans un repère orthonormé, on considère $${P.A}$ et $${P.B}$. Calculer les coordonnées de $\\overrightarrow{AB}$, la distance $AB$ et les coordonnées du milieu $I$ de $[AB]$.`),
+        q: L(`في معلم متعامد ممنظم نعتبر النقطتين $${P.A}$ و $${P.B}$. احسب إحداثيات المتجهة $\\overrightarrow{AB}$ والمسافة $AB$ وإحداثيات المنتصف $I$ للقطعة $[AB]$.`, `Dans un repère orthonormé, on considère $${P.A}$ et $${P.B}$. Calculer les coordonnées de $\\overrightarrow{AB}$, la distance $AB$ et les coordonnées du milieu $I$ de $[AB]$.`),
         s: L(`$\\overrightarrow{AB}${P.AB}$ ، $AB = ${P.len}$ ، $${P.I}$.`, `$\\overrightarrow{AB}${P.AB}$, $AB = ${P.len}$, $${P.I}$.`),
         c: [C(0.25, "إحداثيات المتجهة", "Coordonnées du vecteur"), C(0.5, "المسافة", "Distance"), C(0.25, "المنتصف", "Milieu")],
       },
@@ -753,9 +753,9 @@ const arithmeticTct: DedicatedSpec = {
         c: [C(0.5, "التعميل", "Factorisation"), C(0.5, "التعليل", "Justification")],
       },
       {
-        q: L(`فكك العددين $a = ${P.a}$ و $b = ${P.b}$ إلى جداء عوامل أولية، ثم استنتج $PGCD(a, b)$ و $PPCM(a, b)$.`, `Décomposer $a = ${P.a}$ et $b = ${P.b}$ en produit de facteurs premiers, puis en déduire $\\text{PGCD}(a, b)$ et $\\text{PPCM}(a, b)$.`),
-        s: L(`$a = ${P.da}$ و $b = ${P.db}$. $PGCD(a, b) = ${P.g}$ و $PPCM(a, b) = ${P.l}$ (تحقق: $${P.g} \\times ${P.l} = a \\times b$).`, `$a = ${P.da}$, $b = ${P.db}$ ; $\\text{PGCD} = ${P.g}$, $\\text{PPCM} = ${P.l}$.`),
-        c: [C(0.5, "التفكيك", "Décompositions"), C(0.25, "PGCD", "PGCD"), C(0.25, "PPCM", "PPCM")],
+        q: L(`فكك العددين $a = ${P.a}$ و $b = ${P.b}$ إلى جداء عوامل أولية، ثم استنتج القاسم المشترك الأكبر $a \\wedge b$ والمضاعف المشترك الأصغر $a \\vee b$.`, `Décomposer $a = ${P.a}$ et $b = ${P.b}$ en produit de facteurs premiers, puis en déduire $\\text{PGCD}(a, b)$ et $\\text{PPCM}(a, b)$.`),
+        s: L(`$a = ${P.da}$ و $b = ${P.db}$. القاسم المشترك الأكبر $a \\wedge b = ${P.g}$ والمضاعف المشترك الأصغر $a \\vee b = ${P.l}$ (تحقق: $${P.g} \\times ${P.l} = a \\times b$).`, `$a = ${P.da}$, $b = ${P.db}$ ; $\\text{PGCD} = ${P.g}$, $\\text{PPCM} = ${P.l}$.`),
+        c: [C(0.5, "التفكيك", "Décompositions"), C(0.25, "القاسم المشترك الأكبر", "PGCD"), C(0.25, "المضاعف المشترك الأصغر", "PPCM")],
       },
       {
         q: L(`بين أنه إذا كان $n$ عدداً فردياً فإن $n^2 - 1$ مضاعف للعدد $8$.`, `Montrer que si $n$ est impair, alors $n^2 - 1$ est un multiple de $8$.`),
@@ -855,7 +855,7 @@ const notionsLogique1Bac: DedicatedSpec = {
             p1Fr: "$P : « (\\sqrt{5} \\in \\mathbb{N}) \\text{ et } (-5^2 = 25) »$ ; $Q : « (\\frac{-4}{2} \\in \\mathbb{Z}) \\text{ ou } (\\sqrt{2} = 4) »$ ; $S : « (\\exists x \\in \\mathbb{R}) : x^2 + 2x + 5 = 0 »$",
             s1Ar: "$P$ خاطئة لأن $\\sqrt{5} \\notin \\mathbb{N}$. $Q$ صحيحة لأن $\\frac{-4}{2} = -2 \\in \\mathbb{Z}$. $S$ خاطئة لأن $\\Delta = 4 - 20 = -16 < 0$.",
             s1Fr: "$P$ est fausse ($\\sqrt{5} \\notin \\mathbb{N}$). $Q$ est vraie ($\\frac{-4}{2} = -2 \\in \\mathbb{Z}$). $S$ est fausse ($\\Delta = -16 < 0$).",
-            contraQAr: "بين بالاستدلال بمقابل العكس (Contraposée) أن : $(\\forall x \\in \\mathbb{R} \\setminus \\{2\\}) : x \\neq 1 \\implies \\frac{5x - 8}{x - 2} - 1 \\neq 2$.",
+            contraQAr: "بين بالاستدلال بالاستلزام المضاد للعكس أن : $(\\forall x \\in \\mathbb{R} \\setminus \\{2\\}) : x \\neq 1 \\implies \\frac{5x - 8}{x - 2} - 1 \\neq 2$.",
             contraQFr: "Montrer par contraposée que : $(\\forall x \\in \\mathbb{R} \\setminus \\{2\\}) : x \\neq 1 \\implies \\frac{5x - 8}{x - 2} - 1 \\neq 2$.",
             contraSAr: "نبين أن $\\frac{5x - 8}{x - 2} - 1 = 2 \\implies x = 1$. لدينا $\\frac{5x - 8}{x - 2} = 3 \\iff 5x - 8 = 3x - 6 \\iff 2x = 2 \\iff x = 1$.",
             contraSFr: "Par contraposée : $\\frac{5x - 8}{x - 2} - 1 = 2 \\iff 5x - 8 = 3(x - 2) \\iff 2x = 2 \\iff x = 1$.",
@@ -1750,7 +1750,7 @@ const suitesArithGeomLettres: DedicatedSpec = {
 // ---------------------------------------------------------------------------
 const fonctionsLogSynthese2Bac: DedicatedSpec = {
   id: "FONCTIONS_LOG_SYNTHESE_2BAC",
-  match: /^fonctions logarithmiques$/i,
+  match: /^(fonctions? logarithmiques?(\s*\(népérien et décimal\))?|fonction logarithme népérien)$/i,
   build: (v) => {
     const k = v === 0 ? 1 : 2;
     const fExpr = k === 1 ? "\\frac{x^2 - \\ln(x)}{x}" : "\\frac{2x^2 - 2\\ln(x)}{x}";
@@ -3401,7 +3401,7 @@ const rolleTaf2BacSm: DedicatedSpec = {
       },
       {
         q: L(
-          `بتطبيق مبرهنة التزايدات المنتهية (TAF) على الدالة $t \\mapsto \\sqrt{${R.aTaf} + t}$ على المجال $[0; x]$ حيث $x > 0$، بين أن : $${R.tafEnc}$.`,
+          `بتطبيق مبرهنة التزايدات المنتهية على الدالة $t \\mapsto \\sqrt{${R.aTaf} + t}$ على المجال $[0; x]$ حيث $x > 0$، بين أن : $${R.tafEnc}$.`,
           `En appliquant le théorème des accroissements finis (TAF) à la fonction $t \\mapsto \\sqrt{${R.aTaf} + t}$ sur $[0; x]$ ($x > 0$), montrer que : $${R.tafEnc}$.`
         ),
         s: L(
@@ -3423,11 +3423,11 @@ const rolleTaf2BacSm: DedicatedSpec = {
       },
       {
         q: L(
-          `نعتبر المتتالية $(u_n)$ المعرفة بـ $u_0 = ${R.u0}$ و $u_{n+1} = f(u_n)$ لكل $n \\in \\mathbb{N}$. باستعمال متفاوتة التزايدات المنتهية (IAF)، بين أن $|u_{n+1} - ${R.alpha}| \\le ${R.kMaj}|u_n - ${R.alpha}|$، ثم استنتج $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$ وحدد $\\lim_{n \\to +\\infty} u_n$.`,
+          `نعتبر المتتالية $(u_n)$ المعرفة بـ $u_0 = ${R.u0}$ و $u_{n+1} = f(u_n)$ لكل $n \\in \\mathbb{N}$. باستعمال متفاوتة التزايدات المنتهية، بين أن $|u_{n+1} - ${R.alpha}| \\le ${R.kMaj}|u_n - ${R.alpha}|$، ثم استنتج $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$ وحدد $\\lim_{n \\to +\\infty} u_n$.`,
           `Soit $(u_n)$ définie par $u_0 = ${R.u0}$ et $u_{n+1} = f(u_n)$. Par l'inégalité des accroissements finis (IAF), montrer que $|u_{n+1} - ${R.alpha}| \\le ${R.kMaj}|u_n - ${R.alpha}|$, en déduire $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$ et déterminer $\\lim_{n \\to +\\infty} u_n$.`
         ),
         s: L(
-          `بالترجع $u_n \\in I$، وبـ IAF بين $u_n$ و $${R.alpha}$ نجد $|u_{n+1} - ${R.alpha}| = |f(u_n) - f(${R.alpha})| \\le ${R.kMaj}|u_n - ${R.alpha}|$. بالترجع نحصل على $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$، وبما أن $0 < ${R.kMaj} < 1$ فإن $\\lim_{n \\to +\\infty} u_n = ${R.alpha}$.`,
+          `بالترجع $u_n \\in I$، وبمتفاوتة التزايدات المنتهية بين $u_n$ و $${R.alpha}$ نجد $|u_{n+1} - ${R.alpha}| = |f(u_n) - f(${R.alpha})| \\le ${R.kMaj}|u_n - ${R.alpha}|$. بالترجع نحصل على $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$، وبما أن $0 < ${R.kMaj} < 1$ فإن $\\lim_{n \\to +\\infty} u_n = ${R.alpha}$.`,
           `Par récurrence $u_n \\in I$, puis l'IAF donne $|u_{n+1} - ${R.alpha}| \\le ${R.kMaj}|u_n - ${R.alpha}|$ et par récurrence $|u_n - ${R.alpha}| \\le \\left(${R.kMaj}\\right)^n$. Comme $0 < ${R.kMaj} < 1$, $\\lim_{n \\to +\\infty} u_n = ${R.alpha}$.`
         ),
         c: [C(0.75, "تطبيق متفاوتة التزايدات المنتهية", "Application de l'IAF"), C(0.75, "الاستدلال بالترجع وحساب النهاية", "Récurrence et limite")],
@@ -3755,6 +3755,303 @@ const etudeFonctions2BacSvtSteEco: DedicatedSpec = {
 };
 
 // ---------------------------------------------------------------------------
+// 57. الدوال الأسية ودراسة الدوال المترابطة (2BAC PC / SVT / SM / STE / ECO / Lettres)
+// ---------------------------------------------------------------------------
+const fonctionsExponentielles2Bac: DedicatedSpec = {
+  id: "FONCTIONS_EXPONENTIELLES_2BAC",
+  match: /^(fonctions? exponentielles?(\s+et\s+étude de fonctions|\s+népérienne)?|fonctions logarithmiques et exponentielles)$/i,
+  build: (v) => {
+    const P = v === 0
+      ? {
+          gExpr: "e^x - x - 1",
+          gPrime: "e^x - 1",
+          fExpr: "x + 1 + (x + 2)e^{-x}",
+          expFactor: "e^{-x}",
+          asymp: "y = x + 1",
+          diffSign: "(x + 2)e^{-x}",
+          crossPt: "A(-2; -1)",
+          xCross: "-2",
+          fZero: "3",
+        }
+      : {
+          gExpr: "e^{2x} - 2x - 1",
+          gPrime: "2(e^{2x} - 1)",
+          fExpr: "x + 2 + (x + 1)e^{-2x}",
+          expFactor: "e^{-2x}",
+          asymp: "y = x + 2",
+          diffSign: "(x + 1)e^{-2x}",
+          crossPt: "A(-1; 1)",
+          xCross: "-1",
+          fZero: "3",
+        };
+    return [
+      {
+        q: L(
+          `الجزء الأول : نعتبر الدالة المساعدة $g$ المعرفة على $\\mathbb{R}$ بـ : $g(x) = ${P.gExpr}$. احسب $g'(x)$ لكل $x \\in \\mathbb{R}$ ثم ضع جدول تغيرات الدالة $g$.`,
+          `Partie I : On considère la fonction auxiliaire $g$ définie sur $\\mathbb{R}$ par : $g(x) = ${P.gExpr}$. Calculer $g'(x)$ pour tout $x \\in \\mathbb{R}$ puis dresser le tableau de variations de $g$.`
+        ),
+        s: L(
+          `$g$ قابلة للاشتقاق على $\\mathbb{R}$ ولدينا $g'(x) = ${P.gPrime}$. تنعدم المشتقة في $0$، وهي سالبة على $]-\\infty; 0]$ وموجبة على $[0; +\\infty[$. إذن $g$ تناقصية على $]-\\infty; 0]$ وتزايدية على $[0; +\\infty[$ مع قيمة دنيا مطلقة $g(0) = 0$.`,
+          `$g$ est dérivable sur $\\mathbb{R}$ et $g'(x) = ${P.gPrime}$, qui s'annule en $0$, négative sur $]-\\infty; 0]$ et positive sur $[0; +\\infty[$. Le minimum absolu est $g(0) = 0$.`
+        ),
+        c: [
+          C(0.5, "حساب g'(x) ودراسة إشارتها", "Calcul et signe de g'(x)"),
+          C(0.5, "جدول التغيرات والقيمة الدنيا g(0)=0", "Tableau de variations et minimum g(0)=0"),
+        ],
+      },
+      {
+        q: L(
+          `احسب $g(0)$، ثم استنتج أنه لكل $x \\in \\mathbb{R}$ لدينا : $g(x) \\ge 0$.`,
+          `Calculer $g(0)$, puis en déduire que pour tout $x \\in \\mathbb{R}$ : $g(x) \\ge 0$.`
+        ),
+        s: L(
+          `لدينا $g(0) = 1 - 0 - 1 = 0$. وبما أن $0$ قيمة دنيا مطلقة للدالة $g$ على $\\mathbb{R}$، فإن $g(x) \\ge 0$ لكل $x \\in \\mathbb{R}$.`,
+          `On a $g(0) = 0$. Comme $g(0)$ est le minimum global de $g$ sur $\\mathbb{R}$, on en déduit que $g(x) \\ge 0$ pour tout $x \\in \\mathbb{R}$.`
+        ),
+        c: [
+          C(0.5, "حساب g(0)=0", "Calcul de g(0)=0"),
+          C(0.5, "استنتاج الإشارة على R", "Déduction du signe sur R"),
+        ],
+      },
+      {
+        q: L(
+          `الجزء الثاني : نعتبر الدالة العددية $f$ المعرفة على $\\mathbb{R}$ بـ : $f(x) = ${P.fExpr}$، وليكن $(C_f)$ منحناها في معلم متعامد ممنظم $(O; \\vec{i}; \\vec{j})$. احسب $\\lim_{x \\to -\\infty} f(x)$ و $\\lim_{x \\to +\\infty} f(x)$، ثم بين أن المستقيم $(\\Delta) : ${P.asymp}$ مقارب مائل للمنحنى $(C_f)$ بجوار $+\\infty$ وحدد الوضع النسبي لـ $(C_f)$ و $(\\Delta)$.`,
+          `Partie II : On considère la fonction $f$ définie sur $\\mathbb{R}$ par : $f(x) = ${P.fExpr}$, et $(C_f)$ sa courbe dans un repère orthonormé $(O; \\vec{i}; \\vec{j})$. Calculer $\\lim_{x \\to -\\infty} f(x)$ et $\\lim_{x \\to +\\infty} f(x)$, montrer que $(\\Delta) : ${P.asymp}$ est asymptote oblique à $(C_f)$ en $+\\infty$ et étudier la position relative de $(C_f)$ et $(\\Delta)$.`
+        ),
+        s: L(
+          `بجوار $-\\infty$، بتعميل ${P.expFactor} نجد $\\lim_{x \\to -\\infty} f(x) = -\\infty$. وبجوار $+\\infty$ لدينا $\\lim_{x \\to +\\infty} ${P.diffSign} = 0$ ومنه $\\lim_{x \\to +\\infty} f(x) = +\\infty$ والمستقيم $(\\Delta) : ${P.asymp}$ مقارب مائل. إشارة $f(x) - (${P.asymp.replace("y = ", "")}) = ${P.diffSign}$ هي إشارة $x - (${P.xCross})$ : المنحنى تحت $(\\Delta)$ على $]-\\infty; ${P.xCross}[$ وفوقه على $]${P.xCross}; +\\infty[$ ويتقاطعان في ${P.crossPt}.`,
+          `En $-\\infty$, $\\lim_{x \\to -\\infty} f(x) = -\\infty$. En $+\\infty$, $\\lim_{x \\to +\\infty} ${P.diffSign} = 0$, donc $\\lim_{+\\infty} f = +\\infty$ et $(\\Delta) : ${P.asymp}$ est asymptote oblique. $(C_f)$ est sous $(\\Delta)$ sur $]-\\infty; ${P.xCross}[$, au-dessus sur $]${P.xCross}; +\\infty[$ et le coupe en ${P.crossPt}.`
+        ),
+        c: [
+          C(0.5, "حساب النهايتين عند -∞ و +∞", "Calcul des deux limites"),
+          C(0.5, "المقارب المائل والوضع النسبي", "Asymptote oblique et position relative"),
+        ],
+      },
+      {
+        q: L(
+          `بين أنه لكل $x \\in \\mathbb{R}$ لدينا $f'(x) = ${P.expFactor} g(x)$ وضع جدول تغيرات الدالة $f$، ثم حدد معادلة المماس $(T)$ عند $x_0 = 0$ وأنشئ $(\\Delta)$ و $(T)$ و $(C_f)$ في المعلم $(O; \\vec{i}; \\vec{j})$.`,
+          `Montrer que pour tout $x \\in \\mathbb{R}$, $f'(x) = ${P.expFactor} g(x)$ et dresser le tableau de variations de $f$, puis donner l'équation de la tangente $(T)$ en $x_0 = 0$ et tracer $(\\Delta)$, $(T)$ et $(C_f)$ dans $(O; \\vec{i}; \\vec{j})$.`
+        ),
+        s: L(
+          `بتطبيق مشتقة الجداء نجد $f'(x) = ${P.expFactor}(${P.gExpr}) = ${P.expFactor}g(x) \\ge 0$، إذن $f$ تزايدية قطعا على $\\mathbb{R}$. عند $0$ لدينا $f(0) = ${P.fZero}$ و $f'(0) = 0$، إذن $(T) : y = ${P.fZero}$ مماس أفقي، ثم ننشئ $(\\Delta)$ و $(T)$ والمنحنى $(C_f)$.`,
+          `Par dérivation du produit, $f'(x) = ${P.expFactor}g(x) \\ge 0$, donc $f$ est strictement croissante sur $\\mathbb{R}$. En $0$, $f(0) = ${P.fZero}$ et $f'(0) = 0$, d'où la tangente horizontale $(T) : y = ${P.fZero}$ et le tracé de $(C_f)$.`
+        ),
+        c: [
+          C(0.5, "برهان تعبير f'(x) وجدول التغيرات", "Expression de f'(x) et variations"),
+          C(0.5, "معادلة المماس الأفقي وإنشاء (C_f)", "Tangente en 0 et tracé de (C_f)"),
+        ],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 58. الأعداد العقدية (الشطر الثاني: الشكل الأسي والتحويلات الهندسية — 2BAC)
+// ---------------------------------------------------------------------------
+const complexesPartie2_2Bac: DedicatedSpec = {
+  id: "COMPLEXES_PARTIE2_2BAC",
+  match: /^(nombres complexes \(partie 2|les nombres complexes$)/i,
+  build: (v) => {
+    const P = v === 0
+      ? {
+          a: "1 + i\\sqrt{3}",
+          aExp: "2e^{i\\frac{\\pi}{3}}",
+          b: "\\sqrt{3} + i",
+          bExp: "2e^{i\\frac{\\pi}{6}}",
+          c: "2i",
+          cExp: "2e^{i\\frac{\\pi}{2}}",
+          powTarget: "a^6",
+          rotAngle: "\\frac{\\pi}{3}",
+          rotExpr: "e^{i\\frac{\\pi}{3}}z",
+          rotSrc: "B",
+          rotSrcAff: "b",
+          tri: "OBC",
+          dAff: "a + c",
+          quad: "OADC",
+          seg: "[AC]",
+          otherAff: "a",
+        }
+      : {
+          a: "\\sqrt{3} - i",
+          aExp: "2e^{-i\\frac{\\pi}{6}}",
+          b: "1 - i\\sqrt{3}",
+          bExp: "2e^{-i\\frac{\\pi}{3}}",
+          c: "-2i",
+          cExp: "2e^{-i\\frac{\\pi}{2}}",
+          powTarget: "b^6",
+          rotAngle: "-\\frac{\\pi}{3}",
+          rotExpr: "e^{-i\\frac{\\pi}{3}}z",
+          rotSrc: "A",
+          rotSrcAff: "a",
+          tri: "OAC",
+          dAff: "b + c",
+          quad: "OBDC",
+          seg: "[BC]",
+          otherAff: "b",
+        };
+    return [
+      {
+        q: L(
+          `في المستوى العقدي المنسوب إلى معلم متعامد ممنظم مباشر $(O; \\vec{u}; \\vec{v})$، نعتبر النقط $A$ و $B$ و $C$ التي ألحاقها على التوالي : $a = ${P.a}$ و $b = ${P.b}$ و $c = ${P.c}$. اكتب العددين $a$ و $b$ على الشكل الأسي، ثم استنتج أن $${P.powTarget} = 64$.`,
+          `Dans le plan complexe rapporté à un repère orthonormé direct $(O; \\vec{u}; \\vec{v})$, on considère les points $A$, $B$ et $C$ d'affixes respectives : $a = ${P.a}$, $b = ${P.b}$ et $c = ${P.c}$. Écrire $a$ et $b$ sous forme exponentielle, puis en déduire que $${P.powTarget} = 64$.`
+        ),
+        s: L(
+          `لدينا $|a| = |b| = 2$ ومنه $a = ${P.aExp}$ و $b = ${P.bExp}$. وبتطبيق صيغة موافر نجد $${P.powTarget} = 2^6 e^{\\pm 2i\\pi} = 64$.`,
+          `On a $|a| = |b| = 2$, d'où $a = ${P.aExp}$ et $b = ${P.bExp}$. Par Moivre, $${P.powTarget} = 2^6 e^{\\pm 2i\\pi} = 64$.`
+        ),
+        c: [
+          C(0.5, "الشكل الأسي لكل من a و b", "Formes exponentielles de a et b"),
+          C(0.5, "استنتاج القوة السادسة = 64", "Calcul de la puissance 6ème = 64"),
+        ],
+      },
+      {
+        q: L(
+          `ليكن $R$ الدوران الذي مركزه $O$ وزاويته $${P.rotAngle}$. حدد التمثيل العقدي للدوران $R$، ثم تحقق أن $R(${P.rotSrc}) = C$ واستنتج طبيعة المثلث $${P.tri}$.`,
+          `Soit $R$ la rotation de centre $O$ et d'angle $${P.rotAngle}$. Donner l'écriture complexe de $R$, vérifier que $R(${P.rotSrc}) = C$ et en déduire la nature du triangle $${P.tri}$.`
+        ),
+        s: L(
+          `التمثيل العقدي للدوران $R$ هو $z' = ${P.rotExpr}$. لدينا $e^{i(${P.rotAngle})}${P.rotSrcAff} = ${P.cExp} = c$، إذن $R(${P.rotSrc}) = C$. ومنه $O${P.rotSrc} = OC$ و $(\\overrightarrow{O${P.rotSrc}}, \\overrightarrow{OC}) \\equiv ${P.rotAngle}\\,[2\\pi]$، فالمثلث $${P.tri}$ متساوي الأضلاع.`,
+          `Écriture complexe : $z' = ${P.rotExpr}$. On vérifie $e^{i(${P.rotAngle})}${P.rotSrcAff} = ${P.cExp} = c$, donc $R(${P.rotSrc}) = C$, ce qui prouve que $${P.tri}$ est équilatéral.`
+        ),
+        c: [
+          C(0.5, "التمثيل العقدي والتحقق من الصورة C", "Écriture complexe et image C"),
+          C(0.5, "استنتاج أن المثلث متساوي الأضلاع", "Conclusion : triangle équilatéral"),
+        ],
+      },
+      {
+        q: L(
+          `نعتبر النقطة $D$ ذات اللحق $d = ${P.dAff}$. بين أن الرباعي $${P.quad}$ معين.`,
+          `On considère le point $D$ d'affixe $d = ${P.dAff}$. Montrer que le quadrilatère $${P.quad}$ est un losange.`
+        ),
+        s: L(
+          `بما أن $d = ${P.dAff}$ فإن $\\overrightarrow{OD} = \\overrightarrow{O${P.otherAff.toUpperCase()}} + \\overrightarrow{OC}$، إذن $${P.quad}$ متوازي أضلاع. وبما أن $O${P.otherAff.toUpperCase()} = |${P.otherAff}| = 2 = |c| = OC$، فإن $${P.quad}$ معين.`,
+          `Comme $d = ${P.dAff}$, $\\overrightarrow{OD} = \\overrightarrow{O${P.otherAff.toUpperCase()}} + \\overrightarrow{OC}$, donc $${P.quad}$ est un parallélogramme. De plus $|${P.otherAff}| = |c| = 2$, d'où $${P.quad}$ est un losange.`
+        ),
+        c: [
+          C(0.5, "إثبات متوازي الأضلاع", "Parallélogramme via affixes"),
+          C(0.5, "تساوي ضلعين متتابعين واستنتاج المعين", "Égalité de deux côtés consécutifs (losange)"),
+        ],
+      },
+      {
+        q: L(
+          `حدد مجموعة النقط $M(z)$ من المستوى التي تحقق $|z - ${P.otherAff}| = |z - c|$، وتحقق أن النقطتين $O$ و $D$ تنتميان إلى هذه المجموعة.`,
+          `Déterminer l'ensemble des points $M(z)$ du plan tels que $|z - ${P.otherAff}| = |z - c|$, puis vérifier que $O$ et $D$ appartiennent à cet ensemble.`
+        ),
+        s: L(
+          `المساواة تكافئ $M${P.otherAff.toUpperCase()} = MC$، إذن المجموعة المطلوبة هي واسط القطعة $${P.seg}$. ولما كان $O${P.otherAff.toUpperCase()} = OC = 2$ و $D${P.otherAff.toUpperCase()} = |c| = 2 = |${P.otherAff}| = DC$، فإن $O$ و $D$ تنتميان إلى واسط $${P.seg}$.`,
+          `La relation équivaut à $M${P.otherAff.toUpperCase()} = MC$ : c'est la médiatrice de $${P.seg}$. Comme $O${P.otherAff.toUpperCase()} = OC = 2$ et $D${P.otherAff.toUpperCase()} = DC = 2$, les points $O$ et $D$ appartiennent à cette médiatrice.`
+        ),
+        c: [
+          C(0.5, "تحديد الواسط هندسياً", "Identification de la médiatrice"),
+          C(0.5, "التحقق من انتماء O و D", "Vérification de l'appartenance de O et D"),
+        ],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 59. الهندسة الفضائية: الجداء السلمي، الفلكة والجداء المتجهي (2BAC / 1BAC SM)
+// ---------------------------------------------------------------------------
+const geometrieEspace2Bac: DedicatedSpec = {
+  id: "GEOMETRIE_ESPACE_2BAC",
+  match: /^(produit scalaire et produit vectoriel dans l'espace|géométrie dans l'espace \(produit scalaire)/i,
+  build: (v) => {
+    const P = v === 0
+      ? {
+          A: "(1; 0; 2)",
+          B: "(3; -1; 2)",
+          C: "(1; 1; 1)",
+          ab: "(2; -1; 0)",
+          ac: "(0; 1; -1)",
+          nVec: "(1; 2; 2)",
+          planeEq: "x + 2y + 2z - 5 = 0",
+          sphereEq: "x^2 + y^2 + z^2 - 4x - 4y - 8z - 1 = 0",
+          omega: "(2; 2; 4)",
+          R: "5",
+          dVal: "3",
+          rVal: "4",
+          param: "\\begin{cases} x = 2 + t \\\\ y = 2 + 2t \\\\ z = 4 + 2t \\end{cases}",
+          H: "(1; 0; 2)",
+        }
+      : {
+          A: "(1; 2; 0)",
+          B: "(2; 4; 0)",
+          C: "(1; 4; 1)",
+          ab: "(1; 2; 0)",
+          ac: "(0; 2; 1)",
+          nVec: "(2; -1; 2)",
+          planeEq: "2x - y + 2z = 0",
+          sphereEq: "x^2 + y^2 + z^2 - 6x - 2y - 4z - 11 = 0",
+          omega: "(3; 1; 2)",
+          R: "5",
+          dVal: "3",
+          rVal: "4",
+          param: "\\begin{cases} x = 3 + 2t \\\\ y = 1 - t \\\\ z = 2 + 2t \\end{cases}",
+          H: "(1; 2; 0)",
+        };
+    return [
+      {
+        q: L(
+          `في الفضاء المنسوب إلى معلم متعامد ممنظم مباشر $(O; \\vec{i}; \\vec{j}; \\vec{k})$، نعتبر النقط $A${P.A}$ و $B${P.B}$ و $C${P.C}$. احسب إحداثيات المتجهة $\\overrightarrow{AB} \\wedge \\overrightarrow{AC}$، ثم استنتج مساحة المثلث $ABC$.`,
+          `Dans l'espace rapporté à un repère orthonormé direct $(O; \\vec{i}; \\vec{j}; \\vec{k})$, on considère $A${P.A}$, $B${P.B}$ et $C${P.C}$. Calculer les coordonnées du vecteur $\\overrightarrow{AB} \\wedge \\overrightarrow{AC}$ et en déduire l'aire du triangle $ABC$.`
+        ),
+        s: L(
+          `$\\overrightarrow{AB}${P.ab}$ و $\\overrightarrow{AC}${P.ac}$، ومنه $\\overrightarrow{AB} \\wedge \\overrightarrow{AC}${P.nVec}$. منظمها هو $\\|\\overrightarrow{AB} \\wedge \\overrightarrow{AC}\\| = \\sqrt{9} = 3$، إذن مساحة المثلث هي $\\mathcal{A}_{ABC} = \\frac{1}{2}\\|\\overrightarrow{AB} \\wedge \\overrightarrow{AC}\\| = \\frac{3}{2}$.`,
+          `$\\overrightarrow{AB}${P.ab}$ et $\\overrightarrow{AC}${P.ac}$, donc $\\overrightarrow{AB} \\wedge \\overrightarrow{AC}${P.nVec}$ de norme $3$, d'où $\\mathcal{A}_{ABC} = \\frac{3}{2}$.`
+        ),
+        c: [
+          C(0.5, "حساب الجداء المتجهي الصحيح", "Calcul exact du produit vectoriel"),
+          C(0.5, "استنتاج مساحة المثلث 3/2", "Aire du triangle égale à 3/2"),
+        ],
+      },
+      {
+        q: L(
+          `استنتج أن $${P.planeEq}$ معادلة ديكارتية للمستوى $(ABC)$.`,
+          `En déduire que $${P.planeEq}$ est une équation cartésienne du plan $(ABC)$.`
+        ),
+        s: L(
+          `المتجهة $\\vec{n}${P.nVec}$ منظمية على $(ABC)$ الذي يمر من $A${P.A}$، بالتعويض نجد المعادلة الديكارتية $${P.planeEq}$.`,
+          `Le vecteur $\\vec{n}${P.nVec}$ est normal à $(ABC)$ qui passe par $A${P.A}$, d'où l'équation $${P.planeEq}$.`
+        ),
+        c: [
+          C(0.5, "استثمار المتجهة المنظمية n", "Utilisation du vecteur normal n"),
+          C(0.5, "تحديد الثابت عبر النقطة A", "Détermination de d via le point A"),
+        ],
+      },
+      {
+        q: L(
+          `نعتبر الفلكة $(S)$ التي معادلتها الديكارتية : $${P.sphereEq}$. حدد مركزها $\\Omega$ وشعاعها $R$.`,
+          `On considère la sphère $(S)$ d'équation cartésienne : $${P.sphereEq}$. Déterminer son centre $\\Omega$ et son rayon $R$.`
+        ),
+        s: L(
+          `بإتمام المربعات نجد أن $(S)$ فلكة مركزها $\\Omega${P.omega}$ وشعاعها $R = \\sqrt{25} = ${P.R}$.`,
+          `En complétant les carrés, $(S)$ est la sphère de centre $\\Omega${P.omega}$ et de rayon $R = ${P.R}$.`
+        ),
+        c: [
+          C(0.5, "تحديد إحداثيات المركز Ω", "Coordonnées exactes du centre Ω"),
+          C(0.5, "تحديد الشعاع R = 5", "Rayon exact R = 5"),
+        ],
+      },
+      {
+        q: L(
+          `احسب المسافة $d(\\Omega; (ABC))$، ثم بين أن المستوى $(ABC)$ يقطع الفلكة $(S)$ وفق دائرة $(\\mathscr{C})$ يطلب تحديد شعاعها $r$ وإحداثيات مركزها $H$.`,
+          `Calculer la distance $d(\\Omega; (ABC))$, puis montrer que $(ABC)$ coupe $(S)$ suivant un cercle $(\\mathscr{C})$ dont on déterminera le rayon $r$ et les coordonnées du centre $H$.`
+        ),
+        s: L(
+          `لدينا $d(\\Omega; (ABC)) = \\frac{9}{3} = ${P.dVal} < ${P.R} = R$، إذن التقاطع دائرة $(\\mathscr{C})$ شعاعها $r = \\sqrt{R^2 - d^2} = \\sqrt{25 - 9} = ${P.rVal}$. مركزها $H$ هو تقاطع $(ABC)$ والمستقيم المار من $\\Omega$ والموجه بـ $\\vec{n}$ ($${P.param}\\; (t \\in \\mathbb{R})$)؛ التعويض يعطي $t = -1$ ومنه $H${P.H}$.`,
+          `$d(\\Omega; (ABC)) = \\frac{9}{3} = ${P.dVal} < R$, donc l'intersection est un cercle $(\\mathscr{C})$ de rayon $r = \\sqrt{25 - 9} = ${P.rVal}$. Son centre $H$, intersection de $(ABC)$ avec la droite orthogonale passant par $\\Omega$, correspond à $t = -1$, soit $H${P.H}$.`
+        ),
+        c: [
+          C(0.5, "حساب d = 3 واستنتاج التقاطع والشعاع r = 4", "Distance d = 3 et rayon r = 4"),
+          C(0.5, "تحديد إحداثيات المركز H", "Détermination exacte du centre H"),
+        ],
+      },
+    ];
+  },
+};
+
+// ---------------------------------------------------------------------------
 // السجل: ترتيب البحث مهم (الأكثر تخصيصاً أولاً)
 // ---------------------------------------------------------------------------
 const SPECS: Array<DedicatedSpec & { cycles?: string[] }> = [
@@ -3763,6 +4060,9 @@ const SPECS: Array<DedicatedSpec & { cycles?: string[] }> = [
   { ...differentialEquations },
   { ...integralCalculus },
   { ...fonctionsLogSynthese2Bac, cycles: ["2BAC"] },
+  { ...fonctionsExponentielles2Bac, cycles: ["2BAC"] },
+  { ...complexesPartie2_2Bac, cycles: ["2BAC"] },
+  { ...geometrieEspace2Bac, cycles: ["2BAC", "1BAC"] },
   { ...continuiteTviReciproque2Bac, cycles: ["2BAC"] },
   { ...rolleTaf2BacSm, cycles: ["2BAC"] },
   { ...suitesLimite2BacLettres, cycles: ["2BAC"] },

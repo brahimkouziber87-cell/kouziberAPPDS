@@ -2,15 +2,15 @@
 
 @layer base {
   :root {
-    --surface-canvas: #f1f5f9;
+    --surface-canvas: #f8fafc;
     --surface-card: #ffffff;
-    --surface-elevated: #f8fafc;
+    --surface-elevated: #f1f5f9;
     --border-hairline: #e2e8f0;
     --accent-navy: #0f172a;
     --accent-sky: #0284c7;
-    --accent-cyan: #06b6d4;
+    --accent-cyan: #0891b2;
     --accent-teal: #0d9488;
-    --accent-ice: #e0f2fe;
+    --accent-ice: #f0fdfa;
   }
 
   body {
@@ -44,73 +44,77 @@
   height: 6px;
 }
 .studio-scroll::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: transparent;
   border-radius: 9999px;
 }
 .studio-scroll::-webkit-scrollbar-thumb {
-  background: #94a3b8;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 .studio-scroll::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: #94a3b8;
 }
 
 /* خلفية مسرح المعاينة الورقية بألوان باردة ونمط شبكي رياضي هادئ ودقيق (A4 Mathematical Coordinate Grid) */
 .a4-studio-backdrop {
-  background-color: #e2e8f0;
+  background-color: #e9eff6;
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
-    linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+    linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+    linear-gradient(to right, rgba(13, 148, 136, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 148, 136, 0.06) 1px, transparent 1px);
   background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
   background-position: 0 0, 0 0, -1px -1px, -1px -1px;
 }
 
 /* خلفية الواجهة العامة: تدرج لوني ناعم مدمج مع شبكة هندسية مائلة متوازنة الشفافية وتظليل داخلي خفيف لتعزيز العمق البصري وسهولة القراءة */
 .math-canvas-cool {
-  background-color: #f1f5f9;
+  background-color: #f4f7fb;
   background-image:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(241, 245, 249, 0.45) 50%, rgba(226, 232, 240, 0.55) 100%),
-    radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.055) 0%, transparent 52%),
-    radial-gradient(circle at 86% 84%, rgba(13, 148, 136, 0.05) 0%, transparent 52%),
-    radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.022) 0%, transparent 68%),
-    repeating-linear-gradient(93deg, rgba(148, 163, 184, 0.16) 0px, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 28px),
-    repeating-linear-gradient(3deg, rgba(148, 163, 184, 0.16) 0px, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 28px),
-    repeating-linear-gradient(93deg, rgba(14, 165, 233, 0.1) 0px, rgba(14, 165, 233, 0.1) 1px, transparent 1px, transparent 112px),
-    repeating-linear-gradient(3deg, rgba(14, 165, 233, 0.1) 0px, rgba(14, 165, 233, 0.1) 1px, transparent 1px, transparent 112px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-  background-position: 0 0, 0 0, 0 0, 0 0, -1px -1px, -1px -1px, -2px -2px, -2px -2px;
+    linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(248, 250, 252, 0.52) 50%, rgba(236, 242, 248, 0.6) 100%),
+    radial-gradient(circle at 14% 16%, rgba(14, 165, 233, 0.045) 0%, transparent 52%),
+    radial-gradient(circle at 86% 84%, rgba(13, 148, 136, 0.045) 0%, transparent 52%),
+    repeating-linear-gradient(93deg, rgba(148, 163, 184, 0.12) 0px, rgba(148, 163, 184, 0.12) 1px, transparent 1px, transparent 28px),
+    repeating-linear-gradient(3deg, rgba(148, 163, 184, 0.12) 0px, rgba(148, 163, 184, 0.12) 1px, transparent 1px, transparent 28px),
+    repeating-linear-gradient(93deg, rgba(13, 148, 136, 0.07) 0px, rgba(13, 148, 136, 0.07) 1px, transparent 1px, transparent 112px),
+    repeating-linear-gradient(3deg, rgba(13, 148, 136, 0.07) 0px, rgba(13, 148, 136, 0.07) 1px, transparent 1px, transparent 112px);
+  background-size: 100% 100%;
+  background-position: 0 0;
   box-shadow:
-    inset 0 2px 14px rgba(15, 23, 42, 0.045),
-    inset 0 0 48px rgba(14, 165, 233, 0.065),
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -12px 28px rgba(15, 23, 42, 0.03);
+    inset 0 2px 12px rgba(15, 23, 42, 0.035),
+    inset 0 0 40px rgba(13, 148, 136, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 /* خلفية الشريط العلوي الرصين بألوان هادئة عالية المقروئية والراحة البصرية */
 .cool-header-gradient {
-  background: linear-gradient(135deg, #090d16 0%, #0f172a 50%, #111e38 100%);
-  box-shadow: 0 4px 20px -2px rgba(2, 6, 23, 0.45), inset 0 -1px 0 0 rgba(56, 189, 248, 0.18);
+  background: linear-gradient(180deg, #0f172a 0%, #111c33 100%);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18), inset 0 -1px 0 0 rgba(148, 163, 184, 0.16);
+}
+
+/* لوحة القوائم المنسدلة الموحدة بالنمط الفاتح المنسجم مع مساحة العمل */
+.studio-dropdown-panel {
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(203, 213, 225, 0.95);
+  box-shadow:
+    0 20px 44px -12px rgba(15, 23, 42, 0.16),
+    0 4px 12px -2px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
 }
 
 /* تأثيرات التمرير المتناسقة والرصينة لجميع أزرار الشريط العلوي */
 .top-navigation-header button {
   transition:
-    transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease;
-}
-
-.top-navigation-header button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.35);
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .top-navigation-header button:active:not(:disabled) {
-  transform: translateY(0);
+  transform: scale(0.985);
 }
 
 /* أزرار وحبوب الرموز الرياضية بالألوان الباردة */

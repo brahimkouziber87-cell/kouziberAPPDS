@@ -81,6 +81,11 @@ import {
   isKouziberAuthenticTemplate,
 } from "./kouziberAuthenticExamEngine";
 import {
+  detectNeedsStudentCoordinateGrid,
+  normalizeKouziberDsText,
+  structureExerciseForKouziberPresentation,
+} from "./kouziberDsFormulationEngine";
+import {
   buildKouziberCoursAndSeriesLatex,
   isKouziberCoursSeriesTemplate,
 } from "./kouziberCoursAndSeriesEngine";
@@ -895,24 +900,62 @@ ${
       ? defaultLatexSubMetaAr
       : defaultLatexSubMeta;
 
-    if (isKouziberTheme && activeModule === "DS_142_08") {
+    if (
+      isKouziberTheme &&
+      (activeModule === "DS_142_08" ||
+        activeModule === "DM_SERIE" ||
+        activeModule === "DIAGNOSTIC" ||
+        activeModule === "REPARTITION_CERTIF")
+    ) {
       const kzModelSuffix = modelLabel
         ? isAr
           ? ` (النموذج ${modelLabel === "B" ? "ب" : "أ"})`
           : ` (Modèle ${modelLabel})`
         : "";
+      const kzDefaultTitle =
+        activeModule === "DS_142_08"
+          ? isAr
+            ? `الفرض المحروس رقم ${dsKey.replace("DS", "")} --- ${sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"}${kzModelSuffix}`
+            : `Devoir Surveillé n$^\\circ$ ${dsKey.replace("DS", "")} --- Semestre ${sem === "S1" ? "I" : "II"}${kzModelSuffix}`
+          : activeModule === "DIAGNOSTIC"
+          ? isAr
+            ? `الرائز التشخيصي لتقويم المستلزمات والمكتسبات القبلية${kzModelSuffix}`
+            : `Test Diagnostique des Prérequis${kzModelSuffix}`
+          : activeModule === "REPARTITION_CERTIF"
+          ? isAr
+            ? "التوزيع الدوري السنوي الرسمي (المذكرة 142-08)"
+            : "Répartition Annuelle Officielle (Note 142-08)"
+          : isDM
+          ? isAr
+            ? `الفرض المنزلي رقم ${dmNumber} --- ${sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"}${kzModelSuffix}`
+            : `Devoir Maison n$^\\circ$ ${dmNumber} --- Semestre ${sem === "S1" ? "I" : "II"}${kzModelSuffix}`
+          : isAr
+          ? `سلسلة تمارين --- ${sem}`
+          : `Série d'Exercices --- ${sem}`;
       const kzTitle = customDocTitle.trim()
         ? `${customDocTitle.trim()}${kzModelSuffix}`
-        : isAr
-        ? `الفرض المحروس رقم ${dsKey.replace("DS", "")} --- ${sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"}${kzModelSuffix}`
-        : `Devoir Surveillé n$^\\circ$ ${dsKey.replace("DS", "")} --- Semestre ${sem === "S1" ? "I" : "II"}${kzModelSuffix}`;
+        : kzDefaultTitle;
+      const kzDurationLabel =
+        activeModule === "DM_SERIE" && isDM
+          ? isAr
+            ? `الإرجاع: ${dmDueDate}`
+            : `Pour le ${dmDueDate}`
+          : activeModule === "REPARTITION_CERTIF"
+          ? year
+          : isAr
+          ? track.durationAr || track.durationFr
+          : track.durationFr;
       const kzNote =
         customHeaderNote.trim() ||
-        (isAr
+        (activeModule === "DM_SERIE" && isDM
+          ? isAr
+            ? "عمل منزلي فردي منظم يُحرر بعناية مع تعليل جميع خطوات الحساب والاستدلال."
+            : "Travail individuel soigné à rédiger sur copie double en justifiant chaque étape."
+          : isAr
           ? "يؤخذ بعين الاعتبار حسن تقديم الأجوبة: تنظيمها، سلامة التحرير والتسلسل المنطقي."
           : "Il sera tenu compte de la bonne présentation des réponses, de la clarté de la rédaction et du raisonnement logique.");
       return buildKouziberBoxoneCartoucheLatex({
-        durationLabel: isAr ? track.durationAr || track.durationFr : track.durationFr,
+        durationLabel: kzDurationLabel,
         docTitle: kzTitle,
         trackShortLabel: latexAmp(isAr ? track.cycleAr || track.labelAr : track.labelFr),
         headerNote: kzNote,
@@ -1018,34 +1061,85 @@ ${
         : "";
 
     const qcmHeader = qcmBlock
-      ? `${isMission || isPureFr ? qcmBlock.titleFr : qcmBlock.titleAr} (${qcmBlock.totalPoints} pts)`
+      ? isKouziberTheme
+        ? `${
+            isMission || isPureFr ? qcmBlock.titleFr : qcmBlock.titleAr
+          } \\hfill \\textcolor{red!80!black}{\\small (${formatKouziberCommaPoints(
+            qcmBlock.totalPoints,
+            isMission || isPureFr,
+            true
+          )})}`
+        : `${isMission || isPureFr ? qcmBlock.titleFr : qcmBlock.titleAr} (${
+            qcmBlock.totalPoints
+          } pts)`
       : "";
     const qcmInner = qcmBlock
       ? `\\noindent\\textit{${
           isMission || isPureFr ? qcmBlock.instructionFr : qcmBlock.instructionAr
         }}\n\\begin{enumerate}\n` +
         qcmBlock.items
-          .map(
-            (item) =>
-              `  \\item \\textbf{${isMission || isPureFr ? item.statementFr : item.statementAr}} \\hfill \\textbf{[${item.points} pt]}\n  \\newline ${(isMission || isPureFr ? item.optionsFr : item.optionsAr).join(" \\quad | \\quad ")}`
-          )
+          .map((item) => {
+            const rawStmt =
+              isMission || isPureFr ? item.statementFr : item.statementAr;
+            const stmt = isKouziberTheme
+              ? highlightBoxedFunctionInText(
+                  normalizeKouziberDsText(rawStmt, isMission || isPureFr)
+                )
+              : rawStmt;
+            const ptPart = isKouziberTheme
+              ? ` \\dotfill \\textcolor{mainblue}{\\textbf{(${formatKouziberCommaPoints(
+                  item.points,
+                  isMission || isPureFr
+                )})}}`
+              : ` \\hfill \\textbf{[${item.points} pt]}`;
+            return `  \\item \\textbf{${stmt}}${ptPart}\n  \\newline ${(
+              isMission || isPureFr ? item.optionsFr : item.optionsAr
+            ).join(" \\quad | \\quad ")}`;
+          })
           .join("\n") +
         `\n\\end{enumerate}`
       : "";
 
     const qcmLatex = qcmBlock
-      ? latexPackageTheme === "TCOLORBOX"
+      ? isKouziberTheme || latexPackageTheme === "TCOLORBOX"
         ? `\n\\begin{exoBox}{${qcmHeader}}\n${qcmInner}\n\\end{exoBox}\n\\vspace{0.2cm}\n`
         : `\n\\subsection*{${qcmHeader}}\n${qcmInner}\n\\vspace{0.2cm}\n`
       : "";
 
     const synthBody = synthesisProblem
       ? synthesisProblem.parts
-          .map(
-            (p, pIdx) =>
-              `\\subsubsection*{${isMission || isPureFr ? p.partTitleFr : p.partTitleAr}}\n\\begin{enumerate}\n` +
-              (isMission || isPureFr ? p.questionsFr : p.questionsAr)
-                .map((q) => {
+          .map((p, pIdx) => {
+            const partQs = isMission || isPureFr ? p.questionsFr : p.questionsAr;
+            const partStructured = isKouziberTheme
+              ? structureExerciseForKouziberPresentation(
+                  partQs,
+                  isMission || isPureFr
+                )
+              : null;
+            const perPartPt = (
+              parseFloat(p.partPoints || "3") / Math.max(1, partQs.length)
+            ).toFixed(2);
+            const partHeaderLatex = isKouziberTheme
+              ? `\\noindent\\textbf{\\textcolor{teal!80!black}{\\underline{${
+                  isMission || isPureFr ? p.partTitleFr : p.partTitleAr
+                }}}} \\hfill \\textcolor{red!80!black}{\\footnotesize\\textbf{(${formatKouziberCommaPoints(
+                  p.partPoints,
+                  isMission || isPureFr,
+                  true
+                )})}}\\par\\vspace{0.08cm}\n`
+              : `\\subsubsection*{${
+                  isMission || isPureFr ? p.partTitleFr : p.partTitleAr
+                }}\n`;
+            const partIntroLatex =
+              isKouziberTheme && partStructured?.exerciseIntro
+                ? `\\noindent ${highlightBoxedFunctionInText(
+                    partStructured.exerciseIntro
+                  )}\\par\\vspace{0.08cm}\n`
+                : "";
+            return (
+              `${partHeaderLatex}${partIntroLatex}\\begin{enumerate}\n` +
+              partQs
+                .map((q, qIdx) => {
                   const wsSpec = analyzeFullAnswerWorkspaceRequirement({
                     questionText: q,
                     difficultyLevel: pIdx === 0 ? "N2" : "N3",
@@ -1053,21 +1147,47 @@ ${
                   });
                   const wsLatex = includeAnswerWorkspace
                     ? `\n  \\par\\vspace{0.12cm}\\noindent\\fcolorbox{gray!45}{white}{\\parbox{0.95\\linewidth}{\\vspace{0.1cm}{\\tiny\\color{gray} [${gridStyleBadge} $\\cdot$ ${
-                        isMission || isPureFr ? wsSpec.taskBadgeFr : wsSpec.taskBadgeAr
+                        isMission || isPureFr
+                          ? wsSpec.taskBadgeFr
+                          : wsSpec.taskBadgeAr
                       } $\\cdot$ ${wsSpec.recommendedLines} ${
                         isMission || isPureFr ? "lignes" : "أسطر"
                       }]}\\vspace{${wsSpec.heightCmLatex}}}}\\vspace{0.12cm}`
                     : "";
-                  return `  \\item ${stripLeadingQuestionIndex(q)}${wsLatex}`;
+                  const qBodyLatex = isKouziberTheme
+                    ? highlightBoxedFunctionInText(
+                        partStructured?.items[qIdx]?.questionBody ||
+                          normalizeKouziberDsText(q, isMission || isPureFr)
+                      )
+                    : stripLeadingQuestionIndex(q);
+                  const ptSuffix =
+                    isKouziberTheme && showQuestionBareme
+                      ? ` \\dotfill \\textcolor{mainblue}{\\textbf{(${formatKouziberCommaPoints(
+                          perPartPt,
+                          isMission || isPureFr
+                        )})}}`
+                      : "";
+                  return `  \\item ${qBodyLatex}${ptSuffix}${wsLatex}`;
                 })
                 .join("\n") +
               `\n\\end{enumerate}`
-          )
+            );
+          })
           .join("\n\\vspace{0.15cm}\n")
       : "";
 
     const synthLatex = synthesisProblem
-      ? latexPackageTheme === "TCOLORBOX" && tcolorboxConfig.applyToComplexProblems
+      ? isKouziberTheme
+        ? `\n\n% [SYNC_SECTION:SYNTHESIS_PROBLEM]\n\\vspace{0.2cm}\n\\begin{exoBox}{${
+            isMission || isPureFr
+              ? synthesisProblem.titleFr
+              : synthesisProblem.titleAr
+          } \\hfill \\textcolor{red!80!black}{\\small (${formatKouziberCommaPoints(
+            synthesisProblem.totalPoints,
+            isMission || isPureFr,
+            true
+          )})}}\n${synthBody}\n\\end{exoBox}`
+        : latexPackageTheme === "TCOLORBOX" && tcolorboxConfig.applyToComplexProblems
         ? `\n\n% [SYNC_SECTION:SYNTHESIS_PROBLEM]\n\\vspace{0.25cm}\n\\begin{problemeComplexeBox}{${isMission || isPureFr ? synthesisProblem.titleFr : synthesisProblem.titleAr} (${synthesisProblem.totalPoints} ${isAr ? "ن" : "pts"})}\n${synthBody}\n\\end{problemeComplexeBox}`
         : `\n\n% [SYNC_SECTION:SYNTHESIS_PROBLEM]\n\\vspace{0.25cm}\n\\subsection*{${isMission || isPureFr ? synthesisProblem.titleFr : synthesisProblem.titleAr} (${synthesisProblem.totalPoints} ${isAr ? "ن" : "pts"})}\n${synthBody}`
       : "";
@@ -1082,126 +1202,134 @@ ${
         })
       : null;
 
-    return `% [SYNC_SECTION:HEADER]
-${renderLatexCartouche(m)}
-${isKouziberTheme ? "" : gradingStripLatex}
-% [SYNC_SECTION:EXERCISES]
-${
-  isKouziberTheme
-    ? ""
-    : `\\section*{${
-        isAr
-          ? `نص الفرض المحروس (${dsKey} - ${sem}) — النموذج (${modelArabicLabel(m)})`
-          : `Énoncé du Devoir Surveillé (${dsKey} - ${sem}) — Modèle ${m} ${
-              docLang === "BILINGUAL"
-                ? `(Bilingue : ${
-                    bilingualLayout === "SIDE_BY_SIDE"
-                      ? "côte à côte"
-                      : bilingualLayout === "QUESTION_BY_QUESTION"
-                      ? "question par question"
-                      : "deux versions"
-                  })`
-                : ""
-            }`
-      }}\n`
-}${qcmLatex}${
-      activeLayoutTpl.columnsCount === 2 ? "\n\\begin{multicols}{2}\n" : ""
+    const allModelQuestionsAr: string[] = [];
+    const allModelQuestionsFr: string[] = [];
+    if (synthesisProblem) {
+      for (const p of synthesisProblem.parts) {
+        allModelQuestionsAr.push(...p.questionsAr);
+        allModelQuestionsFr.push(...p.questionsFr);
+      }
     }
-${orderedLessons
-  .map((l, idx) => {
-    const rawVariantQs = getVariantQuestions(
-      l,
-      m,
-      shuffleQuestions,
-      variationSeed,
-      dsQuestionDensity
-    );
-    const questionsAr = sanitizeAndValidateQuestionsList(
-      rawVariantQs.questionsAr
-    ).sanitizedQuestions;
-    const questionsFr = sanitizeAndValidateQuestionsList(
-      rawVariantQs.questionsFr
-    ).sanitizedQuestions;
-    const activeQs = isMission || isPureFr ? questionsFr : questionsAr;
-    const scaledPts = getScaledLessonPoints(l.weight, l, idx, orderedLessons);
-    const scaledWeightPct = getScaledLessonWeightPercent(
-      l.weight,
-      l,
-      idx,
-      orderedLessons
-    );
-    const qMetas = getQuestionBaremesAndLevels(
-      scaledWeightPct,
-      activeQs.length,
-      n1,
-      n2,
-      n3,
-      l.customQuestionBaremes,
-      l.customQuestionLevels
-    );
-    const ggbRes = getAutoGeoGebraResourceForLesson(
-      l,
-      geoGebraResourcesMap,
-      autoAttachGeoGebra
-    );
-    const ggbLatex = ggbRes
-      ? `\n\\noindent\\fbox{\\parbox{0.97\\textwidth}{\\footnotesize \\textbf{Support GeoGebra :} ${
-          isMission || isPureFr ? ggbRes.titleFr : ggbRes.titleAr
-        } ${
-          ggbRes.fileName
-            ? `(\\texttt{${ggbRes.fileName}})`
-            : ggbRes.interactiveUrl
-            ? `--- \\texttt{${ggbRes.interactiveUrl}}`
-            : ""
-        }}}`
-      : "";
 
-    const displayExNum = idx + 1 + exOffset;
-    const customExTitle = customExerciseTitles[idx]?.trim();
-    const ptsStr = formatQuarterPoints(scaledPts);
-    const resolvedIcon = resolveLessonHeaderIcon(l);
-    const iconLatex = resolvedIcon?.latexPrefix ? `${resolvedIcon.latexPrefix} ` : "";
-    const kzPtsBadge = formatKouziberCommaPoints(
-      scaledPts,
-      isMission || isPureFr,
-      true
-    );
-    const exHeader = isKouziberTheme
-      ? customExTitle
-        ? `${customExTitle} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
-        : isMission || isPureFr
-        ? `Exercice ${displayExNum} : ${l.lessonFr} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
-        : `التمرين ${displayExNum} : ${l.lessonAr} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
-      : customExTitle
-      ? `${iconLatex}${customExTitle} (${ptsStr} points — ${scaledWeightPct}\\%)`
-      : isMission || isPureFr
-      ? `${iconLatex}Exercice ${displayExNum} : ${l.lessonFr} (${ptsStr} points — ${scaledWeightPct}\\%)`
-      : `${iconLatex}التمرين ${displayExNum} : ${l.lessonAr} (${ptsStr} نقط — ${scaledWeightPct}\\%)`;
+    const exercisesLatexJoined = orderedLessons
+      .map((l, idx) => {
+        const rawVariantQs = getVariantQuestions(
+          l,
+          m,
+          shuffleQuestions,
+          variationSeed,
+          dsQuestionDensity
+        );
+        const questionsAr = sanitizeAndValidateQuestionsList(
+          rawVariantQs.questionsAr
+        ).sanitizedQuestions;
+        const questionsFr = sanitizeAndValidateQuestionsList(
+          rawVariantQs.questionsFr
+        ).sanitizedQuestions;
+        allModelQuestionsAr.push(...questionsAr);
+        allModelQuestionsFr.push(...questionsFr);
+        const activeQs = isMission || isPureFr ? questionsFr : questionsAr;
+        const structuredEx = isKouziberTheme
+          ? structureExerciseForKouziberPresentation(
+              activeQs,
+              isMission || isPureFr
+            )
+          : null;
+        const scaledPts = getScaledLessonPoints(l.weight, l, idx, orderedLessons);
+        const scaledWeightPct = getScaledLessonWeightPercent(
+          l.weight,
+          l,
+          idx,
+          orderedLessons
+        );
+        const qMetas = getQuestionBaremesAndLevels(
+          scaledWeightPct,
+          activeQs.length,
+          n1,
+          n2,
+          n3,
+          l.customQuestionBaremes,
+          l.customQuestionLevels
+        );
+        const ggbRes = getAutoGeoGebraResourceForLesson(
+          l,
+          geoGebraResourcesMap,
+          autoAttachGeoGebra
+        );
+        const ggbLatex = ggbRes
+          ? `\n\\noindent\\fbox{\\parbox{0.97\\textwidth}{\\footnotesize \\textbf{Support GeoGebra :} ${
+              isMission || isPureFr ? ggbRes.titleFr : ggbRes.titleAr
+            } ${
+              ggbRes.fileName
+                ? `(\\texttt{${ggbRes.fileName}})`
+                : ggbRes.interactiveUrl
+                ? `--- \\texttt{${ggbRes.interactiveUrl}}`
+                : ""
+            }}}`
+          : "";
 
-    const exQrConfig = exerciseSolutionQrs?.[`ex_${idx}`];
-    const exQrLatex =
-      exQrConfig && exQrConfig.enabled
-        ? `\n\\par\\vspace{0.15cm}\\noindent\\fbox{\\parbox{0.97\\linewidth}{\\footnotesize \\textbf{${
-            isMission || isPureFr
-              ? exQrConfig.customLabelFr || "Solution détaillée (QR Code) :"
-              : exQrConfig.customLabelAr || "الحل النموذجي المفصل (رمز QR) :"
-          }} \\texttt{${buildExerciseSolutionUrl(exQrConfig).replace(
-            /([%&#_])/g,
-            "\\$1"
-          )}}}}`
-        : "";
+        const displayExNum = idx + 1 + exOffset;
+        const customExTitle = customExerciseTitles[idx]?.trim();
+        const ptsStr = formatQuarterPoints(scaledPts);
+        const resolvedIcon = resolveLessonHeaderIcon(l);
+        const iconLatex = resolvedIcon?.latexPrefix ? `${resolvedIcon.latexPrefix} ` : "";
+        const kzPtsBadge = formatKouziberCommaPoints(
+          scaledPts,
+          isMission || isPureFr,
+          true
+        );
+        const exHeader = isKouziberTheme
+          ? customExTitle
+            ? `${customExTitle} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
+            : isMission || isPureFr
+            ? `Exercice ${displayExNum} : ${l.lessonFr} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
+            : `التمرين ${displayExNum} : ${l.lessonAr} \\hfill \\textcolor{red!80!black}{\\small (${kzPtsBadge})}`
+          : customExTitle
+          ? `${iconLatex}${customExTitle} (${ptsStr} points — ${scaledWeightPct}\\%)`
+          : isMission || isPureFr
+          ? `${iconLatex}Exercice ${displayExNum} : ${l.lessonFr} (${ptsStr} points — ${scaledWeightPct}\\%)`
+          : `${iconLatex}التمرين ${displayExNum} : ${l.lessonAr} (${ptsStr} نقط — ${scaledWeightPct}\\%)`;
 
-    const enumItems = `\\begin{enumerate}
+        const exQrConfig = exerciseSolutionQrs?.[`ex_${idx}`];
+        const exQrLatex =
+          exQrConfig && exQrConfig.enabled
+            ? `\n\\par\\vspace{0.15cm}\\noindent\\fbox{\\parbox{0.97\\linewidth}{\\footnotesize \\textbf{${
+                isMission || isPureFr
+                  ? exQrConfig.customLabelFr || "Solution détaillée (QR Code) :"
+                  : exQrConfig.customLabelAr || "الحل النموذجي المفصل (رمز QR) :"
+              }} \\texttt{${buildExerciseSolutionUrl(exQrConfig).replace(
+                /([%&#_])/g,
+                "\\$1"
+              )}}}}`
+            : "";
+
+        const exIntroLatex =
+          isKouziberTheme && structuredEx?.exerciseIntro
+            ? `\\noindent ${highlightBoxedFunctionInText(
+                structuredEx.exerciseIntro
+              )}\\par\\vspace{0.08cm}\n`
+            : "";
+
+        const enumItems = `${exIntroLatex}\\begin{enumerate}
 ${activeQs
   .map((q, qIdx) => {
     const meta = qMetas[qIdx];
     const parentPts = Number(meta?.points) || 1.0;
     const parentLvl = (meta?.level || "N1") as "N1" | "N2" | "N3";
+    const kzItem = structuredEx?.items[qIdx];
+    const effectiveQAr =
+      isKouziberTheme && !(isMission || isPureFr) && kzItem
+        ? kzItem.questionBody
+        : questionsAr[qIdx] || q;
+    const effectiveQFr =
+      isKouziberTheme && (isMission || isPureFr) && kzItem
+        ? kzItem.questionBody
+        : questionsFr[qIdx] || q;
     const decompRaw =
       subQuestionDecompositionMode !== "NONE"
         ? decomposeQuestionIntoSubQuestions({
-            questionAr: questionsAr[qIdx] || q,
-            questionFr: questionsFr[qIdx] || q,
+            questionAr: effectiveQAr,
+            questionFr: effectiveQFr,
             parentPoints: parentPts,
             parentLevel: parentLvl,
             mode: subQuestionDecompositionMode,
@@ -1227,9 +1355,25 @@ ${activeQs
               (sq) =>
                 `    \\item[\\textbf{${
                   isMission || isPureFr ? sq.labelFr : sq.labelAr
-                })}] ${isMission || isPureFr ? sq.textFr : sq.textAr}${
+                })}] ${
+                  isKouziberTheme
+                    ? highlightBoxedFunctionInText(
+                        normalizeKouziberDsText(
+                          isMission || isPureFr ? sq.textFr : sq.textAr,
+                          isMission || isPureFr
+                        )
+                      )
+                    : isMission || isPureFr
+                    ? sq.textFr
+                    : sq.textAr
+                }${
                   showQuestionBareme
-                    ? ` \\hfill \\textbf{[${sq.points} pt $\\cdot$ ${sq.level}]}`
+                    ? isKouziberTheme
+                      ? ` \\dotfill \\textcolor{mainblue}{\\textbf{(${formatKouziberCommaPoints(
+                          sq.points,
+                          isMission || isPureFr
+                        )})}}`
+                      : ` \\hfill \\textbf{[${sq.points} pt $\\cdot$ ${sq.level}]}`
                     : ""
                 }`
             )
@@ -1256,12 +1400,15 @@ ${activeQs
           isMission || isPureFr ? "lignes" : "أسطر"
         } $\\cdot$ ${meta?.level || "N1"}]}\\vspace{${wsSpec.heightCmLatex}}}}\\vspace{0.12cm}`
       : "";
-    const rawStrippedQ = stripLeadingQuestionIndex(q);
+    const rawStrippedQ = kzItem
+      ? kzItem.questionBody
+      : stripLeadingQuestionIndex(q);
     const styledStrippedQ = isKouziberTheme
       ? highlightBoxedFunctionInText(rawStrippedQ)
       : rawStrippedQ;
     const parallelSub =
-      isKouziberTheme && !(decomp && decomp.isDecomposed && decomp.subQuestions.length > 1)
+      isKouziberTheme &&
+      !(decomp && decomp.isDecomposed && decomp.subQuestions.length > 1)
         ? extractParallelMathSubItems(styledStrippedQ)
         : null;
     const itemMainTextLatex =
@@ -1278,7 +1425,18 @@ ${activeQs
           .map((it) => `    \\item ${it}`)
           .join("\n")}\n  \\end{itemize}\n  \\end{multicols}`
       : "";
-    return `  \\item ${
+    const partHeaderPrefixLatex = isKouziberTheme
+      ? `${
+          kzItem?.partBanner
+            ? `  \\item[] \\textbf{\\textcolor{teal!80!black}{\\underline{${kzItem.partBanner}}}}\n`
+            : ""
+        }${
+          kzItem?.partIntro
+            ? `  \\item[] ${highlightBoxedFunctionInText(kzItem.partIntro)}\n`
+            : ""
+        }`
+      : "";
+    return `${partHeaderPrefixLatex}  \\item ${
       fillBlanks && idx === 0 && qIdx === 0
         ? `\\textit{(${isMission || isPureFr ? "Preuve guidée à trous" : "برهان موجه بملء الفراغات"})} ${itemMainTextLatex}`
         : itemMainTextLatex
@@ -1287,21 +1445,56 @@ ${activeQs
   .join("\n")}
 \\end{enumerate}${ggbLatex}${exQrLatex}`;
 
-    const smartPageBreakPrefix =
-      smartBreakPlan && smartBreakPlan.recommendedBreakIndices.includes(idx)
-        ? `\\newpage % [SMART_PAGE_BREAK_${smartPageBreakConfig.paperFormat}]\n`
-        : "";
+        const smartPageBreakPrefix =
+          smartBreakPlan && smartBreakPlan.recommendedBreakIndices.includes(idx)
+            ? `\\newpage % [SMART_PAGE_BREAK_${smartPageBreakConfig.paperFormat}]\n`
+            : "";
 
-    if (isKouziberTheme || latexPackageTheme === "TCOLORBOX") {
-      return `${smartPageBreakPrefix}\\begin{exoBox}{${exHeader}}
+        if (isKouziberTheme || latexPackageTheme === "TCOLORBOX") {
+          return `${smartPageBreakPrefix}\\begin{exoBox}{${exHeader}}
 ${enumItems}
 \\end{exoBox}`;
-    }
+        }
 
-    return `${smartPageBreakPrefix}\\subsection*{${exHeader}}
+        return `${smartPageBreakPrefix}\\subsection*{${exHeader}}
 ${enumItems}`;
-  })
-  .join(isKouziberTheme ? "\n\n" : "\n\n\\vspace{0.25cm}\n")}${
+      })
+      .join(isKouziberTheme ? "\n\n" : "\n\n\\vspace{0.25cm}\n");
+
+    const needsAutoGridLatex =
+      isKouziberTheme &&
+      (printLayoutTemplateId === "KOUZIBER_SARITH20_CIRCUIT" ||
+        detectNeedsStudentCoordinateGrid(
+          allModelQuestionsAr,
+          allModelQuestionsFr
+        ));
+
+    return `% [SYNC_SECTION:HEADER]
+${renderLatexCartouche(m)}
+${isKouziberTheme ? "" : gradingStripLatex}
+% [SYNC_SECTION:EXERCISES]
+${
+  isKouziberTheme
+    ? ""
+    : `\\section*{${
+        isAr
+          ? `نص الفرض المحروس (${dsKey} - ${sem}) — النموذج (${modelArabicLabel(m)})`
+          : `Énoncé du Devoir Surveillé (${dsKey} - ${sem}) — Modèle ${m} ${
+              docLang === "BILINGUAL"
+                ? `(Bilingue : ${
+                    bilingualLayout === "SIDE_BY_SIDE"
+                      ? "côte à côte"
+                      : bilingualLayout === "QUESTION_BY_QUESTION"
+                      ? "question par question"
+                      : "deux versions"
+                  })`
+                : ""
+            }`
+      }}\n`
+}${qcmLatex}${
+      activeLayoutTpl.columnsCount === 2 ? "\n\\begin{multicols}{2}\n" : ""
+    }
+${exercisesLatexJoined}${
       activeLayoutTpl.columnsCount === 2 ? "\n\\end{multicols}\n" : ""
     }${synthLatex}${
       isKouziberTheme
@@ -1310,7 +1503,7 @@ ${enumItems}`;
               ? "« لا تستسلم، ثق بقدراتك --- حظاً موفقاً ! »"
               : "« N'abandonnez pas, faites confiance à vos capacités --- Bonne chance ! »"
           }}}\n\\end{center}${
-            printLayoutTemplateId === "KOUZIBER_SARITH20_CIRCUIT"
+            needsAutoGridLatex
               ? `\n\\newpage\n${buildStudentCoordinateGridLatex({
                   isFr: isMission || isPureFr,
                 })}`

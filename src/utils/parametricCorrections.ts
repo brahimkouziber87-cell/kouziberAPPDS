@@ -187,12 +187,12 @@ export function buildArithmeticCorrection(model: string, questionsFr: string[]):
       [0.25, { ar: "استنتاج أن $B$ مضاعف للعدد 6", fr: "Conclusion : $B$ multiple de 6" }],
     ]),
     sol(1, q(1, "PGCD / PPCM"), {
-      ar: `$a = ${p.a} = ${p.decA}$ و $b = ${p.b} = ${p.decB}$.\n$PGCD(a,b) = ${p.pgcdTex} = ${p.pgcd}$ و $PPCM(a,b) = ${p.ppcmTex} = ${p.ppcm}$ (تحقق: $${p.pgcd} \\times ${p.ppcm} = ${p.a} \\times ${p.b}$).\n$\\frac{${p.a}}{${p.b}} = \\frac{${p.a} \\div ${p.pgcd}}{${p.b} \\div ${p.pgcd}} = \\frac{10}{7}$ و $\\sqrt{${p.a} \\times ${p.b}} = ${p.sqrtCoeff}\\sqrt{70}$.`,
+      ar: `$a = ${p.a} = ${p.decA}$ و $b = ${p.b} = ${p.decB}$.\nالقاسم المشترك الأكبر $a \\wedge b = ${p.pgcdTex} = ${p.pgcd}$ والمضاعف المشترك الأصغر $a \\vee b = ${p.ppcmTex} = ${p.ppcm}$ (تحقق: $${p.pgcd} \\times ${p.ppcm} = ${p.a} \\times ${p.b}$).\n$\\frac{${p.a}}{${p.b}} = \\frac{${p.a} \\div ${p.pgcd}}{${p.b} \\div ${p.pgcd}} = \\frac{10}{7}$ و $\\sqrt{${p.a} \\times ${p.b}} = ${p.sqrtCoeff}\\sqrt{70}$.`,
       fr: `$a = ${p.a} = ${p.decA}$ et $b = ${p.b} = ${p.decB}$.\n$\\text{PGCD}(a,b) = ${p.pgcdTex} = ${p.pgcd}$ et $\\text{PPCM}(a,b) = ${p.ppcmTex} = ${p.ppcm}$ (contrôle : $${p.pgcd} \\times ${p.ppcm} = ${p.a} \\times ${p.b}$).\n$\\frac{${p.a}}{${p.b}} = \\frac{10}{7}$ et $\\sqrt{${p.a} \\times ${p.b}} = ${p.sqrtCoeff}\\sqrt{70}$.`,
     }, 1.25, [
       [0.5, { ar: "التفكيك إلى جداء عوامل أولية", fr: "Décompositions en facteurs premiers" }],
-      [0.25, { ar: "حساب PGCD", fr: "Calcul du PGCD" }],
-      [0.25, { ar: "حساب PPCM", fr: "Calcul du PPCM" }],
+      [0.25, { ar: "حساب القاسم المشترك الأكبر", fr: "Calcul du PGCD" }],
+      [0.25, { ar: "حساب المضاعف المشترك الأصغر", fr: "Calcul du PPCM" }],
       [0.25, { ar: "اختزال الكسر وتبسيط الجذر", fr: "Simplification de la fraction et de la racine" }],
     ]),
     sol(2, q(2, "Divisibilité"), {

@@ -12,6 +12,10 @@
 
 import katex from "katex";
 import { printHtmlDocument } from "./planning14208Print";
+import {
+  normalizeKouziberDsText,
+  structureExerciseForKouziberPresentation,
+} from "./kouziberDsFormulationEngine";
 
 export type KouziberAuthenticThemeId =
   | "KOUZIBER_PURPLE_MODERN_AB"
@@ -53,15 +57,15 @@ export function formatKouziberCommaPoints(
 }
 
 /**
- * يضع الدالة الرئيسية المعرفة في مقدمة السؤال أو التمرين داخل إطار رياضي أنيق \boxed{...}
- * كما في نماذج الأستاذ قزيبر إبراهيم: \( \boxed{f(x) = ...} \)
+ * يضع الدالة أو المتتالية الرئيسية المعرفة في مقدمة التمرين داخل إطار رياضي أنيق \boxed{...}
+ * كما في نماذج الأستاذ قزيبر إبراهيم: \( \boxed{f(x) = ...} \) أو \( \boxed{u_{n+1} = ...} \)
  */
 export function highlightBoxedFunctionInText(text: string): string {
   if (!text || text.includes("\\boxed")) return text;
-  // نؤطر أول تعريف صريح لدالة رئيسية مثل $f(x) = ...$ أو $g(x) = ...$ بعد ":"
   let boxedOnce = false;
+  // يلتقط التعريفات بعد ":" أو "بـ" أو "بما يلي" أو "par" للدوال f(x), g(x), h(x), P(x) والمتتاليات u_{n+1}, u_n (حتى بعد حد بدئي u_0)
   return text.replace(
-    /(:\s*)\$([fgFhHkP]\s*\(\s*x\s*\)\s*=\s*[^$]{3,95})\$/g,
+    /((?::|بـ|بما\s+يلي|par|définie\s+par)\s*:?\s*(?:\$[uvw]_\{?[01]\}?\s*=\s*[^$]{1,25}\$\s*(?:و|et|,|،)\s*)?)\$([fgFhHkP]\s*\(\s*x\s*\)\s*=\s*[^$]{3,115}|[uvw]_\{?n(?:\+1)?\}?\s*=\s*[^$]{4,115})\$/gi,
     (full, prefix: string, expr: string) => {
       if (boxedOnce || expr.includes("\\begin{cases}")) return full;
       boxedOnce = true;
@@ -77,9 +81,9 @@ export function highlightBoxedFunctionInText(text: string): string {
 export function extractParallelMathSubItems(
   questionText: string
 ): { stem: string; items: string[]; columns: 2 | 3 } | null {
-  if (!questionText || questionText.length > 340) return null;
+  if (!questionText || questionText.length > 360) return null;
   const colonIdx = questionText.indexOf(":");
-  if (colonIdx < 8 || colonIdx > 150) return null;
+  if (colonIdx < 6 || colonIdx > 165) return null;
   // تجنب كسر ":" الموجود داخل مكمم رياضي مثل (\forall x \in \R) :
   const beforeColon = questionText.slice(0, colonIdx);
   if ((beforeColon.match(/\$/g) || []).length % 2 !== 0) return null;
@@ -88,16 +92,44 @@ export function extractParallelMathSubItems(
   const tail = questionText.slice(colonIdx + 1).trim();
   if (!tail.includes("$")) return null;
 
-  const rawParts = tail
-    .split(/\s+(?:et|و|؛|;|\|)\s+(?=\$|\([E_1-9]+\))/g)
-    .map((s) => s.trim().replace(/[.;،]+$/, ""))
-    .filter((s) => s.length >= 4 && (s.match(/\$/g) || []).length % 2 === 0);
+  // تقسيم ذكي خارج حدود $...$ على الفواصل المتوازية (و / et / ؛ / ; / ,)
+  const rawParts: string[] = [];
+  let buf = "";
+  let inMath = false;
+  for (let i = 0; i < tail.length; i++) {
+    const ch = tail[i];
+    if (ch === "$" && tail[i - 1] !== "\\") {
+      inMath = !inMath;
+      buf += ch;
+      continue;
+    }
+    if (!inMath) {
+      const rest = tail.slice(i);
+      const sepMatch = rest.match(
+        /^(?:\s+(?:et|و)\s+|(?:\s*[؛;|،,]\s*(?:و\s+|et\s+)?))(?=\$|\([E_1-9A-Z]+\)|[A-Z]\s*=)/
+      );
+      if (sepMatch) {
+        const cleaned = buf.trim().replace(/[.;،]+$/, "");
+        if (cleaned) rawParts.push(cleaned);
+        buf = "";
+        i += sepMatch[0].length - 1;
+        continue;
+      }
+    }
+    buf += ch;
+  }
+  const lastCleaned = buf.trim().replace(/[.;،]+$/, "");
+  if (lastCleaned) rawParts.push(lastCleaned);
 
-  if (rawParts.length >= 2 && rawParts.length <= 4 && rawParts.every((p) => p.length <= 120)) {
+  const validParts = rawParts.filter(
+    (s) => s.length >= 4 && s.length <= 130 && (s.match(/\$/g) || []).length % 2 === 0
+  );
+
+  if (validParts.length >= 2 && validParts.length <= 4 && validParts.length === rawParts.length) {
     return {
       stem,
-      items: rawParts,
-      columns: rawParts.length === 3 ? 3 : 2,
+      items: validParts,
+      columns: validParts.length === 3 ? 3 : 2,
     };
   }
   return null;
@@ -455,24 +487,57 @@ export function buildKouziberVectorPrintHtml(
 
       const exercisesHtml = m.exercises
         .map((ex) => {
+          const cleanTitleFr = (ex.titleFr || "").trim();
+          const cleanTitleAr = (ex.titleAr || "").trim();
           const exTitle = isFr
-            ? `Exercice ${ex.number} : ${ex.titleFr}`
-            : `التمرين ${ex.number} : ${ex.titleAr}`;
+            ? cleanTitleFr
+              ? `Exercice ${ex.number} : ${cleanTitleFr}`
+              : `Exercice ${ex.number}`
+            : cleanTitleAr
+            ? `التمرين ${ex.number} : ${cleanTitleAr}`
+            : `التمرين ${ex.number}`;
           const ptsLabel = formatKouziberCommaPoints(ex.totalPoints, isFr, true);
+
+          const structured = structureExerciseForKouziberPresentation(
+            ex.questions.map((q) => (isFr ? q.textFr : q.textAr)),
+            isFr
+          );
+          const exIntroHtml = structured.exerciseIntro
+            ? `<div class="kz-ex-intro">${renderMathProseToVectorHtml(
+                structured.exerciseIntro
+              )}</div>`
+            : "";
 
           const qsHtml = ex.questions
             .map((q, qIdx) => {
-              const qText = isFr ? q.textFr : q.textAr;
+              const kzItem = structured.items[qIdx];
+              const qText = kzItem
+                ? kzItem.questionBody
+                : normalizeKouziberDsText(isFr ? q.textFr : q.textAr, isFr);
               const qBareme = formatKouziberCommaPoints(q.points, isFr);
               const parallel = !q.subQuestions?.length
                 ? extractParallelMathSubItems(qText)
                 : null;
+              const partPrefixHtml = `${
+                kzItem?.partBanner
+                  ? `<li class="kz-part-banner">❖ ${escapeXml(kzItem.partBanner)}</li>`
+                  : ""
+              }${
+                kzItem?.partIntro
+                  ? `<li class="kz-part-intro">${renderMathProseToVectorHtml(
+                      kzItem.partIntro
+                    )}</li>`
+                  : ""
+              }`;
 
               if (q.subQuestions && q.subQuestions.length > 0) {
                 const subHtml = q.subQuestions
                   .map((sq) => {
                     const sqLabel = isFr ? `${sq.labelFr})` : `${sq.labelAr})`;
-                    const sqText = isFr ? sq.textFr : sq.textAr;
+                    const sqText = normalizeKouziberDsText(
+                      isFr ? sq.textFr : sq.textAr,
+                      isFr
+                    );
                     const sqPts = formatKouziberCommaPoints(sq.points, isFr);
                     return `<li class="kz-q-row kz-sub-row">
                       <span class="kz-q-num">${escapeXml(sqLabel)}</span>
@@ -482,7 +547,7 @@ export function buildKouziberVectorPrintHtml(
                     </li>`;
                   })
                   .join("");
-                return `<li class="kz-q-block">
+                return `${partPrefixHtml}<li class="kz-q-block">
                   <div class="kz-q-row">
                     <span class="kz-q-num">${qIdx + 1}.</span>
                     <span class="kz-q-body">${renderMathProseToVectorHtml(qText)}</span>
@@ -498,7 +563,7 @@ export function buildKouziberVectorPrintHtml(
                       `<div class="kz-col-item">• ${renderMathProseToVectorHtml(it)}</div>`
                   )
                   .join("");
-                return `<li class="kz-q-block">
+                return `${partPrefixHtml}<li class="kz-q-block">
                   <div class="kz-q-row">
                     <span class="kz-q-num">${qIdx + 1}.</span>
                     <span class="kz-q-body"><strong>${renderMathProseToVectorHtml(
@@ -511,7 +576,7 @@ export function buildKouziberVectorPrintHtml(
                 </li>`;
               }
 
-              return `<li class="kz-q-row">
+              return `${partPrefixHtml}<li class="kz-q-row">
                 <span class="kz-q-num">${qIdx + 1}.</span>
                 <span class="kz-q-body">${renderMathProseToVectorHtml(qText)}</span>
                 <span class="kz-dots"></span>
@@ -522,13 +587,13 @@ export function buildKouziberVectorPrintHtml(
 
           const bodyContent =
             ex.inlineGraphVariant !== undefined && ex.inlineGraphVariant !== null
-              ? `<div class="kz-graph-split">
+              ? `${exIntroHtml}<div class="kz-graph-split">
                   <ol class="kz-q-list">${qsHtml}</ol>
                   <div class="kz-graph-col">${buildParabolaGraphReadingSvg(
                     ex.inlineGraphVariant
                   )}</div>
                 </div>`
-              : `<ol class="kz-q-list">${qsHtml}</ol>`;
+              : `${exIntroHtml}<ol class="kz-q-list">${qsHtml}</ol>`;
 
           if (themeId === "KOUZIBER_SARITH20_CIRCUIT") {
             return `<section class="kz-ex-card kz-ex-circuit">
@@ -757,6 +822,9 @@ export function buildKouziberVectorPrintHtml(
     .kz-ex-head { background: #f0fdfa; border-bottom: 1px solid #99f6e4; padding: 3px 9px; display: flex; align-items: center; justify-content: space-between; font-weight: 900; font-size: 12px; }
     .kz-ex-title { color: #1d4ed8; }
     .kz-ex-score { color: #dc2626; font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
+    .kz-ex-intro { padding: 4px 10px 3px; font-size: 11.2px; font-weight: 700; color: #0f172a; line-height: 1.48; border-bottom: 0.8px dashed #cbd5e1; background: #f8fafc; }
+    .kz-part-banner { list-style: none; margin-top: 3px; padding: 1.5px 7px; display: inline-block; align-self: flex-start; border-radius: 4px; background: #f0fdfa; border: 1px solid #99f6e4; color: #0f766e; font-weight: 900; font-size: 11px; }
+    .kz-part-intro { list-style: none; font-size: 11.1px; font-weight: 700; color: #0f172a; padding: 1px 2px 2px; line-height: 1.45; }
     .kz-q-list { list-style: none; margin: 0; padding: 4px 9px 5px; display: flex; flex-direction: column; gap: 3px; font-size: 11.2px; line-height: 1.48; }
     .kz-sub-list { list-style: none; margin: 2px 0 1px; padding-${
       isFr ? "left" : "right"

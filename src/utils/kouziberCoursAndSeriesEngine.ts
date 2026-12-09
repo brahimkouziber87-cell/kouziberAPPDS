@@ -396,6 +396,216 @@ export function buildCoursePedagogicalFigureSvg(
         <text x="86" y="150" font-size="11" font-weight="700" fill="#1d4ed8">(C)</text>
       </svg>`;
     }
+
+    case "TRIG_UNIT_CIRCLE": {
+      const cap = isAr ? "الدائرة المثلثية : M(cos x, sin x)" : "Cercle trigonométrique : M(cos x, sin x)";
+      return `<svg viewBox="0 0 340 190" class="w-full max-w-[330px] mx-auto h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="332" height="182" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <!-- المحاور -->
+        <line x1="75" y1="95" x2="265" y2="95" stroke="#475569" stroke-width="1.5"/>
+        <line x1="170" y1="168" x2="170" y2="18" stroke="#475569" stroke-width="1.5"/>
+        <polygon points="265,95 258,91 258,99" fill="#475569"/>
+        <polygon points="170,18 166,25 174,25" fill="#475569"/>
+        <!-- الدائرة المثلثية R=62 -->
+        <circle cx="170" cy="95" r="62" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.2"/>
+        <!-- النقطة M عند الزاوية 40 درجة: cos=0.766 => dx=47.5, sin=0.643 => dy=39.8 -->
+        <line x1="170" y1="95" x2="217.5" y2="55.2" stroke="#1d4ed8" stroke-width="2"/>
+        <line x1="217.5" y1="55.2" x2="217.5" y2="95" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4,3"/>
+        <line x1="217.5" y1="55.2" x2="170" y2="55.2" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="4,3"/>
+        <path d="M 192 95 A 22 22 0 0 0 186.8 80.8" fill="none" stroke="#ea580c" stroke-width="2"/>
+        <circle cx="217.5" cy="55.2" r="4" fill="#dc2626"/>
+        <circle cx="170" cy="95" r="3" fill="#0f172a"/>
+        <text x="224" y="52" font-size="11.5" font-weight="800" fill="#dc2626">M(x)</text>
+        <text x="195" y="88" font-size="10.5" font-weight="800" fill="#ea580c">x</text>
+        <text x="217" y="109" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dc2626">cos x</text>
+        <text x="150" y="58" text-anchor="end" font-size="10.5" font-weight="700" fill="#7c3aed">sin x</text>
+        <text x="237" y="108" font-size="10" fill="#334155">1</text>
+        <text x="176" y="30" font-size="10" fill="#334155">1</text>
+        <text x="170" y="180" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">${escapeXml(cap)}</text>
+      </svg>`;
+    }
+
+    case "LN_EXP_SYMMETRY": {
+      const cap = isAr ? "التماثل بالنسبة للمنصف الأول (D) : y = x" : "Symétrie par rapport à la 1re bissectrice y = x";
+      return `<svg viewBox="0 0 350 190" class="w-full max-w-[340px] mx-auto h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="342" height="182" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <!-- المحاور O(145, 118), scale=28px -->
+        <line x1="35" y1="118" x2="325" y2="118" stroke="#475569" stroke-width="1.4"/>
+        <line x1="145" y1="168" x2="145" y2="16" stroke="#475569" stroke-width="1.4"/>
+        <!-- المنصف الأول y = x -->
+        <line x1="85" y1="178" x2="255" y2="8" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4"/>
+        <!-- منحنى y = exp(x) -->
+        <path d="M 55 117 C 95 116 125 111 145 90 C 165 69 178 42 188 18" fill="none" stroke="#dc2626" stroke-width="2.4"/>
+        <!-- منحنى y = ln(x) -->
+        <path d="M 152 166 C 156 142 162 126 173 118 C 195 102 245 86 310 74" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+        <!-- النقطتان (0,1) و (1,0) -->
+        <circle cx="145" cy="90" r="3.8" fill="#dc2626"/>
+        <circle cx="173" cy="118" r="3.8" fill="#1d4ed8"/>
+        <line x1="145" y1="90" x2="173" y2="118" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <text x="194" y="30" font-size="11.5" font-weight="800" fill="#dc2626">y = eˣ</text>
+        <text x="278" y="68" font-size="11.5" font-weight="800" fill="#1d4ed8">y = ln(x)</text>
+        <text x="252" y="25" font-size="10.5" font-weight="700" fill="#64748b">y = x</text>
+        <text x="132" y="92" text-anchor="end" font-size="10" font-weight="700" fill="#dc2626">1</text>
+        <text x="173" y="132" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">1</text>
+        <text x="175" y="180" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155">${escapeXml(cap)}</text>
+      </svg>`;
+    }
+
+    case "TVI_CONTINUITY_CURVE": {
+      const cap = isAr ? "مبرهنة القيم الوسيطية : حل وحيد α في ]a ; b[" : "TVI : unique solution α dans ]a ; b[";
+      return `<svg viewBox="0 0 360 180" class="w-full max-w-[345px] mx-auto h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="352" height="172" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="32" y1="100" x2="335" y2="100" stroke="#334155" stroke-width="1.5"/>
+        <line x1="72" y1="158" x2="72" y2="18" stroke="#334155" stroke-width="1.5"/>
+        <!-- منحنى متصل وتزايدي قطعا يمر من (a, f(a)<0) إلى (b, f(b)>0) -->
+        <path d="M 105 144 C 155 138 182 118 206 100 C 232 80 264 48 296 34" fill="none" stroke="#0f766e" stroke-width="2.6"/>
+        <!-- خطوط متقطعة عند a و b -->
+        <line x1="105" y1="100" x2="105" y2="144" stroke="#64748b" stroke-dasharray="4,3"/>
+        <line x1="72" y1="144" x2="105" y2="144" stroke="#64748b" stroke-dasharray="4,3"/>
+        <line x1="296" y1="100" x2="296" y2="34" stroke="#64748b" stroke-dasharray="4,3"/>
+        <line x1="72" y1="34" x2="296" y2="34" stroke="#64748b" stroke-dasharray="4,3"/>
+        <circle cx="105" cy="144" r="3.5" fill="#0f766e"/>
+        <circle cx="296" cy="34" r="3.5" fill="#0f766e"/>
+        <circle cx="206" cy="100" r="4.8" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
+        <text x="105" y="92" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">a</text>
+        <text x="296" y="114" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">b</text>
+        <text x="206" y="117" text-anchor="middle" font-size="12" font-weight="900" fill="#dc2626">α</text>
+        <text x="66" y="147" text-anchor="end" font-size="10" font-weight="700" fill="#dc2626">f(a)&lt;0</text>
+        <text x="66" y="38" text-anchor="end" font-size="10" font-weight="700" fill="#15803d">f(b)&gt;0</text>
+        <text x="180" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">${escapeXml(cap)}</text>
+      </svg>`;
+    }
+
+    case "INTEGRAL_AREA_CURVE": {
+      const cap = isAr ? "التأويل الهندسي للتكامل : مساحة الحيز A" : "Interprétation géométrique : aire A = ∫ f(x) dx";
+      return `<svg viewBox="0 0 360 180" class="w-full max-w-[345px] mx-auto h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="352" height="172" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <!-- المساحة المظللة تحت المنحنى بين a=110 و b=275 -->
+        <path d="M 110 138 L 110 74 C 155 44 215 38 275 68 L 275 138 Z" fill="#ccfbf1" stroke="none"/>
+        <!-- المحاور -->
+        <line x1="35" y1="138" x2="335" y2="138" stroke="#334155" stroke-width="1.5"/>
+        <line x1="65" y1="158" x2="65" y2="18" stroke="#334155" stroke-width="1.5"/>
+        <!-- المنحنى -->
+        <path d="M 75 96 C 125 56 205 32 315 84" fill="none" stroke="#0f766e" stroke-width="2.6"/>
+        <line x1="110" y1="138" x2="110" y2="74" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <line x1="275" y1="138" x2="275" y2="68" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <text x="110" y="152" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">a</text>
+        <text x="275" y="152" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">b</text>
+        <text x="192" y="102" text-anchor="middle" font-size="13" font-weight="900" fill="#0f766e">A = ∫ₐᵇ f(x) dx</text>
+        <text x="305" y="64" font-size="11.5" font-weight="800" fill="#0f766e">(Cf)</text>
+        <text x="180" y="170" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155">${escapeXml(cap)}</text>
+      </svg>`;
+    }
+
+    case "COBWEB_SUITE_CONVERGENCE": {
+      const cap = isAr ? "تقارب المتتالية الترجعية u_{n+1} = f(u_n) نحو ℓ" : "Convergence en escalier de u_{n+1}=f(u_n) vers ℓ";
+      return `<svg viewBox="0 0 350 185" class="w-full max-w-[335px] mx-auto h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="342" height="177" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <!-- المحاور O(55, 148) -->
+        <line x1="35" y1="148" x2="325" y2="148" stroke="#334155" stroke-width="1.4"/>
+        <line x1="55" y1="164" x2="55" y2="18" stroke="#334155" stroke-width="1.4"/>
+        <!-- المستقيم y = x -->
+        <line x1="55" y1="148" x2="185" y2="18" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,3"/>
+        <!-- منحنى الدالة f يقطع y=x في (160, 43) -->
+        <path d="M 55 112 Q 115 62 280 28" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+        <!-- الدرج u0 -> u1 -> u2 -> l -->
+        <polyline fill="none" stroke="#dc2626" stroke-width="1.8" points="78,148 78,94 109,94 109,72 131,72 131,58 145,58 145,50"/>
+        <line x1="160" y1="148" x2="160" y2="43" stroke="#15803d" stroke-width="1.4" stroke-dasharray="3,3"/>
+        <circle cx="160" cy="43" r="4" fill="#15803d"/>
+        <text x="78" y="160" text-anchor="middle" font-size="10.5" font-weight="800" fill="#dc2626">u₀</text>
+        <text x="109" y="160" text-anchor="middle" font-size="10.5" font-weight="800" fill="#dc2626">u₁</text>
+        <text x="160" y="160" text-anchor="middle" font-size="11.5" font-weight="900" fill="#15803d">ℓ</text>
+        <text x="275" y="45" font-size="11" font-weight="800" fill="#1d4ed8">y = f(x)</text>
+        <text x="192" y="28" font-size="10.5" font-weight="700" fill="#64748b">y = x</text>
+        <text x="175" y="175" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155">${escapeXml(cap)}</text>
+      </svg>`;
+    }
+
+    case "COMPLEX_ARGAND_ROTATION": {
+      const cap = isAr ? "المستوى العقدي : المعيار |z| والعمدة θ والدوران z' = e^{iα} z" : "Plan complexe : module |z|, argument θ et rotation z' = e^{iα}z";
+      return `<svg viewBox="0 0 360 185" class="w-full max-w-[345px] mx-auto h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="352" height="177" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <!-- المحاور O(110, 138) -->
+        <line x1="40" y1="138" x2="325" y2="138" stroke="#475569" stroke-width="1.4"/>
+        <line x1="110" y1="162" x2="110" y2="18" stroke="#475569" stroke-width="1.4"/>
+        <!-- قوس الدوران R=105 -->
+        <path d="M 205 94 A 105 105 0 0 0 154 43" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5,3"/>
+        <!-- الشعاع OM(z) والشعاع OM'(z') -->
+        <line x1="110" y1="138" x2="205" y2="94" stroke="#1d4ed8" stroke-width="2.2"/>
+        <line x1="110" y1="138" x2="154" y2="43" stroke="#dc2626" stroke-width="2.2"/>
+        <!-- زاوية العمدة والدوران -->
+        <path d="M 142 138 A 32 32 0 0 0 139 124" fill="none" stroke="#1d4ed8" stroke-width="1.8"/>
+        <path d="M 150 119 A 44 44 0 0 0 129 98" fill="none" stroke="#7c3aed" stroke-width="2"/>
+        <circle cx="110" cy="138" r="3" fill="#0f172a"/>
+        <circle cx="205" cy="94" r="4" fill="#1d4ed8"/>
+        <circle cx="154" cy="43" r="4" fill="#dc2626"/>
+        <text x="214" y="96" font-size="11.5" font-weight="800" fill="#1d4ed8">M(z)</text>
+        <text x="163" y="42" font-size="11.5" font-weight="800" fill="#dc2626">M'(z' = eⁱᵅz)</text>
+        <text x="148" y="133" font-size="10.5" font-weight="800" fill="#1d4ed8">θ</text>
+        <text x="144" y="106" font-size="11" font-weight="800" fill="#7c3aed">α</text>
+        <text x="315" y="130" font-size="10" font-weight="700" fill="#475569">Re</text>
+        <text x="118" y="26" font-size="10" font-weight="700" fill="#475569">Im</text>
+        <text x="180" y="175" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${escapeXml(cap)}</text>
+      </svg>`;
+    }
+
+    case "SPACE_SPHERE_TANGENT_PLANE": {
+      const cap = isAr ? "تقاطع الفلكة (S) والمستوى (P) : r = √(R² − d²)" : "Section sphère (S) / plan (P) : r = √(R² − d²)";
+      return `<svg viewBox="0 0 360 190" class="w-full max-w-[345px] mx-auto h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="352" height="182" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <!-- المستوى (P) كمتوازي أضلاع -->
+        <polygon points="55,142 265,142 315,98 105,98" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+        <!-- الفلكة (S) مركزها (180, 76) شعاعها 62 -->
+        <circle cx="180" cy="76" r="62" fill="#eff6ff" fill-opacity="0.55" stroke="#1d4ed8" stroke-width="2.2"/>
+        <!-- دائرة التقاطع (C) -->
+        <ellipse cx="180" cy="118" rx="45" ry="13" fill="#dbeafe" fill-opacity="0.7" stroke="#dc2626" stroke-width="2"/>
+        <!-- المسافة d = Omega H والشعاع R و r -->
+        <line x1="180" y1="76" x2="180" y2="118" stroke="#0f172a" stroke-width="1.9"/>
+        <line x1="180" y1="118" x2="225" y2="118" stroke="#dc2626" stroke-width="2"/>
+        <line x1="180" y1="76" x2="225" y2="118" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <polyline fill="none" stroke="#0f172a" stroke-width="1.3" points="180,111 187,111 187,118"/>
+        <circle cx="180" cy="76" r="3.6" fill="#0f172a"/>
+        <circle cx="180" cy="118" r="3.6" fill="#dc2626"/>
+        <text x="166" y="75" font-size="11.5" font-weight="800" fill="#0f172a">Ω</text>
+        <text x="168" y="128" font-size="11" font-weight="800" fill="#dc2626">H</text>
+        <text x="171" y="100" font-size="10.5" font-weight="800" fill="#0f172a">d</text>
+        <text x="202" y="114" font-size="10.5" font-weight="800" fill="#dc2626">r</text>
+        <text x="208" y="95" font-size="10.5" font-weight="800" fill="#1d4ed8">R</text>
+        <text x="292" y="112" font-size="11" font-weight="800" fill="#0f766e">(P)</text>
+        <text x="122" y="34" font-size="11" font-weight="800" fill="#1d4ed8">(S)</text>
+        <text x="180" y="178" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155">${escapeXml(cap)}</text>
+      </svg>`;
+    }
+
+    case "PROBABILITY_WEIGHTED_TREE": {
+      const cap = isAr ? "شجرة الاحتمالات المرجحة : P(B) = P(A)P_A(B) + P(Ā)P_Ā(B)" : "Arbre pondéré : P(B) = P(A)P_A(B) + P(Ā)P_Ā(B)";
+      return `<svg viewBox="0 0 360 185" class="w-full max-w-[345px] mx-auto h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="352" height="177" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <!-- الجذر -->
+        <circle cx="42" cy="88" r="4" fill="#0f172a"/>
+        <!-- المستوى الأول -->
+        <line x1="42" y1="88" x2="145" y2="48" stroke="#1d4ed8" stroke-width="2"/>
+        <line x1="42" y1="88" x2="145" y2="128" stroke="#64748b" stroke-width="2"/>
+        <text x="90" y="60" font-size="10" font-weight="700" fill="#1d4ed8">P(A)</text>
+        <text x="88" y="122" font-size="10" font-weight="700" fill="#475569">P(Ā)</text>
+        <text x="155" y="52" font-size="12" font-weight="900" fill="#1d4ed8">A</text>
+        <text x="155" y="132" font-size="12" font-weight="900" fill="#475569">Ā</text>
+        <!-- المستوى الثاني -->
+        <line x1="170" y1="48" x2="275" y2="26" stroke="#0f766e" stroke-width="2"/>
+        <line x1="170" y1="48" x2="275" y2="70" stroke="#94a3b8" stroke-width="1.6"/>
+        <line x1="170" y1="128" x2="275" y2="106" stroke="#0f766e" stroke-width="2"/>
+        <line x1="170" y1="128" x2="275" y2="150" stroke="#94a3b8" stroke-width="1.6"/>
+        <text x="218" y="31" font-size="9.5" font-weight="700" fill="#0f766e">P_A(B)</text>
+        <text x="218" y="72" font-size="9.5" font-weight="700" fill="#64748b">P_A(B̄)</text>
+        <text x="218" y="111" font-size="9.5" font-weight="700" fill="#0f766e">P_Ā(B)</text>
+        <text x="218" y="152" font-size="9.5" font-weight="700" fill="#64748b">P_Ā(B̄)</text>
+        <text x="285" y="30" font-size="11.5" font-weight="800" fill="#0f766e">B (A∩B)</text>
+        <text x="285" y="74" font-size="11" font-weight="700" fill="#64748b">B̄</text>
+        <text x="285" y="110" font-size="11.5" font-weight="800" fill="#0f766e">B (Ā∩B)</text>
+        <text x="285" y="154" font-size="11" font-weight="700" fill="#64748b">B̄</text>
+        <text x="180" y="176" text-anchor="middle" font-size="9.8" font-weight="700" fill="#334155">${escapeXml(cap)}</text>
+      </svg>`;
+    }
   }
 }
 
@@ -526,6 +736,121 @@ $${F}$ & $${F}$ & $${T}$ & $${F}$ & $${F}$ & $${T}$ & $${T}$ \\\\ \\hline
   \\draw[very thick, red!80!black] (0.23,2.03) -- (2.03,0.23) node[right] {$(T)$};
   \\fill (0,0) circle (2pt) node[below left] {$\\Omega$};
   \\fill[red!80!black] (1.13,1.13) circle (2.2pt) node[above right] {$A$};
+\\end{tikzpicture}
+\\end{center}`;
+
+    case "TRIG_UNIT_CIRCLE":
+      return `\\begin{center}
+\\begin{tikzpicture}[scale=1.45]
+  \\draw[->] (-1.35,0) -- (1.45,0);
+  \\draw[->] (0,-1.3) -- (0,1.35);
+  \\draw[thick, teal!80!black, fill=teal!5] (0,0) circle (1cm);
+  \\draw[thick, blue!75!black] (0,0) -- (40:1) node[above right] {$M(x)$};
+  \\draw[dashed, red!75!black] (40:1) -- ({cos(40)},0) node[below] {$\\cos x$};
+  \\draw[dashed, violet!80!black] (40:1) -- (0,{sin(40)}) node[left] {$\\sin x$};
+  \\draw[thick, orange!85!black] (0.35,0) arc (0:40:0.35);
+  \\fill[red!80!black] (40:1) circle (1.8pt);
+\\end{tikzpicture}
+\\end{center}`;
+
+    case "LN_EXP_SYMMETRY":
+      return `\\begin{center}
+\\begin{tikzpicture}[scale=0.72]
+  \\draw[->] (-2.2,0) -- (4.2,0) node[right] {$x$};
+  \\draw[->] (0,-2.0) -- (0,3.6) node[above] {$y$};
+  \\draw[dashed, gray] (-1.8,-1.8) -- (3.3,3.3) node[right] {$y=x$};
+  \\draw[very thick, red!80!black, domain=-2:1.25, samples=60] plot (\\x, {exp(\\x)}) node[right] {$y=e^x$};
+  \\draw[very thick, blue!75!black, domain=0.18:3.8, samples=60] plot (\\x, {ln(\\x)}) node[right] {$y=\\ln x$};
+  \\fill[red!80!black] (0,1) circle (2.2pt) node[left] {$1$};
+  \\fill[blue!75!black] (1,0) circle (2.2pt) node[below] {$1$};
+\\end{tikzpicture}
+\\end{center}`;
+
+    case "TVI_CONTINUITY_CURVE":
+      return `\\begin{center}
+\\begin{tikzpicture}[scale=0.82]
+  \\draw[->] (-0.4,0) -- (5.2,0) node[right] {$x$};
+  \\draw[->] (0,-1.8) -- (0,2.2) node[above] {$y$};
+  \\draw[very thick, teal!80!black] (0.8,-1.2) .. controls (2.0,-0.9) and (3.1,1.0) .. (4.4,1.7);
+  \\draw[dashed, gray] (0.8,0) node[above] {$a$} -- (0.8,-1.2) -- (0,-1.2) node[left] {$f(a)<0$};
+  \\draw[dashed, gray] (4.4,0) node[below] {$b$} -- (4.4,1.7) -- (0,1.7) node[left] {$f(b)>0$};
+  \\fill[red!80!black] (2.48,0) circle (2.5pt) node[below right] {$\\alpha$};
+\\end{tikzpicture}
+\\end{center}`;
+
+    case "INTEGRAL_AREA_CURVE":
+      return `\\begin{center}
+\\begin{tikzpicture}[scale=0.82]
+  \\fill[teal!15] (1.0,0) -- plot[domain=1.0:4.0, samples=40] (\\x, {1.5 + 0.5*sin(deg(\\x))}) -- (4.0,0) -- cycle;
+  \\draw[->] (-0.3,0) -- (5.0,0) node[right] {$x$};
+  \\draw[->] (0,-0.3) -- (0,2.6) node[above] {$y$};
+  \\draw[very thick, teal!80!black, domain=0.4:4.6, samples=50] plot (\\x, {1.5 + 0.5*sin(deg(\\x))}) node[right] {$(C_f)$};
+  \\draw[dashed, teal!80!black] (1.0,0) node[below] {$a$} -- (1.0,1.92);
+  \\draw[dashed, teal!80!black] (4.0,0) node[below] {$b$} -- (4.0,1.12);
+  \\node[teal!90!black] at (2.5,0.75) {$\\mathcal{A} = \\int_a^b f(x)\\,dx$};
+\\end{tikzpicture}
+\\end{center}`;
+
+    case "COBWEB_SUITE_CONVERGENCE":
+      return `\\begin{center}
+\\begin{tikzpicture}[scale=0.82]
+  \\draw[->] (-0.2,0) -- (4.5,0) node[right] {$x$};
+  \\draw[->] (0,-0.2) -- (0,3.6) node[above] {$y$};
+  \\draw[dashed, gray] (0,0) -- (3.3,3.3) node[right] {$y=x$};
+  \\draw[very thick, blue!75!black, domain=0:4.2, samples=50] plot (\\x, {1.2 + 0.52*\\x}) node[right] {$y=f(x)$};
+  \\draw[thick, red!80!black] (0.5,0) -- (0.5,1.46) -- (1.46,1.46) -- (1.46,1.96) -- (1.96,1.96) -- (1.96,2.22);
+  \\draw[dashed, green!55!black] (2.5,0) node[below] {$\\ell$} -- (2.5,2.5);
+  \\fill[green!55!black] (2.5,2.5) circle (2.2pt);
+  \\node[below, red!80!black] at (0.5,0) {$u_0$};
+  \\node[below, red!80!black] at (1.46,0) {$u_1$};
+\\end{tikzpicture}
+\\end{center}`;
+
+    case "COMPLEX_ARGAND_ROTATION":
+      return `\\begin{center}
+\\begin{tikzpicture}[scale=0.85]
+  \\draw[->] (-0.5,0) -- (4.2,0) node[right] {$\\mathrm{Re}$};
+  \\draw[->] (0,-0.4) -- (0,3.4) node[above] {$\\mathrm{Im}$};
+  \\draw[very thick, blue!75!black] (0,0) -- (25:3.0) node[right] {$M(z)$};
+  \\draw[very thick, red!80!black] (0,0) -- (70:3.0) node[above right] {$M'(e^{i\\alpha}z)$};
+  \\draw[dashed, violet!80!black, ->] (25:3.0) arc (25:70:3.0);
+  \\draw[thick, blue!75!black] (0.85,0) arc (0:25:0.85);
+  \\draw[thick, violet!80!black] (25:1.3) arc (25:70:1.3);
+  \\node[blue!75!black] at (12:1.15) {$\\theta$};
+  \\node[violet!80!black] at (48:1.6) {$\\alpha$};
+\\end{tikzpicture}
+\\end{center}`;
+
+    case "SPACE_SPHERE_TANGENT_PLANE":
+      return `\\begin{center}
+\\begin{tikzpicture}[scale=0.82]
+  \\draw[thick, teal!80!black, fill=teal!6] (-2.4,-1.2) -- (1.8,-1.2) -- (2.8,-0.2) -- (-1.4,-0.2) -- cycle;
+  \\draw[thick, blue!75!black, fill=blue!6, fill opacity=0.5] (0,0.6) circle (1.6cm);
+  \\draw[thick, red!80!black] (0,-0.65) ellipse (1.05cm and 0.3cm);
+  \\draw[thick] (0,0.6) -- (0,-0.65) node[midway, left] {$d$};
+  \\draw[thick, red!80!black] (0,-0.65) -- (1.05,-0.65) node[midway, below] {$r$};
+  \\draw[dashed, blue!75!black] (0,0.6) -- (1.05,-0.65) node[midway, above right] {$R$};
+  \\fill (0,0.6) circle (2pt) node[above] {$\\Omega$};
+  \\fill[red!80!black] (0,-0.65) circle (2pt) node[below left] {$H$};
+\\end{tikzpicture}
+\\end{center}`;
+
+    case "PROBABILITY_WEIGHTED_TREE":
+      return `\\begin{center}
+\\begin{tikzpicture}[scale=0.82]
+  \\coordinate (O) at (0,0);
+  \\coordinate (A) at (2.2,1.0);
+  \\coordinate (NA) at (2.2,-1.0);
+  \\coordinate (AB) at (4.8,1.5);
+  \\coordinate (ANB) at (4.8,0.5);
+  \\coordinate (NAB) at (4.8,-0.5);
+  \\coordinate (NANB) at (4.8,-1.5);
+  \\draw[thick, blue!75!black] (O) -- (A) node[midway, above left] {$P(A)$} node[right] {$A$};
+  \\draw[thick, gray] (O) -- (NA) node[midway, below left] {$P(\\overline{A})$} node[right] {$\\overline{A}$};
+  \\draw[thick, teal!80!black] (2.6,1.0) -- (AB) node[midway, above] {$P_A(B)$} node[right] {$B$};
+  \\draw[thick, gray] (2.6,1.0) -- (ANB) node[midway, below] {$P_A(\\overline{B})$} node[right] {$\\overline{B}$};
+  \\draw[thick, teal!80!black] (2.6,-1.0) -- (NAB) node[midway, above] {$P_{\\overline{A}}(B)$} node[right] {$B$};
+  \\draw[thick, gray] (2.6,-1.0) -- (NANB) node[midway, below] {$P_{\\overline{A}}(\\overline{B})$} node[right] {$\\overline{B}$};
 \\end{tikzpicture}
 \\end{center}`;
   }

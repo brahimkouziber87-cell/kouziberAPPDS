@@ -4937,6 +4937,412 @@ try {
 }
 
 
+// ----------------------------------------------------------------------
+// 58. KOUZIBER UNIFIED SUITE, 16 CHAPTERS, 15 FIGURES, 5 DIAGNOSTIC TRACKS & 100% SOLUTIONS
+// ----------------------------------------------------------------------
+console.log("\n--- 58. Testing Kouziber Unified Suite, 16 Chapters, 15 Vector Figures, 5 Diagnostic Tracks & 100% Series Solutions ---");
+try {
+  const unified = await import("./src/utils/kouziberUnifiedSuite.ts");
+  const csBank = await import("./src/data/kouziberAuthenticCoursSeriesBank.ts");
+  const csEng = await import("./src/utils/kouziberCoursAndSeriesEngine.ts");
+  const diagMod = await import("./src/utils/diagnosticGenerator.ts");
+  const gradMod = await import("./src/utils/graduatedSeriesEngine.ts");
+  const dedMod = await import("./src/data/dedicatedExercises.ts");
+  const dg = await import("./src/utils/docGenerator.ts");
+
+  // 1. Kouziber Unified Suite smart context resolution
+  const pcSampleLessons = CURRICULUM_DB["2BAC_PC"].semesters.S1.DS1;
+  const resCours = unified.resolveSmartKouziberTemplateForContext({
+    currentTemplateId: "KOUZIBER_PURPLE_MODERN_AB",
+    activeModule: "FICHE_OP2007",
+    dmSubType: "DEVOIR_MAISON",
+    docLang: "AR",
+    examModel: "A",
+    lessons: pcSampleLessons,
+    preferredDsTheme: "KOUZIBER_PURPLE_MODERN_AB",
+    preferredCoursTheme: "KOUZIBER_COURS_STY",
+    autoSuiteEnabled: true,
+  });
+  const resSerie = unified.resolveSmartKouziberTemplateForContext({
+    currentTemplateId: "KOUZIBER_PURPLE_MODERN_AB",
+    activeModule: "DM_SERIE",
+    dmSubType: "SERIE_TD",
+    docLang: "AR",
+    examModel: "A",
+    lessons: pcSampleLessons,
+    preferredDsTheme: "KOUZIBER_PURPLE_MODERN_AB",
+    preferredCoursTheme: "KOUZIBER_FICHE_CHAPITRE_RIBBON",
+    autoSuiteEnabled: true,
+  });
+  const resDm = unified.resolveSmartKouziberTemplateForContext({
+    currentTemplateId: "KOUZIBER_COURS_STY",
+    activeModule: "DM_SERIE",
+    dmSubType: "DEVOIR_MAISON",
+    docLang: "AR",
+    examModel: "A",
+    lessons: pcSampleLessons,
+    preferredDsTheme: "KOUZIBER_SARITH20_CIRCUIT",
+    preferredCoursTheme: "KOUZIBER_COURS_STY",
+    autoSuiteEnabled: true,
+  });
+  const resNonKouziber = unified.resolveSmartKouziberTemplateForContext({
+    currentTemplateId: "DUAL_COLUMN_COMPACT",
+    activeModule: "FICHE_OP2007",
+    dmSubType: "DEVOIR_MAISON",
+    docLang: "AR",
+    examModel: "A",
+    lessons: pcSampleLessons,
+    preferredDsTheme: "KOUZIBER_PURPLE_MODERN_AB",
+    preferredCoursTheme: "KOUZIBER_COURS_STY",
+    autoSuiteEnabled: true,
+  });
+  assert(
+    resCours === "KOUZIBER_COURS_STY" &&
+      resSerie === "KOUZIBER_FICHE_CHAPITRE_RIBBON" &&
+      resDm === "KOUZIBER_SARITH20_CIRCUIT" &&
+      resNonKouziber === "DUAL_COLUMN_COMPACT",
+    "Kouziber Unified Suite smartly maps DS/DM/Cours/Série while preserving non-Kouziber themes untouched"
+  );
+
+  // 2. Unified Kouziber LaTeX header on DM & Diagnostic
+  const pcTrack = CURRICULUM_DB["2BAC_PC"];
+  const dmKouziberTex = dg.generateOfflineSourceCode({
+    track: pcTrack,
+    sem: "S1",
+    dsKey: "DS1",
+    school: "الثانوية التأهيلية",
+    prof: "الأستاذ قزيبر إبراهيم",
+    year: "2026/2027",
+    academy: "الأكاديمية الجهوية",
+    direction: "المديرية الإقليمية",
+    headerStyle: "OFFICIAL_AREF",
+    includeStudentBox: true,
+    includeGradeBox: true,
+    examModel: "A",
+    shuffleQuestions: false,
+    shuffleExercises: false,
+    docLang: "AR",
+    exportFormat: "LATEX",
+    activeModule: "DM_SERIE",
+    dmSubType: "DEVOIR_MAISON",
+    n1: 40,
+    n2: 40,
+    n3: 20,
+    fillBlanks: false,
+    includeTICE: false,
+    selectedLessonIdx: 0,
+    printLayoutTemplateId: "KOUZIBER_PURPLE_MODERN_AB",
+  } as any);
+  assert(
+    dmKouziberTex.includes("\\begin{boxone}") && dmKouziberTex.includes("\\end{boxone}"),
+    "DM_SERIE with Kouziber theme renders unified Kouziber boxone LaTeX header"
+  );
+
+  // 3. 16 Authentic Chapters (4 x 1BAC + 8 x 2BAC + 4 x TC)
+  assert(
+    csBank.ALL_KOUZIBER_AUTHENTIC_CHAPTERS.length === 16,
+    `Authentic Kouziber Course & Series Bank contains ${csBank.ALL_KOUZIBER_AUTHENTIC_CHAPTERS.length} full bilingual chapters (expected 16)`
+  );
+  const sampleChecks = [
+    { track: "2BAC_PC", sem: "S1" as const, ds: "DS1", expectedMatch: true },
+    { track: "2BAC_PC", sem: "S2" as const, ds: "DS1", expectedMatch: true },
+    { track: "2BAC_PC", sem: "S2" as const, ds: "DS2", expectedMatch: true },
+    { track: "TCS", sem: "S1" as const, ds: "DS1", expectedMatch: true },
+    { track: "1BAC_SE", sem: "S1" as const, ds: "DS1", expectedMatch: true },
+  ];
+  const matchedChaptersCount = sampleChecks.filter((sc) => {
+    const ls = CURRICULUM_DB[sc.track].semesters[sc.sem][sc.ds];
+    return ls.some((l: LessonItem) => csBank.findDirectAuthenticChapter(l) !== null);
+  }).length;
+  assert(
+    matchedChaptersCount === sampleChecks.length,
+    `Direct authentic Kouziber chapters match across 2BAC, 1BAC, and TC (${matchedChaptersCount}/${sampleChecks.length} suites matched)`
+  );
+
+  // 4. All 15 Vector Figures (SVG + TikZ)
+  const all15Figures = [
+    "LEVER_BARYCENTRE",
+    "TRIANGLE_BARYCENTRE_CONCOURS",
+    "SECANT_TANGENT",
+    "ANGULAR_VS_VERTICAL_TANGENT",
+    "CUBIC_VARIATION_AND_CURVE",
+    "LOGIC_TRUTH_TABLE",
+    "SCALAR_PRODUCT_CIRCLE",
+    "TRIG_UNIT_CIRCLE",
+    "LN_EXP_SYMMETRY",
+    "TVI_CONTINUITY_CURVE",
+    "INTEGRAL_AREA_CURVE",
+    "COBWEB_SUITE_CONVERGENCE",
+    "COMPLEX_ARGAND_ROTATION",
+    "SPACE_SPHERE_TANGENT_PLANE",
+    "PROBABILITY_WEIGHTED_TREE",
+  ] as const;
+  let validFiguresCount = 0;
+  for (const fig of all15Figures) {
+    const svg = csEng.buildCoursePedagogicalFigureSvg(fig, false);
+    const tikz = csEng.buildCoursePedagogicalFigureTikz(fig, false);
+    if (
+      svg.includes("<svg") &&
+      svg.includes("</svg>") &&
+      (tikz.includes("\\begin{tikzpicture}") || tikz.includes("\\begin{tabular}"))
+    ) {
+      validFiguresCount++;
+    }
+  }
+  assert(
+    validFiguresCount === 15,
+    `All ${validFiguresCount}/15 pedagogical vector figures generate valid inline SVG and LaTeX TikZ/tabular code`
+  );
+
+  // 5. 5 Differentiated Diagnostic Tracks (Lettres, Eco, TC, 1BAC, 2BAC)
+  const extractDiagAr = (p: ReturnType<typeof diagMod.generateMoroccanDiagnosticPaper>) =>
+    [
+      p.subtitleAr,
+      ...p.qcmItems.map((q) => q.questionAr),
+      ...p.directExercises.flatMap((e) => e.questionsAr.map((q) => q.text)),
+      p.synthesisProblem.contextAr,
+    ].join(" ");
+  const diagLettres = diagMod.generateMoroccanDiagnosticPaper("TCLSH", "1h");
+  const diagEco = diagMod.generateMoroccanDiagnosticPaper("2BAC_ECO_TGC", "1h");
+  const diagTc = diagMod.generateMoroccanDiagnosticPaper("TCS", "1h");
+  const diag1Bac = diagMod.generateMoroccanDiagnosticPaper("1BAC_SE", "1h");
+  const diag2Bac = diagMod.generateMoroccanDiagnosticPaper("2BAC_SM", "1h");
+  const lettresText = extractDiagAr(diagLettres);
+  const ecoText = extractDiagAr(diagEco);
+  const tcText = extractDiagAr(diagTc);
+  const b1Text = extractDiagAr(diag1Bac);
+  const b2Text = extractDiagAr(diag2Bac);
+  const distinctBodies = new Set([lettresText, ecoText, tcText, b1Text, b2Text]).size;
+  assert(
+    distinctBodies === 5 &&
+      !lettresText.includes("\\cos") &&
+      !lettresText.includes("\\ln") &&
+      ecoText.includes("نسبة") &&
+      (tcText.includes("الكسور") || tcText.includes("متطابقة") || tcText.includes("المستقيم")),
+    `Diagnostic generator produces ${distinctBodies}/5 genuinely distinct track-tailored assessments (Lettres, Eco, TC, 1BAC, 2BAC)`
+  );
+
+  // 6. 100% Real Worked Solutions in Graduated Series Engine across ALL unique lessons
+  const uniqueLessonsMap = new Map<string, LessonItem>();
+  for (const tk of Object.values(CURRICULUM_DB)) {
+    for (const semKey of ["S1", "S2"] as const) {
+      for (const dsArr of Object.values(tk.semesters[semKey])) {
+        for (const l of dsArr) {
+          if (!uniqueLessonsMap.has(l.lessonFr)) {
+            uniqueLessonsMap.set(l.lessonFr, l);
+          }
+        }
+      }
+    }
+  }
+  let solvedLessons = 0;
+  for (const lesson of uniqueLessonsMap.values()) {
+    const ser = gradMod.buildGraduatedSeries([lesson], 4, "ALL", false);
+    if (
+      ser.length > 0 &&
+      ser.every(
+        (ex) =>
+          ex.solutionsAr.length > 0 &&
+          ex.solutionsAr.every((s) => s.trim().length > 8) &&
+          ex.solutionsFr.length > 0 &&
+          ex.solutionsFr.every((s) => s.trim().length > 8)
+      )
+    ) {
+      solvedLessons++;
+    }
+  }
+  assert(
+    solvedLessons === uniqueLessonsMap.size,
+    `Graduated Series Engine produces non-empty bilingual worked solutions for ${solvedLessons}/${uniqueLessonsMap.size} unique curriculum lessons (100%)`
+  );
+
+  // 7. Arabic linguistic purity (zero "(Contraposée)" leak in dedicated exercises)
+  const logicLesson = CURRICULUM_DB["1BAC_SE"].semesters.S1.DS1[0];
+  const logicEx = dedMod.getDedicatedExercise(logicLesson.lessonFr, "A");
+  const hasFrenchLeak = Boolean(
+    logicEx && logicEx.questions.some((q) => /\(Contraposée\)/i.test(q.q.ar))
+  );
+  assert(
+    !hasFrenchLeak,
+    "Arabic logic exercises contain zero parenthetical French '(Contraposée)' leakage"
+  );
+} catch (e: any) {
+  assert(false, `Section 58 Kouziber Unified Suite & Content Audit test crashed: ${e.message}`);
+}
+
+// ----------------------------------------------------------------------
+// 59. TEST KOUZIBER DS FORMULATION ENGINE, 2BAC AUTHENTIC SPECS, & UNIFIED PRINT/LATEX PIPELINE
+// ----------------------------------------------------------------------
+console.log("\n--- 59. Testing Kouziber DS Formulation Engine, 2BAC Authentic Specs & Unified Pipeline ---");
+try {
+  const dsFormMod = await import("./src/utils/kouziberDsFormulationEngine.ts");
+  const kzExamMod = await import("./src/utils/kouziberAuthenticExamEngine.ts");
+  const dedMod = await import("./src/data/dedicatedExercises.ts");
+  const docMod = await import("./src/utils/docGenerator.ts");
+  const { getVariantQuestions } = await import("./src/data/curriculum.ts");
+
+  // 1. Arabic normalization: hamzat al-wasl, French acronyms removal, raw Unicode -> LaTeX
+  const normAr = dsFormMod.normalizeKouziberDsText(
+    "1. أحسب نهاية الدالة g(x) = x - 2√x + 2 ثم أدرس تغيراتها باستعمال (TAF) و PGCD للعددين.",
+    false
+  );
+  assert(
+    normAr.includes("احسب") &&
+      !normAr.includes("أحسب") &&
+      normAr.includes("ادرس") &&
+      !normAr.includes("أدرس") &&
+      !normAr.includes("(TAF)") &&
+      !normAr.includes("PGCD") &&
+      normAr.includes("$") &&
+      normAr.includes("\\sqrt{x}"),
+    "normalizeKouziberDsText cleans Arabic hamzat al-wasl, removes French acronyms, and upgrades raw Unicode math to LaTeX"
+  );
+
+  // 2. Exercise intro stem & Partie I / Partie II extraction
+  const expLesson = CURRICULUM_DB["2BAC_PC"].semesters.S2.DS1.find((l) =>
+    /exponentiel/i.test(l.lessonFr)
+  )!;
+  const expA = getVariantQuestions(expLesson, "A", false, 0);
+  const expB = getVariantQuestions(expLesson, "B", false, 0);
+  const structAr = dsFormMod.structureExerciseForKouziberPresentation(expA.questionsAr, false);
+  const structFr = dsFormMod.structureExerciseForKouziberPresentation(expA.questionsFr, true);
+  assert(
+    expA.questionsAr.join("|") !== expB.questionsAr.join("|") &&
+      structAr.items.length === expA.questionsAr.length &&
+      structFr.items.length === expA.questionsFr.length &&
+      structAr.hasMultipleParts &&
+      structFr.hasMultipleParts &&
+      Boolean(structAr.items[0].partBanner) &&
+      Boolean(structAr.items[0].partIntro) &&
+      Boolean(structFr.items[0].partBanner) &&
+      Boolean(structFr.items[0].partIntro),
+    "2BAC Exponential authentic spec differentiates A/B and extracts Partie I/II banners & intro stems in AR and FR"
+  );
+
+  // 3. New 2BAC dedicated specs (Exponential, Complexes Partie 2, Space Geometry, broadened Logarithms)
+  const specChecks: Array<[string, string]> = [
+    ["2BAC_PC", "Fonctions exponentielles"],
+    ["2BAC_PC", "Nombres complexes (Partie 2)"],
+    ["2BAC_PC", "Géométrie dans l'espace (Produit scalaire et vectoriel)"],
+    ["2BAC_PC", "Fonctions logarithmiques"],
+    ["2BAC_SVT_AGRO", "Fonctions logarithmiques (népérien et décimal)"],
+    ["2BAC_SVT_AGRO", "Fonctions exponentielles et étude de fonctions"],
+  ];
+  for (const [trackCode, lessonName] of specChecks) {
+    const tr = CURRICULUM_DB[trackCode];
+    const allL = [...Object.values(tr.semesters.S1).flat(), ...Object.values(tr.semesters.S2).flat()];
+    const les = allL.find((x) => x.lessonFr === lessonName);
+    const dA = les ? dedMod.getDedicatedExercise(les.lessonFr, "A") : null;
+    const dB = les ? dedMod.getDedicatedExercise(les.lessonFr, "B") : null;
+    assert(
+      Boolean(dA && dB) &&
+        dA!.questions.map((q) => q.q.ar).join("|") !== dB!.questions.map((q) => q.q.ar).join("|") &&
+        dA!.questions.every((q) => !/أحسب|أدرس|\(TAF\)|\(IAF\)/.test(q.q.ar)),
+      `Dedicated authentic spec active & linguistically pure for ${trackCode} / ${lessonName}`
+    );
+  }
+
+  // 4. Broadened boxed function & parallel sub-item extraction
+  const boxedSeq = kzExamMod.highlightBoxedFunctionInText(
+    "نعتبر المتتالية العددية $(u_n)$ المعرفة بما يلي: $u_0 = 2$ و $u_{n+1} = \\frac{3u_n + 2}{u_n + 4}$."
+  );
+  const parallelAr = kzExamMod.extractParallelMathSubItems(
+    "احسب النهايات التالية: $\\lim_{x\\to+\\infty}(x - \\ln x)$ و $\\lim_{x\\to 0^+} x\\ln x$"
+  );
+  assert(
+    boxedSeq.includes("\\boxed{u_{n+1} = \\frac{3u_n + 2}{u_n + 4}}") &&
+      Boolean(parallelAr && parallelAr.items.length === 2),
+    "highlightBoxedFunctionInText boxes sequences & Arabic 'بما يلي:' definitions, and extractParallelMathSubItems splits Arabic 'و' items"
+  );
+
+  // 5. Auto student coordinate grid detection & Overleaf XeLaTeX export + 1200 DPI Vector Print HTML
+  assert(
+    dsFormMod.detectNeedsStudentCoordinateGrid(expA.questionsAr, expA.questionsFr) === true &&
+      dsFormMod.detectNeedsStudentCoordinateGrid(["احسب النهاية التالية"], ["Calculer la limite"]) === false,
+    "detectNeedsStudentCoordinateGrid accurately triggers on curve-drawing questions only"
+  );
+
+  const kz2BacTex = docMod.generateOfflineSourceCode({
+    track: CURRICULUM_DB["2BAC_PC"],
+    sem: "S2",
+    dsKey: "DS1",
+    school: "ثانوية محمد الفقيه الركراكي التأهيلية",
+    prof: "الأستاذ قزيبر إبراهيم",
+    year: "2026-2027",
+    academy: "طنجة - تطوان - الحسيمة",
+    direction: "طنجة - أصيلة",
+    headerStyle: "OFFICIAL_AREF",
+    includeStudentBox: false,
+    includeGradeBox: false,
+    examModel: "A",
+    shuffleQuestions: false,
+    shuffleExercises: false,
+    docLang: "AR",
+    bilingualLayout: "SIDE_BY_SIDE",
+    exportFormat: "LATEX",
+    activeModule: "DS_142_08",
+    n1: 40,
+    n2: 40,
+    n3: 20,
+    fillBlanks: false,
+    includeTICE: false,
+    selectedLessonIdx: 0,
+    diagDuration: "1h",
+    showQuestionBareme: true,
+    printLayoutTemplateId: "KOUZIBER_PURPLE_MODERN_AB",
+  } as any);
+  assert(
+    kz2BacTex.includes("\\begin{exoBox}") &&
+      kz2BacTex.includes("\\boxed{") &&
+      kz2BacTex.includes("الجزء الأول") &&
+      kz2BacTex.includes("\\begin{tikzpicture}") &&
+      !kz2BacTex.includes("أحسب") &&
+      !kz2BacTex.includes("(TAF)"),
+    "2BAC PC S2 DS1 Kouziber XeLaTeX includes exoBox, boxed functions, Partie I/II banners, auto TikZ student coordinate grid, and zero Arabic hamza/TAF errors"
+  );
+
+  const vecHtmlStruct = kzExamMod.buildKouziberVectorPrintHtml({
+    themeId: "KOUZIBER_PURPLE_MODERN_AB",
+    isFr: false,
+    school: "ثانوية محمد الفقيه الركراكي",
+    direction: "طنجة - أصيلة",
+    prof: "الأستاذ قزيبر إبراهيم",
+    year: "2026-2027",
+    trackLabel: "الثانية بكالوريا علوم فيزيائية",
+    durationLabel: "ساعتان",
+    docTitleBase: "الفرض المحروس رقم 1 — الدورة الثانية",
+    includeStudentCoordinateGrid: true,
+    models: [
+      {
+        modelCode: "A",
+        exercises: [
+          {
+            number: 1,
+            titleAr: "",
+            titleFr: "",
+            totalPoints: 10,
+            questions: expA.questionsAr.map((qa, i) => ({
+              textAr: qa,
+              textFr: expA.questionsFr[i] || qa,
+              points: 1,
+            })),
+          },
+        ],
+      },
+    ],
+  });
+  assert(
+    vecHtmlStruct.includes("kz-part-banner") &&
+      vecHtmlStruct.includes("kz-part-intro") &&
+      vecHtmlStruct.includes("التمرين 1</span>") &&
+      !vecHtmlStruct.includes("التمرين 1 :") &&
+      !vecHtmlStruct.includes("katex-error"),
+    "1200-DPI Vector Print HTML renders neutral exercise title, .kz-part-banner, .kz-part-intro, and zero KaTeX errors"
+  );
+} catch (e: any) {
+  assert(false, `Section 59 Kouziber DS Formulation & Pipeline test crashed: ${e.message}`);
+}
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");
