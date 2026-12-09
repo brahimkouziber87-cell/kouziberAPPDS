@@ -29,6 +29,25 @@ export async function generateOverleafZipBundle(
 ): Promise<Blob> {
   const zip = new JSZip();
 
+  // تهريب المحارف الخاصة في LaTeX (مثل _ في أسماء الملفات و % و & و #) لمنع خطأ Missing $ inserted
+  const escapeTex = (value?: string): string =>
+    String(value ?? "")
+      .replace(/\\/g, "\\textbackslash{}")
+      .replace(/([_%&#{}])/g, "\\$1")
+      .replace(/\^/g, "\\textasciicircum{}")
+      .replace(/~/g, "\\textasciitilde{}");
+
+  const safeDocTitle = escapeTex(config.docTitle);
+  const safeSchool = escapeTex(config.school);
+  const safeProf = escapeTex(config.prof);
+  const safeYear = escapeTex(config.year);
+  const safeAcademy = escapeTex(config.academy || "Académie Régionale");
+  const safeDirection = escapeTex(config.direction || "Délégation Provinciale");
+  const safeTrackFr = escapeTex(config.trackLabelFr);
+  const safeTrackAr = escapeTex(config.trackLabelAr);
+  const safeExamModel = escapeTex(config.examModel);
+  const safeDurationFr = escapeTex(config.durationFr || "2 Heures");
+
   const calligraphyCfg = config.appliedTitleCalligraphy;
   const xeLatexLetterSpace = Number(
     ((calligraphyCfg?.customLetterSpacingEm ?? 0.025) * 100).toFixed(1)
@@ -106,6 +125,7 @@ export async function generateOverleafZipBundle(
 \\usepackage{enumitem}
 
 % Palette de couleurs officielles
+\\definecolor{slate}{HTML}{475569}
 \\definecolor{docPrimary}{HTML}{0f172a}
 \\definecolor{docAccentBlue}{HTML}{1d4ed8}
 \\definecolor{docAccentGreen}{HTML}{047857}
@@ -180,11 +200,11 @@ export async function generateOverleafZipBundle(
 % En-tête et pied de page
 \\pagestyle{fancy}
 \\fancyhf{}
-\\fancyhead[L]{\\small\\sffamily ${config.school}}
-\\fancyhead[C]{\\small\\bfseries\\sffamily ${config.docTitle}}
-\\fancyhead[R]{\\small\\sffamily Année : ${config.year}}
-\\fancyfoot[L]{\\footnotesize\\sffamily ${config.prof}}
-\\fancyfoot[C]{\\footnotesize\\sffamily Modèle : ${config.examModel}}
+\\fancyhead[L]{\\small\\sffamily ${safeSchool}}
+\\fancyhead[C]{\\small\\bfseries\\sffamily ${safeDocTitle}}
+\\fancyhead[R]{\\small\\sffamily Année : ${safeYear}}
+\\fancyfoot[L]{\\footnotesize\\sffamily ${safeProf}}
+\\fancyfoot[C]{\\footnotesize\\sffamily Modèle : ${safeExamModel}}
 \\fancyfoot[R]{\\footnotesize\\thepage}
 \\renewcommand{\\headrulewidth}{0.6pt}
 \\renewcommand{\\footrulewidth}{0.4pt}
@@ -211,14 +231,14 @@ export async function generateOverleafZipBundle(
 % Tête du document officiel (Cartouche)
 % ==========================================
 \\begin{center}
-    {\\Large\\bfseries\\sffamily ${config.school}}\\\\[1mm]
-    {\\small\\sffamily Direction : ${config.direction || "Délégation Provinciale"} --- ${config.academy || "Académie Régionale"}}\\\\[2mm]
+    {\\Large\\bfseries\\sffamily ${safeSchool}}\\\\[1mm]
+    {\\small\\sffamily Direction : ${safeDirection} --- ${safeAcademy}}\\\\[2mm]
     \\hrule height 1.2pt
     \\vspace{2mm}
-    {\\LARGE\\bfseries\\color{docPrimary} ${config.docTitle}}\\\\[1mm]
-    {\\large\\bfseries\\color{docAccentBlue} ${config.trackLabelFr} (${config.trackLabelAr})}\\\\[2mm]
+    {\\LARGE\\bfseries\\color{docPrimary} ${safeDocTitle}}\\\\[1mm]
+    {\\large\\bfseries\\color{docAccentBlue} ${safeTrackFr} (${safeTrackAr})}\\\\[2mm]
     \\begin{tabular}{p{5cm} p{5cm} p{4cm}}
-        \\textbf{Enseignant :} ${config.prof} & \\textbf{Durée :} ${config.durationFr || "2 Heures"} & \\textbf{Modèle :} ${config.examModel}
+        \\textbf{Enseignant :} ${safeProf} & \\textbf{Durée :} ${safeDurationFr} & \\textbf{Modèle :} ${safeExamModel}
     \\end{tabular}
     \\vspace{1mm}
     \\hrule height 0.6pt

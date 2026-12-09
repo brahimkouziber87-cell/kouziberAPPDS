@@ -58,6 +58,8 @@ export interface ExportCenterModalProps {
   lessons?: LessonItem[];
   interactiveExamUrl?: string;
   includeInteractiveQrFooter?: boolean;
+  isFrench?: boolean;
+  isMission?: boolean;
   onOpenExportDashboard?: () => void;
   onOpenLmsExport?: () => void;
   onFileExported?: (
@@ -97,6 +99,8 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
   lessons = [],
   interactiveExamUrl,
   includeInteractiveQrFooter = true,
+  isFrench = false,
+  isMission = false,
   onOpenExportDashboard,
   onOpenLmsExport,
   onFileExported,
@@ -108,7 +112,7 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
     useState<InstitutionalA5LayoutMode>("AUTO_ECO_50");
   const [institutionalBindingEdge, setInstitutionalBindingEdge] = useState<
     "RTL_RIGHT" | "LTR_LEFT"
-  >("RTL_RIGHT");
+  >(isFrench || isMission ? "LTR_LEFT" : "RTL_RIGHT");
   const [institutionalFoldGuides, setInstitutionalFoldGuides] = useState(true);
   const [showPageNumbers, setShowPageNumbers] = useState(true);
   const [includeFooterQrCode, setIncludeFooterQrCode] = useState(includeInteractiveQrFooter);
@@ -302,6 +306,8 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
         marginPreset,
         colorMode,
         dpiQuality,
+        isFrench,
+        isMission,
         interactiveQuizUrl: interactiveExamUrl,
         includeFooterQrCode,
         autoAdjustA4Layout,
@@ -373,6 +379,8 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
         addFoldGuides: institutionalFoldGuides,
         docTitle: documentFileTag,
         headerMeta: `${school} · ${year}`,
+        isFrench,
+        isMission,
         colorMode,
         interactiveQuizUrl: interactiveExamUrl,
         includeFooterQrCode,
@@ -527,7 +535,11 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
                     <div className="font-bold text-cyan-200 flex items-center gap-2">
                       <span>{generatingStatus.stageTitle}</span>
                       <span className="text-[10px] font-mono bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded border border-cyan-500/30">
-                        {generatingStatus.type === "PDF" ? "PDF 300 DPI" : "Overleaf ZIP Bundle"}
+                        {generatingStatus.type === "PDF"
+                          ? "PDF 300 DPI"
+                          : generatingStatus.type === "A5_ECO"
+                          ? "A5 Folded (-50%)"
+                          : "Overleaf ZIP Bundle"}
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-300">
@@ -646,8 +658,8 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
                 onChange={(e) => setMarginPreset(e.target.value as PrintMarginPreset)}
                 className="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800"
               >
-                <option value="STANDARD">قياسية متوازنة (8.5mm)</option>
-                <option value="NARROW">ضيقة مكثفة (6mm)</option>
+                <option value="STANDARD">قياسية متوازنة (9mm)</option>
+                <option value="NARROW">ضيقة مكثفة (8mm)</option>
                 <option value="OFFICIAL_EXAM">رسمية للامتحانات (11mm)</option>
               </select>
             </div>

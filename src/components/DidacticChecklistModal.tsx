@@ -254,9 +254,9 @@ export const DidacticChecklistModal: React.FC<DidacticChecklistModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
+      className="didactic-modal-root fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
     >
-      <div className="relative w-full max-w-4xl bg-white rounded-3xl border border-slate-300 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
+      <div className="didactic-modal-card relative w-full max-w-4xl bg-white rounded-3xl border border-slate-300 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
         {/* ترويسة النافذة */}
         <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white p-5 sm:p-6 border-b border-indigo-900/50 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -278,7 +278,7 @@ export const DidacticChecklistModal: React.FC<DidacticChecklistModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="no-print flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
@@ -291,7 +291,7 @@ export const DidacticChecklistModal: React.FC<DidacticChecklistModalProps> = ({
         </div>
 
         {/* شريط التبويبات والمؤشر العام للدرجة */}
-        <div className="bg-slate-50 border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="no-print bg-slate-50 border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 bg-slate-200/80 p-1 rounded-xl text-xs font-bold">
             <button
               type="button"
@@ -645,7 +645,7 @@ export const DidacticChecklistModal: React.FC<DidacticChecklistModalProps> = ({
         </div>
 
         {/* تذييل النافذة */}
-        <div className="bg-slate-100 border-t border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="no-print bg-slate-100 border-t border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
           <div className="text-[11px] text-slate-500 font-medium">
             استوديو الرياضيات التأهيلي · متوافق 100% مع مذكرات التفتيش التخصصي والأطر المرجعية 2024
           </div>
@@ -653,7 +653,18 @@ export const DidacticChecklistModal: React.FC<DidacticChecklistModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => {
+                document.body.classList.add("printing-didactic-checklist");
+                const cleanup = () => {
+                  document.body.classList.remove("printing-didactic-checklist");
+                  window.removeEventListener("afterprint", cleanup);
+                };
+                window.addEventListener("afterprint", cleanup, { once: true });
+                window.setTimeout(() => {
+                  window.print();
+                  window.setTimeout(cleanup, 15000);
+                }, 60);
+              }}
               className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5 text-slate-600" />

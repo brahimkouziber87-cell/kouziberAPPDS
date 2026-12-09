@@ -787,11 +787,15 @@ export function buildKouziberVectorPrintHtml(
 <head>
   <meta charset="UTF-8"/>
   <title>${escapeXml(docTitleBase)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"/>
   <style>
     @page { size: A4 portrait; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     html, body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: "Cairo", "Amiri", "Noto Sans", system-ui, sans-serif; }
-    .kz-page { width: 210mm; min-height: 296.5mm; padding: 5.5mm 6mm; position: relative; display: flex; flex-direction: column; background: #ffffff; margin: 0 auto; }
+    .kz-page { width: 210mm; min-height: 295.5mm; padding: 5.5mm 6mm; position: relative; display: flex; flex-direction: column; background: #ffffff; margin: 0 auto; }
     .kz-page-break { page-break-after: always; break-after: page; }
     .kz-frame { flex: 1; border: 1.8px solid ${accent}; border-${isFr ? "left" : "right"}-width: 4.2px; border-radius: 6px; padding: 4.5mm 5mm; display: flex; flex-direction: column; justify-content: space-between; gap: 2.5mm; position: relative; }
     .kz-arabesque-ribbon { position: absolute; top: 5.5mm; bottom: 5.5mm; ${
@@ -844,6 +848,7 @@ export function buildKouziberVectorPrintHtml(
     .kz-motto { text-align: center; font-size: 10.5px; font-weight: 900; color: ${accent}; }
     .kz-foot-bar { display: flex; align-items: center; justify-content: space-between; border-top: 1.8px solid ${accent}; padding-top: 2mm; font-size: 10.5px; font-weight: 800; color: ${accent}; }
     .kz-prof-pill { border: 1.3px solid ${accent}; background: #faf5ff; padding: 1px 9px; border-radius: 999px; }
+    .katex, .katex-inline-math, .katex-display-block { direction: ltr !important; unicode-bidi: isolate !important; }
     .katex { font-size: 1.03em !important; }
   </style>
 </head>

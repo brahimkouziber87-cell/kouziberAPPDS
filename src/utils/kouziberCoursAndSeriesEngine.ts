@@ -1722,6 +1722,9 @@ export function buildKouziberCoursSeriesVectorPrintHtml(
 <head>
   <meta charset="UTF-8"/>
   <title>${escapeXml(chapTitle)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@600;700;800;900&display=swap"/>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"/>
   <style>
     @page { size: A4 portrait; margin: 10mm 11mm; }
@@ -1743,6 +1746,13 @@ export function buildKouziberCoursSeriesVectorPrintHtml(
           : ""
       }
     }
+    .katex, .katex-inline-math, .katex-display-block {
+      direction: ltr !important;
+      unicode-bidi: isolate !important;
+    }
+    .katex { font-size: 1.04em !important; }
+    h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+    table, tr, svg { break-inside: avoid; page-break-inside: avoid; }
     p { margin: 2px 0; }
   </style>
 </head>

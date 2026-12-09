@@ -6975,7 +6975,7 @@ function AppWorkspace() {
     });
 
     setTimeout(() => {
-      window.print();
+      handlePrint(false);
     }, 350);
   };
 
@@ -7508,6 +7508,8 @@ function AppWorkspace() {
           lessons={activeCustomLessons}
           interactiveExamUrl={interactiveExamUrl}
           includeInteractiveQrFooter={includeInteractiveQrFooter}
+          isFrench={isMission || docLang === "FR"}
+          isMission={isMission}
           onOpenExportDashboard={() => setIsExportDashboardOpen(true)}
           onOpenLmsExport={() => setShowLmsExportModal(true)}
           onFileExported={(fileName, category, formatLabel, fileSizeKb) => {

@@ -3756,19 +3756,6 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
   return (
     <div className="w-full space-y-3">
-      {/* حقن ديناميكي لقواعد @page في الطباعة لضبط الهوامش تلقائياً حسب نموذج الوثيقة */}
-      <style>{`
-        @media print {
-          @page {
-            size: A4 ${pageOrientation === "LANDSCAPE" ? "landscape" : "portrait"};
-            margin-top: ${activeMarginModelSpec.topMm}mm;
-            margin-bottom: ${activeMarginModelSpec.bottomMm}mm;
-            margin-left: ${activeMarginModelSpec.xMm}mm;
-            margin-right: ${activeMarginModelSpec.xMm}mm;
-          }
-        }
-      `}</style>
-
       {/* شريط الورقة المختصر الهادئ في الوضع اليومي السلس (Essential Mode) */}
       {!readingModeConfig.enabled && !showAdvancedTools && (
         <div className="no-print bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-2xl px-3 py-2 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-[12px]">
@@ -5468,6 +5455,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
         className={`print-sheet printable-document-sheet ${
           smartPageBreakConfig.enabled ? "smart-page-guard-active" : ""
         } ${fontClass} ${scaleClass} ${orientationClass} ${
+          activePrintTemplate.hasOfficialBorder || activePrintTemplate.hasAccentRibbon
+            ? "print-keep-border"
+            : ""
+        } ${
           activePrintTemplate.hasOfficialBorder
             ? "border-4 border-double border-slate-950 p-2.5 ring-1 ring-slate-900/30"
             : ""

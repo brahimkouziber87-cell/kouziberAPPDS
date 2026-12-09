@@ -159,12 +159,14 @@ ${semesterBlock("S2")}
 
 /**
  * طباعة وثيقة HTML عبر إطار مخفي (بدون نافذة منبثقة).
- * withMathStyles: ينسخ أنماط KaTeX من الصفحة حتى تظهر الصيغ المحسوبة مسبقاً بـ katex.renderToString.
+ * withMathStyles: ينسخ أنماط KaTeX وخطوط Google Fonts فقط (مع عزل أنماط التطبيق و @page العامة)
+ * وينتظر اكتمال تحميل الخطوط ثم ينظف الإطار بعد حدث afterprint بأمان.
  */
 export function printHtmlDocument(html: string, options: { withMathStyles?: boolean } = {}): void {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+  frame.style.cssText =
+    "position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;opacity:0;pointer-events:none;";
   document.body.appendChild(frame);
   const doc = frame.contentDocument;
   if (!doc || !frame.contentWindow) {
@@ -174,16 +176,95 @@ export function printHtmlDocument(html: string, options: { withMathStyles?: bool
   doc.open();
   doc.write(html);
   doc.close();
+
+  const waitPromises: Promise<void>[] = [];
+
   if (options.withMathStyles) {
-    document.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
-      if (node.tagName === "STYLE" && !(node.textContent || "").includes(".katex")) return;
-      doc.head.insertBefore(doc.importNode(node, true), doc.head.firstChild);
+    let injectedKatexCss = Boolean(doc.querySelector('link[href*="katex"]'));
+    const existingLinks = new Set(
+      Array.from(doc.querySelectorAll('link[rel="stylesheet"]')).map(
+        (el) => el.getAttribute("href") || ""
+      )
+    );
+
+    document.querySelectorAll('link[rel="stylesheet"]').forEach((node) => {
+      const href = node.getAttribute("href") || "";
+      if (!href || existingLinks.has(href)) return;
+      const isKatexLink = /katex/i.test(href);
+      const isFontsLink = /fonts\.googleapis\.com/i.test(href);
+      if (!isKatexLink && !isFontsLink) return;
+
+      const clone = doc.importNode(node, true) as HTMLLinkElement;
+      const loadWait = new Promise<void>((resolve) => {
+        clone.addEventListener("load", () => resolve(), { once: true });
+        clone.addEventListener("error", () => resolve(), { once: true });
+      });
+      waitPromises.push(loadWait);
+      doc.head.insertBefore(clone, doc.head.firstChild);
+      existingLinks.add(href);
+      if (isKatexLink) injectedKatexCss = true;
     });
+
+    // استخلاص قواعد KaTeX فقط من وسوم <style> (دون سحب Tailwind أو @page الخاصة بالواجهة)
+    if (!injectedKatexCss) {
+      document.querySelectorAll("style").forEach((node) => {
+        const css = node.textContent || "";
+        const isPureKatexStyle =
+          css.includes(".katex") &&
+          !css.includes("tailwindcss") &&
+          !css.includes(".a4-studio-backdrop") &&
+          !css.includes("body.printing-");
+        if (!isPureKatexStyle) return;
+        doc.head.insertBefore(doc.importNode(node, true), doc.head.firstChild);
+        injectedKatexCss = true;
+      });
+    }
+
+    if (!injectedKatexCss) {
+      const katexLink = doc.createElement("link");
+      katexLink.rel = "stylesheet";
+      katexLink.href = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
+      const loadWait = new Promise<void>((resolve) => {
+        katexLink.addEventListener("load", () => resolve(), { once: true });
+        katexLink.addEventListener("error", () => resolve(), { once: true });
+      });
+      waitPromises.push(loadWait);
+      doc.head.insertBefore(katexLink, doc.head.firstChild);
+    }
   }
+
   const win = frame.contentWindow;
-  window.setTimeout(() => {
-    win.focus();
-    win.print();
-    window.setTimeout(() => frame.remove(), 1000);
-  }, 300);
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    win.removeEventListener("afterprint", cleanup);
+    window.setTimeout(() => {
+      if (frame.parentNode) frame.remove();
+    }, 400);
+  };
+  win.addEventListener("afterprint", cleanup, { once: true });
+
+  const fontsReady =
+    doc.fonts && doc.fonts.ready
+      ? doc.fonts.ready.then(() => undefined).catch(() => undefined)
+      : Promise.resolve();
+
+  const readyOrTimeout = Promise.race([
+    Promise.all([...waitPromises, fontsReady]),
+    new Promise<void>((resolve) => window.setTimeout(resolve, 900)),
+  ]);
+
+  readyOrTimeout.finally(() => {
+    window.setTimeout(() => {
+      try {
+        win.focus();
+        win.print();
+      } catch {
+        cleanup();
+      }
+      // مهلة أمان طويلة للتنظيف في المتصفحات التي لا تطلق afterprint داخل iframe
+      window.setTimeout(cleanup, 60000);
+    }, 80);
+  });
 }

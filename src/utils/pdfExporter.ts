@@ -10,6 +10,101 @@ export type PrintColorMode = "FULL_COLOR" | "LASER_MONO";
 export type PrintDpiQuality = "STANDARD_150" | "HIGH_300" | "ULTRA_PRINT";
 export type PrintPageSizePreset = "A4" | "LETTER" | "CUSTOM";
 
+function escapeHtmlAttr(value: string): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+let cachedKatexFontEmbedCssPromise: Promise<string> | null = null;
+
+/**
+ * يستخلص قواعد @font-face المحلية الخاصة بخطوط KaTeX الرياضية فقط (Same-Origin بدون أي طلبات خارجية مسببة لـ CORS)
+ * ويحوّل ملفات .woff2 إلى data URI مخبأة في الذاكرة لضمان ظهور الجذور والتكاملات والكسور بدقة مطبعية في ملفات PDF.
+ */
+async function getEmbeddedKatexFontCss(): Promise<string> {
+  if (typeof document === "undefined" || typeof window === "undefined") return "";
+  if (cachedKatexFontEmbedCssPromise) return cachedKatexFontEmbedCssPromise;
+
+  cachedKatexFontEmbedCssPromise = (async () => {
+    try {
+      const origin = window.location.origin;
+      const fontRules: string[] = [];
+      const sheets = Array.from(document.styleSheets || []);
+
+      for (const sheet of sheets) {
+        let rules: CSSRuleList;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          // تخطي أوراق الأنماط الخارجية بأمان دون أي خطأ CORS
+          continue;
+        }
+        if (!rules) continue;
+        for (const rule of Array.from(rules)) {
+          if (rule.type === CSSRule.FONT_FACE_RULE) {
+            const cssText = rule.cssText || "";
+            if (/font-family:\s*['"]?KaTeX_/i.test(cssText)) {
+              fontRules.push(cssText);
+            }
+          }
+        }
+      }
+
+      if (fontRules.length === 0) return "";
+
+      const urlCache = new Map<string, string>();
+      const resolveFontUrlToDataUri = async (rawUrl: string): Promise<string> => {
+        const cleaned = rawUrl.trim().replace(/^['"]|['"]$/g, "");
+        if (!cleaned || cleaned.startsWith("data:")) return cleaned;
+        let absUrl: string;
+        try {
+          absUrl = new URL(cleaned, origin).href;
+        } catch {
+          return cleaned;
+        }
+        if (!absUrl.startsWith(origin)) return cleaned;
+        if (urlCache.has(absUrl)) return urlCache.get(absUrl)!;
+
+        try {
+          const resp = await fetch(absUrl);
+          if (!resp.ok) return cleaned;
+          const blob = await resp.blob();
+          const dataUri = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : cleaned);
+            reader.onerror = () => resolve(cleaned);
+            reader.readAsDataURL(blob);
+          });
+          urlCache.set(absUrl, dataUri);
+          return dataUri;
+        } catch {
+          return cleaned;
+        }
+      };
+
+      const inlinedRules = await Promise.all(
+        fontRules.map(async (ruleText) => {
+          // الاقتصار على woff2 لتقليص الحجم وتسريع التوليد مع دقة كاملة
+          const woff2Match = ruleText.match(/url\(([^)]+\.woff2[^)]*)\)/i);
+          if (!woff2Match) return "";
+          const dataUri = await resolveFontUrlToDataUri(woff2Match[1]);
+          if (!dataUri.startsWith("data:")) return "";
+          return ruleText.replace(/src:\s*[^;]+;/i, `src: url("${dataUri}") format("woff2");`);
+        })
+      );
+
+      return inlinedRules.filter(Boolean).join("\n");
+    } catch {
+      return "";
+    }
+  })();
+
+  return cachedKatexFontEmbedCssPromise;
+}
+
 export interface PrintPageMetricsResult {
   preset: PrintPageSizePreset;
   labelAr: string;
@@ -695,8 +790,9 @@ function drawCanvasRunningHeaderAndFooter(
     if (hasQr && options.qrMatrix) {
       drawQrMatrixOnCanvas(ctx, options.qrMatrix, qrX, qrY, qrBoxSizePx);
 
-      // تسمية توضيحية بجانب رمز QR في التذييل
+      // تسمية توضيحية بجانب رمز QR في التذييل مع سقف عرض آمن يمنع تداخلها مع رقم الصفحة
       const labelX = qrX + qrBoxSizePx + Math.round(8 * scaleFactor);
+      const labelMaxWidth = Math.max(80, Math.round(canvasWidth * 0.34) - qrBoxSizePx);
       const labelPrimaryY = qrY + Math.round(qrBoxSizePx * 0.36);
       const labelSecondaryY = qrY + Math.round(qrBoxSizePx * 0.72);
 
@@ -708,9 +804,10 @@ function drawCanvasRunningHeaderAndFooter(
       ctx.fillText(
         options.isFrench
           ? "Quiz Interactif · Auto-Correction"
-          : "امسح للاختبار التفاعلي · Quiz Interactif",
+          : "امسح للاختبار التفاعلي · Quiz",
         labelX,
-        labelPrimaryY
+        labelPrimaryY,
+        labelMaxWidth
       );
 
       ctx.fillStyle = "#475569";
@@ -718,33 +815,45 @@ function drawCanvasRunningHeaderAndFooter(
       const metaSummary =
         [options.docTitle, options.headerMeta].filter(Boolean).join(" · ") ||
         "نسخة رقمية تفاعلية مع تصحيح فوري";
-      ctx.fillText(metaSummary.slice(0, 62), labelX, labelSecondaryY);
+      ctx.fillText(metaSummary.slice(0, 56), labelX, labelSecondaryY, labelMaxWidth);
     }
 
     const textY = lineY + Math.round((footerHeightPx - (lineY - footerTopY)) * 0.52);
 
-    // وسط التذييل: رقم الصفحة المزدوج
+    // وسط التذييل: رقم الصفحة (مختصر عند وجود QR لمنع أي تداخل على A4 أو A5)
     ctx.fillStyle = "#0f172a";
     ctx.font = `bold ${fontSizePx}px 'Cairo', 'IBM Plex Sans Arabic', sans-serif`;
     ctx.textBaseline = "middle";
-    ctx.direction = "rtl";
+    ctx.direction = options.isFrench ? "ltr" : "rtl";
     ctx.textAlign = "center";
     const pageBadge = options.isFrench
-      ? `— Page ${pageIndex + 1} sur ${totalPages} —`
-      : `— الصفحة ${pageIndex + 1} من ${totalPages} (Page ${pageIndex + 1}/${totalPages}) —`;
-    ctx.fillText(pageBadge, Math.round(canvasWidth / 2), textY);
+      ? `— Page ${pageIndex + 1} / ${totalPages} —`
+      : hasQr
+      ? `— ص ${pageIndex + 1} / ${totalPages} —`
+      : `— الصفحة ${pageIndex + 1} من ${totalPages} (${pageIndex + 1}/${totalPages}) —`;
+    ctx.fillText(
+      pageBadge,
+      Math.round(canvasWidth * (hasQr ? 0.54 : 0.5)),
+      textY,
+      Math.round(canvasWidth * 0.24)
+    );
 
-    // يمين التذييل: الهوية الأكاديمية
+    // يمين التذييل: الهوية الأكاديمية مع سقف عرض آمن
     ctx.fillStyle = "#475569";
     ctx.font = `600 ${smallFontPx}px 'Cairo', 'IBM Plex Sans Arabic', sans-serif`;
-    ctx.direction = "rtl";
+    ctx.direction = options.isFrench ? "ltr" : "rtl";
     ctx.textAlign = "right";
     const rightFooter = options.isMission
       ? "Enseignement Français au Maroc (AEFE / OSUI)"
       : options.isFrench
       ? "Royaume du Maroc · Ministère de l'Éducation Nationale"
       : "المملكة المغربية · وزارة التربية الوطنية والتعليم الأولي والرياضة";
-    ctx.fillText(rightFooter, canvasWidth - 8, textY);
+    ctx.fillText(
+      rightFooter,
+      canvasWidth - 8,
+      textY,
+      Math.round(canvasWidth * (hasQr ? 0.32 : 0.36))
+    );
 
     // يسار التذييل (عند عدم تفعيل QR): مرجع الوثيقة والسنة
     if (!hasQr) {
@@ -753,7 +862,7 @@ function drawCanvasRunningHeaderAndFooter(
       const leftFooter =
         [options.docTitle, options.headerMeta].filter(Boolean).join(" · ") ||
         "Mathématiques · Format Officiel A4";
-      ctx.fillText(leftFooter, 8, textY);
+      ctx.fillText(leftFooter, 8, textY, Math.round(canvasWidth * 0.34));
     }
 
     ctx.restore();
@@ -822,6 +931,7 @@ export async function exportPreviewToPDF({
   try {
     const pixelRatio =
       dpiQuality === "ULTRA_PRINT" ? 3.0 : dpiQuality === "STANDARD_150" ? 1.8 : 2.5;
+    const katexFontEmbedCss = await getEmbeddedKatexFontCss();
 
     // استبعاد جميع أزرار وشرائط الأدوات التي تحمل الفئة .no-print داخل الورقة أثناء التصدير
     const dataUrl = await toPng(element, {
@@ -829,8 +939,8 @@ export async function exportPreviewToPDF({
       pixelRatio,
       backgroundColor: "#ffffff",
       cacheBust: true,
-      skipFonts: true,
-      fontEmbedCSS: "",
+      skipFonts: !katexFontEmbedCss,
+      fontEmbedCSS: katexFontEmbedCss,
       filter: (node: Node) => {
         if (node instanceof HTMLElement && node.classList.contains("no-print")) {
           return false;
@@ -998,10 +1108,23 @@ function prepareCleanDocumentClone(
     el.removeAttribute("contenteditable");
   });
   if (forWord) {
-    cloned.querySelectorAll(".katex-mathml, annotation").forEach((el) => el.remove());
     cloned.querySelectorAll("button, select, input[type='range']").forEach((el) => el.remove());
-    cloned.querySelectorAll(".katex").forEach((el) => {
-      (el as HTMLElement).setAttribute("dir", "ltr");
+    // تحويل صيغ KaTeX إلى MathML قياسي يفهمه Microsoft Word و LibreOffice كمعادلات قابلة للتحرير (OMML)
+    // بدلاً من طبقات .katex-html التي تعتمد على CSS absolute وتتشوه في Word
+    cloned.querySelectorAll(".katex").forEach((katexEl) => {
+      const mathNode = katexEl.querySelector(".katex-mathml math");
+      if (mathNode) {
+        const cleanMath = mathNode.cloneNode(true) as Element;
+        cleanMath.querySelectorAll("annotation, annotation-xml").forEach((a) => a.remove());
+        const wrapper = document.createElement("span");
+        wrapper.setAttribute("dir", "ltr");
+        wrapper.setAttribute("style", "direction:ltr;unicode-bidi:isolate;");
+        wrapper.appendChild(cleanMath);
+        katexEl.replaceWith(wrapper);
+      } else {
+        katexEl.querySelectorAll(".katex-mathml, annotation").forEach((el) => el.remove());
+        (katexEl as HTMLElement).setAttribute("dir", "ltr");
+      }
     });
   }
   return cloned;
@@ -1009,7 +1132,7 @@ function prepareCleanDocumentClone(
 
 /**
  * تصدير ملف HTML مستقل متكامل (Standalone Offline HTML)
- * مزود بشريط طباعة A4 مدمج وتنسيق جاهز للفتح بدون إنترنت
+ * مزود بشريط طباعة A4 مدمج وتنسيق جاهز للفتح والطباعة بنفس توجيه الوثيقة (عمودي/أفقي)
  */
 export function exportStandaloneHTML(
   elementId: string = "printable-document-sheet",
@@ -1023,13 +1146,18 @@ export function exportStandaloneHTML(
 
   const cloned = prepareCleanDocumentClone(element, false);
   const dirAttr = element.getAttribute("dir") || "rtl";
+  const isLandscape = element.classList.contains("sheet-landscape");
+  const safeTitle = escapeHtmlAttr(title);
+  const sheetWidthMm = isLandscape ? "297mm" : "210mm";
+  const sheetHeightMm = isLandscape ? "210mm" : "297mm";
+  const pageOrient = isLandscape ? "landscape" : "portrait";
 
   const htmlContent = `<!DOCTYPE html>
 <html lang="${dirAttr === "ltr" ? "fr" : "ar"}" dir="${dirAttr}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
+  <title>${safeTitle}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -1037,7 +1165,7 @@ export function exportStandaloneHTML(
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @page {
-      size: A4 portrait;
+      size: A4 ${pageOrient};
       margin: 10mm 12mm;
     }
     body {
@@ -1050,7 +1178,7 @@ export function exportStandaloneHTML(
       print-color-adjust: exact;
     }
     .standalone-toolbar {
-      max-width: 210mm;
+      max-width: ${sheetWidthMm};
       margin: 0 auto 16px auto;
       background: #0f172a;
       color: #f8fafc;
@@ -1072,13 +1200,40 @@ export function exportStandaloneHTML(
       font-size: 13px;
     }
     .print-sheet {
-      max-width: 210mm;
-      min-height: 297mm;
+      max-width: ${sheetWidthMm};
+      min-height: ${sheetHeightMm};
       margin: 0 auto;
       background: #ffffff;
       padding: 14mm 15mm;
       box-shadow: 0 12px 32px -4px rgb(15 23 42 / 0.15);
       border-radius: 8px;
+    }
+    .katex-inline-math {
+      direction: ltr !important;
+      unicode-bidi: isolate !important;
+      display: inline-block;
+      vertical-align: middle;
+      padding: 0 0.15em;
+    }
+    .katex-display-block {
+      direction: ltr !important;
+      unicode-bidi: isolate !important;
+      margin: 0.5rem 0;
+      text-align: center;
+    }
+    .katex {
+      direction: ltr !important;
+      unicode-bidi: isolate !important;
+      font-size: 1.05em;
+    }
+    .print-exact-color {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .mode-two-up-print {
+      column-count: 2;
+      column-gap: 16mm;
+      column-rule: 1px dashed #94a3b8;
     }
     .avoid-break {
       page-break-inside: avoid;
@@ -1102,6 +1257,15 @@ export function exportStandaloneHTML(
         padding: 0 !important;
         max-width: 100% !important;
         width: 100% !important;
+        min-height: auto !important;
+      }
+      tr, li, .inserted-figure-card, .katex-display-block {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      h1, h2, h3, h4 {
+        page-break-after: avoid !important;
+        break-after: avoid !important;
       }
     }
   </style>
@@ -1109,12 +1273,12 @@ export function exportStandaloneHTML(
 <body>
   <div class="standalone-toolbar no-print" dir="rtl">
     <div>
-      <strong>${title}</strong>
+      <strong>${safeTitle}</strong>
       <span style="font-size: 12px; color: #94a3b8; margin-right: 10px;">نسخة مستقلة جاهزة للطباعة A4</span>
     </div>
     <button onclick="window.print()">🖨️ طباعة الوثيقة A4 (Ctrl+P)</button>
   </div>
-  <div class="print-sheet">
+  <div class="print-sheet ${element.classList.contains("mode-two-up-print") ? "mode-two-up-print" : ""}">
     ${cloned.innerHTML}
   </div>
 </body>
@@ -1125,13 +1289,15 @@ export function exportStandaloneHTML(
   const a = document.createElement("a");
   a.href = url;
   a.download = fileName.endsWith(".html") ? fileName : `${fileName}.html`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 /**
  * تصدير وثيقة Microsoft Word رسمية قابلة للتعديل المباشر (.doc)
- * مضبوطة الهوامش والأبعاد على مقاس A4 القياسي مع دعم العربية والفرنسية والجداول
+ * مضبوطة الهوامش والأبعاد على مقاس A4 القياسي مع دعم العربية والفرنسية ومعادلات MathML القابلة للتحرير في Word
  */
 export function exportEditableWordDoc(
   elementId: string = "printable-document-sheet",
@@ -1146,16 +1312,18 @@ export function exportEditableWordDoc(
 
   const cloned = prepareCleanDocumentClone(element, true);
   const dirAttr = element.getAttribute("dir") || "rtl";
+  const safeTitle = escapeHtmlAttr(title);
   const pageSizePt =
     orientation === "landscape" ? "841.9pt 595.3pt" : "595.3pt 841.9pt";
 
   const wordDocumentContent = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
 xmlns:w="urn:schemas-microsoft-com:office:word"
+xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"
 xmlns="http://www.w3.org/TR/REC-html40"
 lang="${dirAttr === "ltr" ? "fr" : "ar"}" dir="${dirAttr}">
 <head>
   <meta charset="UTF-8">
-  <title>${title}</title>
+  <title>${safeTitle}</title>
   <!--[if gte mso 9]>
   <xml>
     <w:WordDocument>
@@ -1182,10 +1350,14 @@ lang="${dirAttr === "ltr" ? "fr" : "ar"}" dir="${dirAttr}">
       color: #0f172a;
       line-height: 1.55;
     }
-    .katex, .katex-html {
+    .katex, .katex-html, .katex-inline-math, .katex-display-block {
       direction: ltr !important;
       unicode-bidi: isolate !important;
       font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+    }
+    .katex-display-block {
+      text-align: center;
+      margin: 6pt 0;
     }
     table {
       width: 100%;
@@ -1205,6 +1377,10 @@ lang="${dirAttr === "ltr" ? "fr" : "ar"}" dir="${dirAttr}">
       color: #0f172a;
       margin-top: 8pt;
       margin-bottom: 4pt;
+      page-break-after: avoid;
+    }
+    .avoid-break {
+      page-break-inside: avoid;
     }
     .page-break {
       page-break-before: always;
@@ -1225,8 +1401,10 @@ lang="${dirAttr === "ltr" ? "fr" : "ar"}" dir="${dirAttr}">
   const a = document.createElement("a");
   a.href = url;
   a.download = fileName.endsWith(".doc") ? fileName : `${fileName}.doc`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 /**
@@ -1798,13 +1976,14 @@ export async function exportBookletImposedPDF(
       ? generateIsoQrMatrix(resolvedQuizUrl, "M")
       : undefined;
 
+  const katexFontEmbedCss = await getEmbeddedKatexFontCss();
   const dataUrl = await toPng(element, {
     quality: 1.0,
     pixelRatio: 2.4,
     backgroundColor: "#ffffff",
     cacheBust: true,
-    skipFonts: true,
-    fontEmbedCSS: "",
+    skipFonts: !katexFontEmbedCss,
+    fontEmbedCSS: katexFontEmbedCss,
     filter: (node: Node) => {
       if (node instanceof HTMLElement && node.classList.contains("no-print")) {
         return false;
@@ -1968,7 +2147,7 @@ export async function exportBookletImposedPDF(
 
     const halfWidthMm = 148.5;
     const fullHeightMm = 210;
-    const innerPadMm = 6;
+    const innerPadMm = a5MarginMm;
     const targetW = halfWidthMm - innerPadMm * 2;
     const targetH = fullHeightMm - innerPadMm * 2;
 
@@ -2101,13 +2280,14 @@ export async function exportInstitutionalFoldedA5PDF(
       ? generateIsoQrMatrix(resolvedQuizUrl, "M")
       : undefined;
 
+  const katexFontEmbedCss = await getEmbeddedKatexFontCss();
   const dataUrl = await toPng(element, {
     quality: 1.0,
     pixelRatio: 2.4,
     backgroundColor: "#ffffff",
     cacheBust: true,
-    skipFonts: true,
-    fontEmbedCSS: "",
+    skipFonts: !katexFontEmbedCss,
+    fontEmbedCSS: katexFontEmbedCss,
     filter: (node: Node) => {
       if (node instanceof HTMLElement && node.classList.contains("no-print")) {
         return false;
@@ -2344,7 +2524,7 @@ export async function exportInstitutionalFoldedA5PDF(
 
   const halfWidthMm = 148.5;
   const fullHeightMm = 210;
-  const innerPadMm = 5.5;
+  const innerPadMm = a5MarginMm;
   const targetW = halfWidthMm - innerPadMm * 2;
   const targetH = fullHeightMm - innerPadMm * 2;
 

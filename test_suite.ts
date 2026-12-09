@@ -5342,6 +5342,116 @@ try {
   assert(false, `Section 59 Kouziber DS Formulation & Pipeline test crashed: ${e.message}`);
 }
 
+console.log("\n--- 60. Testing Document Export & Print Pipeline Integrity (Overleaf ZIP, Booklet, @page, Vector Print) ---");
+try {
+  const overleafMod = await import("./src/utils/overleafZipExporter.ts");
+  const pdfMod = await import("./src/utils/pdfExporter.ts");
+  const kzExamMod2 = await import("./src/utils/kouziberAuthenticExamEngine.ts");
+  const kzCoursMod2 = await import("./src/utils/kouziberCoursAndSeriesEngine.ts");
+  const JSZipMod = (await import("jszip")).default;
+
+  // 1. Overleaf ZIP: defines 'slate' xcolor & escapes '_' / '&' / '%' in docTitle & metadata
+  const zipBlob = await overleafMod.generateOverleafZipBundle({
+    docTitle: "2BAC_PC_DS_142_08_DS1_Modele_A",
+    school: "Lycée Al-Fakih & Excellence 100%",
+    prof: "Prof. KOUZIBER_Brahim",
+    year: "2026/2027",
+    trackLabelAr: "2 باك علوم فيزيائية",
+    trackLabelFr: "2BAC_PC",
+    examModel: "A",
+    latexCode: "",
+  });
+  const zipBuf = await zipBlob.arrayBuffer();
+  const loadedZip = await JSZipMod.loadAsync(zipBuf);
+  const preambleTex = await loadedZip.file("preamble.tex")!.async("string");
+  const mainTex = await loadedZip.file("main.tex")!.async("string");
+  assert(
+    preambleTex.includes("\\definecolor{slate}{HTML}{475569}") &&
+      preambleTex.includes("2BAC\\_PC\\_DS\\_142\\_08\\_DS1\\_Modele\\_A") &&
+      preambleTex.includes("Al-Fakih \\& Excellence 100\\%") &&
+      mainTex.includes("Prof. KOUZIBER\\_Brahim"),
+    "Overleaf ZIP defines xcolor 'slate' and escapes _, &, % in preamble.tex & main.tex"
+  );
+
+  // 2. Booklet Saddle-Stitch Imposition (RTL & LTR)
+  const rtlBooklet = pdfMod.computeBookletImpositionSpreads(5, "RTL_RIGHT");
+  const ltrBooklet = pdfMod.computeBookletImpositionSpreads(5, "LTR_LEFT");
+  assert(
+    rtlBooklet.paddedBookletPages === 8 &&
+      rtlBooklet.physicalA4Sheets === 2 &&
+      rtlBooklet.spreads[0].leftPageNumber === 1 &&
+      rtlBooklet.spreads[0].rightPageNumber === 8 &&
+      ltrBooklet.spreads[0].leftPageNumber === 8 &&
+      ltrBooklet.spreads[0].rightPageNumber === 1,
+    "Booklet imposition pads to multiples of 4 and mirrors RTL vs LTR spreads accurately"
+  );
+
+  // 3. @page media query metrics (A4 Portrait/Landscape, US Letter, Custom)
+  const mA4Land = pdfMod.computePrintMediaQueryMetrics({
+    preset: "A4",
+    orientation: "LANDSCAPE",
+    marginTopMm: 10,
+    marginBottomMm: 10,
+    marginXMm: 12,
+  });
+  const mLetter = pdfMod.computePrintMediaQueryMetrics({
+    preset: "LETTER",
+    orientation: "PORTRAIT",
+  });
+  const mCustom = pdfMod.computePrintMediaQueryMetrics({
+    preset: "CUSTOM",
+    customWidthMm: 180,
+    customHeightMm: 260,
+  });
+  assert(
+    mA4Land.cssPageRule.includes("size: A4 landscape") &&
+      mLetter.cssPageRule.includes("size: letter portrait") &&
+      mCustom.cssPageRule.includes("size: 180mm 260mm"),
+    "Dynamic @page metrics emit accurate CSS rules for A4 Landscape, US Letter, and Custom sizes"
+  );
+
+  // 4. Vector Print HTML (DS & Cours/Série) includes KaTeX CSS, Google Fonts, and RTL math isolation
+  const dsVecHtml = kzExamMod2.buildKouziberVectorPrintHtml({
+    themeId: "KOUZIBER_PURPLE_MODERN_AB",
+    isFr: false,
+    school: "ثانوية التميز",
+    direction: "طنجة",
+    prof: "الأستاذ قزيبر إبراهيم",
+    year: "2026-2027",
+    trackLabel: "2 باك علوم فيزيائية",
+    durationLabel: "ساعتان",
+    docTitleBase: "الفرض المحروس رقم 1",
+    models: [{ modelCode: "A", exercises: [] }],
+  });
+  const csBank2 = await import("./src/data/kouziberAuthenticCoursSeriesBank.ts");
+  const pcTrack2 = CURRICULUM_DB["2BAC_PC"];
+  const sampleChapter = csBank2.KOUZIBER_AUTHENTIC_CHAPTERS[0];
+  const coursVecHtml = kzCoursMod2.buildKouziberCoursSeriesVectorPrintHtml({
+    themeId: "KOUZIBER_COURS_STY",
+    scope: "COURS_ET_SERIE",
+    chapter: sampleChapter,
+    school: "ثانوية التميز",
+    direction: "طنجة",
+    prof: "الأستاذ قزيبر إبراهيم",
+    trackLabel: pcTrack2.labelAr,
+    year: "2026-2027",
+    isAr: true,
+    isPureFr: false,
+    includeDetailedSolutions: false,
+  });
+  assert(
+    dsVecHtml.includes("katex.min.css") &&
+      dsVecHtml.includes("fonts.googleapis.com") &&
+      dsVecHtml.includes("unicode-bidi: isolate") &&
+      coursVecHtml.includes("katex.min.css") &&
+      coursVecHtml.includes("fonts.googleapis.com") &&
+      coursVecHtml.includes("unicode-bidi: isolate"),
+    "Vector Print HTML for both Kouziber DS and Cours/Série embeds KaTeX CSS, Google Fonts, and LTR math isolation"
+  );
+} catch (e: any) {
+  assert(false, `Section 60 Export & Print Pipeline test crashed: ${e.message}`);
+}
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");

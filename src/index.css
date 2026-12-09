@@ -510,13 +510,7 @@
     margin: 9mm 11mm;
   }
 
-  body.print-landscape .sheet-landscape {
-    page: landscape-mode;
-  }
-
-  body.print-portrait .sheet-portrait {
-    page: portrait-mode;
-  }
+  /* الاعتماد على قاعدة @page الديناميكية المحقونة (A4 / Letter / Custom / هوامش مخصصة) دون فرض صفحة مسمّاة ثابتة */
 
   html,
   body {
@@ -558,7 +552,6 @@
   .sheet-portrait,
   .sheet-landscape {
     box-shadow: none !important;
-    border: none !important;
     border-radius: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -568,6 +561,14 @@
     overflow: visible !important;
     orphans: 3;
     widows: 3;
+  }
+
+  .print-sheet:not(.print-keep-border) {
+    border: none !important;
+  }
+
+  .print-sheet.print-keep-border {
+    padding: 3mm 4mm !important;
   }
 
   /* نمط الطباعة الليزرية الاقتصادية بالأبيض والأسود عالي التباين */
@@ -793,6 +794,33 @@
     border: none !important;
     border-radius: 0 !important;
     padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* عزل بطاقة المراقبة والتحقق الديداكتيكي للمفتش التربوي عند طباعتها */
+  body.printing-didactic-checklist .print-sheet,
+  body.printing-didactic-checklist header,
+  body.printing-didactic-checklist aside {
+    display: none !important;
+  }
+
+  body.printing-didactic-checklist .didactic-modal-root {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  body.printing-didactic-checklist .didactic-modal-card,
+  body.printing-didactic-checklist .didactic-modal-body {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
     background: #ffffff !important;
     color: #0f172a !important;
   }
