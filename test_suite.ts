@@ -1320,7 +1320,6 @@ try {
     loadPedagogicalFavorites,
     toggleFavoriteItem,
     isItemInFavorites,
-    savePedagogicalFavorites,
   } = await import("./src/utils/pedagogicalFavorites.ts");
 
   // Test 1: Defaults load properly
@@ -3498,13 +3497,13 @@ try {
   let literal1x2Count = 0;
   let totalDsChecked = 0;
 
-  for (const [trackCode, track] of Object.entries(CURRICULUM_DB)) {
+  for (const track of Object.values(CURRICULUM_DB)) {
     for (const sem of ["S1", "S2"] as const) {
-      for (const [dsKey, lessons] of Object.entries(track.semesters[sem])) {
+      for (const lessons of Object.values(track.semesters[sem])) {
         totalDsChecked++;
         const seenSignatures = new Set<string>();
         for (const lesson of lessons) {
-          const { questionsAr, questionsFr } = getVariantQuestions(lesson, "A", false, 0, "INTENSIVE");
+          const { questionsFr } = getVariantQuestions(lesson, "A", false, 0, "INTENSIVE");
           const sig = questionsFr.join(" || ");
           if (seenSignatures.has(sig)) duplicateDsExercises++;
           seenSignatures.add(sig);

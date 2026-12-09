@@ -101,9 +101,6 @@ export const IndividualRemediationStudioModal: React.FC<IndividualRemediationStu
   ]);
   const [includeContract, setIncludeContract] = useState<boolean>(true);
   const [includeQrCode, setIncludeQrCode] = useState<boolean>(true);
-  const [customTeacherNote, setCustomTeacherNote] = useState<string>(
-    "المرجو التركيز على مراجعة الخطوات المنهجية وإنجاز التمارين قبل نهاية الأسبوع."
-  );
 
   if (!isOpen) return null;
 

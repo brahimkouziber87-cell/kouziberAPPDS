@@ -57,7 +57,6 @@ export const MassarGradebookModal: React.FC<MassarGradebookModalProps> = ({
   isFr = false,
 }) => {
   const [activeTab, setActiveTab] = useState<"ROSTER_SCORES" | "REMEDIATION_MATRIX">("ROSTER_SCORES");
-  const [searchFilter, setSearchFilter] = useState("");
 
   // Default Moroccan class roster template (30 students)
   const [students, setStudents] = useState<StudentScoreRecord[]>(() => {

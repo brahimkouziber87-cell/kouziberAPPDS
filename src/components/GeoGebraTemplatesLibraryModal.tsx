@@ -444,12 +444,8 @@ export const GeoGebraTemplatesLibraryModal: React.FC<
   // إعدادات تخصيص الشكل الهندسي قبل إدراجه في التمرين المخصص
   const [targetExerciseIdx, setTargetExerciseIdx] = useState<string>("ex_0");
   const [figWidthPercent, setFigWidthPercent] = useState<number>(60);
-  const [figAlignment, setFigAlignment] = useState<"center" | "left" | "right">(
-    "center"
-  );
-  const [figBorderStyle, setFigBorderStyle] = useState<
-    "academic" | "subtle" | "none"
-  >("academic");
+  const [figAlignment] = useState<"center" | "left" | "right">("center");
+  const [figBorderStyle] = useState<"academic" | "subtle" | "none">("academic");
   const [showGridInSvg, setShowGridInSvg] = useState<boolean>(true);
   const [colorScheme, setColorScheme] = useState<
     "ACADEMIC_BLUE" | "MONO_BLACK" | "EMERALD_TEAL"
@@ -465,7 +461,7 @@ export const GeoGebraTemplatesLibraryModal: React.FC<
   const [newTplMaterialUrl, setNewTplMaterialUrl] = useState<string>(
     "https://www.geogebra.org/m/r8k9vxpc"
   );
-  const [newTplCategory, setNewTplCategory] =
+  const [newTplCategory] =
     useState<Exclude<GeoGebraCategoryFilter, "ALL">>("ESPACE_3D");
   const [newTplSvgKind, setNewTplSvgKind] =
     useState<GeoGebraTemplateItem["svgTemplateKind"]>("SPHERE_PLANE_3D");

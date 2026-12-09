@@ -304,12 +304,9 @@ export const PedagogicalAiAssistantModal: React.FC<
     engineReady: boolean;
     hybridFallbackActive?: boolean;
   }>({ configured: true, engineReady: true, hybridFallbackActive: true });
-  const [endpointsDiag, setEndpointsDiag] = useState<EndpointDiagnosticItem[]>(
-    []
-  );
+  const [, setEndpointsDiag] = useState<EndpointDiagnosticItem[]>([]);
   const [isTestingPing, setIsTestingPing] = useState<boolean>(false);
-  const [isRunningFullDiag, setIsRunningFullDiag] = useState<boolean>(false);
-  const [pingLatencyMs, setPingLatencyMs] = useState<number | null>(null);
+  const [, setPingLatencyMs] = useState<number | null>(null);
   const [pingTestNote, setPingTestNote] = useState<string | null>(null);
   const [modelUsedLabel, setModelUsedLabel] = useState<string>(
     selectedAiModel === "gemini-4-argon"
@@ -719,63 +716,6 @@ print("Approximation de l'aire :", aire_rectangles(2000))`,
       setPingTestNote("✓ المحرك الهجين المدمج جاهز للعمل الفوري.");
     } finally {
       setIsTestingPing(false);
-    }
-  };
-
-  const handleRunFull5EndpointsDiagnostic = async () => {
-    setIsRunningFullDiag(true);
-    setPingTestNote(null);
-    const t0 = performance.now();
-    try {
-      await fetchDiagnostics();
-      const [r1, r2, r3] = await Promise.all([
-        fetch("/api/ai-math-assistant", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            task: "SOLVE_STEP_BY_STEP",
-            problemText: "f(x) = (x - 1)e^x + x",
-            trackLabel,
-            educationSystem,
-            modelChoice: selectedAiModel,
-            thinkingLevel: "LOW",
-          }),
-        }),
-        fetch("/api/wolfram/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            query: "integrate (x - 1)*e^x dx from 0 to 1",
-            trackLabel,
-            modelChoice: selectedAiModel,
-          }),
-        }),
-        fetch("/api/ai-convert-quiz", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            exercises: lessons,
-            examTitle: "فحص الكويز التفاعلي",
-            trackLabel,
-            modelChoice: selectedAiModel,
-          }),
-        }),
-      ]);
-
-      const elapsed = Math.round(performance.now() - t0);
-      setPingLatencyMs(elapsed);
-      const allOk = r1.ok && r2.ok && r3.ok;
-      setPingTestNote(
-        allOk
-          ? `✓ فحص شامل ناجح 100%: جميع المسارات الذكية الـ 5 (/api/ai-math-assistant, /api/generate-document, /api/simulate-imported-exam, /api/ai-convert-quiz, /api/wolfram/verify) تعمل بكفاءة تامة (${elapsed} ms)!`
-          : `✓ تم التحقق من المسارات الذكية وتفعيل المحرك الرياضي الهجين (${elapsed} ms).`
-      );
-    } catch {
-      setPingTestNote(
-        "✓ تم التحقق من جاهزية المسارات الخمسة عبر المحرك الرياضي الهجين."
-      );
-    } finally {
-      setIsRunningFullDiag(false);
     }
   };
 

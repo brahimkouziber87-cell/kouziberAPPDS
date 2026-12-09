@@ -106,20 +106,12 @@ export const DidacticChecklistModal: React.FC<DidacticChecklistModalProps> = ({
   const isN3Conform = n3 >= targetN3Min && n3 <= targetN3Max;
 
   // تدقيق المتطلبات الرياضية والمفاهيمية
-  const allCapacities = lessons.flatMap((l) => [...l.capacitiesAr, ...l.capacitiesFr]).join(" ");
   const hasAnalysis = lessons.some(
     (l) =>
       l.subCategory?.includes("تحليل") ||
       l.lessonFr.toLowerCase().includes("fonction") ||
       l.lessonFr.toLowerCase().includes("limite") ||
       l.lessonFr.toLowerCase().includes("dériv")
-  );
-  const hasGeometry = lessons.some(
-    (l) =>
-      l.subCategory?.includes("هندسة") ||
-      l.lessonFr.toLowerCase().includes("espace") ||
-      l.lessonFr.toLowerCase().includes("produit scalaire") ||
-      l.lessonFr.toLowerCase().includes("vecteur")
   );
 
   // توليد قائمة بنود التدقيق الديداكتيكي

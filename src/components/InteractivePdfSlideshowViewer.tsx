@@ -282,9 +282,7 @@ export const InteractivePdfSlideshowViewer: React.FC<
   const [slicingMode, setSlicingMode] = useState<"SECTION_SLICES" | "FULL_PAGES">(
     "SECTION_SLICES"
   );
-  const [sectionsPerUploadedPage, setSectionsPerUploadedPage] = useState<
-    2 | 3
-  >(3);
+  const [sectionsPerUploadedPage] = useState<2 | 3>(3);
   const [pdfFileName, setPdfFileName] = useState<string>(
     initialPdfFile?.name || "Sujet_Cours_Surveille_2BAC.pdf"
   );

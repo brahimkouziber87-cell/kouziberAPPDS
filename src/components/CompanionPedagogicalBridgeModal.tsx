@@ -12,7 +12,6 @@ import {
   AlertTriangle,
   Copy,
   Check,
-  Code2,
 } from "lucide-react";
 import {
   DMSubType,

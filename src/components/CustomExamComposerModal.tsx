@@ -151,9 +151,7 @@ export const CustomExamComposerModal: React.FC<CustomExamComposerModalProps> = (
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-2 pr-1 max-h-[50vh]">
-              {availableLessons.map((lesson, idx) => {
-                const isAlreadySelected = selectedList.some((s) => s.lessonFr === lesson.lessonFr);
-                return (
+              {availableLessons.map((lesson, idx) => (
                   <div
                     key={idx}
                     className="p-2.5 rounded-xl border border-slate-800 bg-slate-950/80 hover:border-slate-700 flex items-center justify-between gap-2 transition"
@@ -175,8 +173,7 @@ export const CustomExamComposerModal: React.FC<CustomExamComposerModalProps> = (
                       + {isFr ? "Ajouter" : "إضافة"}
                     </button>
                   </div>
-                );
-              })}
+              ))}
             </div>
           </div>
 

@@ -35,11 +35,11 @@ export const CrossPlatformSyncModal: React.FC<CrossPlatformSyncModalProps> = ({
   const [syncMode, setSyncMode] = useState<"BROADCAST_QR" | "RECEIVE_SCAN" | "SESSION_CODE">(
     "BROADCAST_QR"
   );
-  const [sessionPin, setSessionPin] = useState<string>("KZB-7391");
+  const [sessionPin] = useState<string>("KZB-7391");
   const [copiedPayload, setCopiedPayload] = useState<boolean>(false);
   const [isCameraScanning, setIsCameraScanning] = useState<boolean>(false);
   const [inputSessionCode, setInputSessionCode] = useState<string>("");
-  const [syncStatus, setSyncStatus] = useState<"IDLE" | "SYNCED" | "CONNECTING">("SYNCED");
+  const [, setSyncStatus] = useState<"IDLE" | "SYNCED" | "CONNECTING">("SYNCED");
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);

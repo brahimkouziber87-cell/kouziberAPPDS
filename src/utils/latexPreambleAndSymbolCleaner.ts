@@ -801,10 +801,8 @@ export function cleanLatexDocument(
   let cleanedFullCode = text;
 
   const docStartIdx = text.indexOf("\\begin{document}");
-  const docEndIdx = text.lastIndexOf("\\end{document}");
 
   let docClassEntry: PreambleAnalysisReport["documentClass"] = null;
-  let reorderedPkgEntries: PackageEntry[] = [];
   let preambleReport: PreambleAnalysisReport = {
     documentClass: null,
     originalPackagesCount: 0,
@@ -841,7 +839,6 @@ export function cleanLatexDocument(
 
     // ترتيب وحل التعارضات
     const { reordered, report } = reorderAndDeduplicatePackages(originalPkgs, options);
-    reorderedPkgEntries = reordered;
 
     const hasHyperref = reordered.some((p) => p.name === "hyperref");
     const hasCleveref = reordered.some((p) => p.name === "cleveref");

@@ -1796,16 +1796,6 @@ export function lessonMatchesTagFilter(lesson: LessonItem, filterTag: string): b
  *  - مبرهنة القيم الوسيطية: جذر المعادلة يقع فعلاً داخل ]1, 2[ (f(1) < 0 < f(2) ولا ينعدم f في 1).
  *  - الحساب المتجهي: MN⃗ و MP⃗ مستقيميتان فعلاً في كل نموذج (انظر correctionGenerator).
  */
-/** النقطة التي تبلغ فيها الدالة g(x) = kx² + 1 - ln(x) قيمتها الدنيا: x = 1/√(2k) */
-const LN_G_MIN_POINT: Record<number, string> = {
-  1: "1/√2",
-  2: "1/2",
-  3: "1/√6",
-  4: "1/(2√2)",
-  5: "1/√10",
-  6: "1/(2√3)",
-};
-
 export interface SpaceSphereVariant {
   center: string;
   R: string;
@@ -2768,7 +2758,6 @@ export function generateMoroccanQCMExercise(
 } {
   const isModelA = model === "A" || model === "C";
   const l0 = lessons[0]?.lessonAr || "التحليل والدوال";
-  const l0Fr = lessons[0]?.lessonFr || "Analyse et Fonctions";
 
   const scoringMode: QCMScoringMode = config?.scoringMode || "JUSTIFICATION_REQUIRED";
   const requestedCount = Math.min(6, Math.max(2, config?.questionCount || 4));

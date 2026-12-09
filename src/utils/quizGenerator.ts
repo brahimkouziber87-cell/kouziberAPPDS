@@ -371,7 +371,7 @@ function generateAlgorithmicChoices(params: {
   category: string;
   qIndex: number;
 }): QuizChoice[] {
-  const { questionTextAr, questionTextFr, solutionTextAr, solutionTextFr, qIndex } = params;
+  const { questionTextAr, solutionTextAr, qIndex } = params;
   const text = `${questionTextAr} ${solutionTextAr}`.toLowerCase();
 
   // 1. نمط النهايات والتقارب (Limits & Convergence)

@@ -24,11 +24,9 @@ import {
 import { InsertedFigure, LessonItem, SemesterType, TrackData } from "../data/curriculum";
 import {
   BindingAndCropConfig,
-  buildQuarterPointMicroRubric,
   calculateReprographicsProductionEstimate,
   ForbiddenValuePresetId,
   generateForbiddenValueVariationBundle,
-  getAlgebraicCounterExamplesForLessons,
   computeExamChronoPacing,
   generateCorrectionMiniBandeau,
   generateParametricAntiCopyDM,
@@ -161,11 +159,6 @@ export const ReprographicsAndTeacherStudioModal: React.FC<
     ]
   );
 
-  const quarterRubric = useMemo(
-    () => buildQuarterPointMicroRubric({ lessons, isFr }),
-    [lessons, isFr]
-  );
-
   const doubleBarreBundle = useMemo(
     () =>
       generateForbiddenValueVariationBundle({
@@ -173,11 +166,6 @@ export const ReprographicsAndTeacherStudioModal: React.FC<
         forbiddenX,
       }),
     [forbiddenPreset, forbiddenX]
-  );
-
-  const counterExamples = useMemo(
-    () => getAlgebraicCounterExamplesForLessons(lessons),
-    [lessons]
   );
 
   if (!isOpen) return null;

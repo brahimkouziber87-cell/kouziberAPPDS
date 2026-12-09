@@ -4885,7 +4885,6 @@ ${modeDirective}
         extractedText = "",
         firstPageImageBase64 = "",
         targetTrackCode = "2BAC_PC",
-        lessonTitleAr = "درس الرياضيات المستورد من PDF",
         lessonTitleFr = "Chapitre Mathématique Importé (PDF)",
         profName = "أستاذ الرياضيات",
         schoolName = "الثانوية التأهيلية",

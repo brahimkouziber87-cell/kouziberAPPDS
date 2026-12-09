@@ -179,7 +179,6 @@ import {
   buildCustomEvaluationGrid,
   calculateExamTimeBalance,
   GridGranularity,
-  MassarStudentEntry,
   EvalGridCustomConfig142_08,
   applyEvalGridCustomConfigToGridData,
   formatMasteryScaleCheckboxText,
@@ -927,7 +926,6 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
   const [internalEconomicTwoUpMode, setInternalEconomicTwoUpMode] = React.useState<boolean>(false);
   const [internalIncludeInteractiveQr, setInternalIncludeInteractiveQr] = React.useState<boolean>(true);
   const [internalShowDualABSplitView, setInternalShowDualABSplitView] = React.useState<boolean>(false);
-  const [showPositiveMarkingTips, setShowPositiveMarkingTips] = React.useState<boolean>(true);
   const [syncDocTypeOnModelClick, setSyncDocTypeOnModelClick] = React.useState<boolean>(true);
   const [showCustomMarginSliders, setShowCustomMarginSliders] = React.useState<boolean>(false);
   const [measuredSheetDims, setMeasuredSheetDims] = React.useState<{
@@ -1229,8 +1227,6 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
     ]
   );
 
-  const a4TotalWidthMm = printMediaMetrics.widthMm;
-  const a4TotalHeightMm = printMediaMetrics.heightMm;
   const safePrintWidthMm = printMediaMetrics.printableWidthMm;
   const safePrintHeightMm = printMediaMetrics.printableHeightMm;
   const printableAreaUtilizationPct = printMediaMetrics.printableAreaPercent;
@@ -1398,11 +1394,9 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
   }, [a4LayoutReport, activeMarginModelSpec.id, updateMarginOverride]);
 
   const [showBacCurvesLibrary, setShowBacCurvesLibrary] = React.useState<boolean>(false);
-  const [massarRoster, setMassarRoster] = React.useState<MassarStudentEntry[]>([]);
   const [customWorkspaceLineDeltas, setCustomWorkspaceLineDeltas] = React.useState<
     Record<string, number>
   >({});
-  const massarCsvInputRef = React.useRef<HTMLInputElement | null>(null);
   const selectedLatexPkg =
     LATEX_PACKAGE_OPTIONS.find((p) => p.id === latexPackageTheme) ||
     LATEX_PACKAGE_OPTIONS[0];
@@ -1449,7 +1443,112 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
   const modelsToRender: Array<"A" | "B"> =
     examModel === "BOTH" ? ["A", "B"] : [examModel];
 
-  const totalWeight = baseDsLessons.reduce((acc, l) => acc + l.weight, 0);
+  const handleTriggerKouziberVectorPrint = () => {
+    const modelsList: Array<"A" | "B"> =
+      examModel === "BOTH" ? ["A", "B"] : [examModel === "B" ? "B" : "A"];
+    const activeTheme: KouziberAuthenticThemeId = isKouziberAuthenticTemplate(
+      printLayoutTemplateId
+    )
+      ? printLayoutTemplateId
+      : "KOUZIBER_PURPLE_MODERN_AB";
+    const hasQCM =
+      dsStructureMode === "QCM_ET_EXERCICES" ||
+      dsStructureMode === "COMPLETE_EXAM_MAROC";
+    const hasSynth =
+      dsStructureMode === "EXERCICES_ET_PROBLEME" ||
+      dsStructureMode === "COMPLETE_EXAM_MAROC";
+    const qPts = hasQCM
+      ? Number(((qcmConfig?.questionCount || 4) * 1.0).toFixed(2))
+      : 0;
+    const pPts = hasSynth ? 8.5 : 0;
+    const budget = Math.max(4, 20 - qPts - pPts);
+    const weights = computeExactExerciseEffectiveWeights(baseDsLessons, budget);
+
+    const builtModels = modelsList.map((mc) => {
+      const lessonsForM =
+        shuffleExercises && mc === "B"
+          ? [...baseDsLessons].reverse()
+          : baseDsLessons;
+      const exs = lessonsForM.map((les, eIdx) => {
+        const rawQs = getVariantQuestions(
+          les,
+          mc,
+          shuffleQuestions,
+          variationSeed,
+          dsQuestionDensity
+        );
+        const effW = weights[eIdx] ?? les.weight;
+        const metas = getQuestionBaremesAndLevels(
+          effW,
+          rawQs.questionsFr.length,
+          n1,
+          n2,
+          n3,
+          les.customQuestionBaremes,
+          les.customQuestionLevels
+        );
+        const totalPts = Number(
+          metas
+            .reduce((acc, mt) => acc + (parseFloat(mt.points) || 0), 0)
+            .toFixed(2)
+        );
+        const hasInlineParabola =
+          /قراءة مبيانية لشلجم|lecture graphique de la parabole/i.test(
+            `${rawQs.questionsAr.join(" ")} ${rawQs.questionsFr.join(" ")}`
+          );
+        return {
+          number: eIdx + 1,
+          titleAr: customExerciseTitles[eIdx]?.trim()
+            ? customExerciseTitles[eIdx].trim()
+            : hideLessonTitleInKouziberDs
+            ? ""
+            : les.lessonAr,
+          titleFr: customExerciseTitles[eIdx]?.trim()
+            ? customExerciseTitles[eIdx].trim()
+            : hideLessonTitleInKouziberDs
+            ? ""
+            : les.lessonFr,
+          totalPoints: totalPts || Number(((effW * 20) / 100).toFixed(2)),
+          inlineGraphVariant: hasInlineParabola
+            ? ((mc === "B" ? 1 : 0) as 0 | 1)
+            : null,
+          questions: rawQs.questionsAr.map((qa, qi) => ({
+            textAr: stripLeadingQuestionIndex(qa),
+            textFr: stripLeadingQuestionIndex(rawQs.questionsFr[qi] || qa),
+            points: parseFloat(metas[qi]?.points || "1") || 1,
+          })),
+        };
+      });
+      return { modelCode: mc, exercises: exs };
+    });
+
+    const docTitleBase =
+      customDocTitle?.trim() ||
+      (isFr
+        ? `Devoir Surveillé n° ${dsKey.replace("DS", "")} — Semestre ${
+            sem === "S1" ? "I" : "II"
+          }`
+        : `الفرض المحروس رقم ${dsKey.replace("DS", "")} — ${
+            sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"
+          }`);
+
+    triggerKouziberVectorPrint({
+      themeId: activeTheme,
+      isFr,
+      school,
+      direction,
+      prof,
+      year,
+      trackLabel: isFr ? track.labelFr : track.cycleAr || track.labelAr,
+      durationLabel: isFr
+        ? track.durationFr
+        : track.durationAr || track.durationFr,
+      docTitleBase,
+      headerNote: customHeaderNote,
+      includeStudentCoordinateGrid: showStudentCoordinateGrid,
+      models: builtModels,
+    });
+  };
 
   const liveExamGridSummary = React.useMemo(
     () =>
@@ -3772,100 +3871,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
             {activeModule === "DS_142_08" && (
               <button
                 type="button"
-                onClick={() => {
-                  const modelsList: Array<"A" | "B"> =
-                    examModel === "BOTH" ? ["A", "B"] : [examModel === "B" ? "B" : "A"];
-                  const activeTheme: KouziberAuthenticThemeId = isKouziberAuthenticTemplate(
-                    printLayoutTemplateId
-                  )
-                    ? printLayoutTemplateId
-                    : "KOUZIBER_PURPLE_MODERN_AB";
-                  const hasQCM =
-                    dsStructureMode === "QCM_ET_EXERCICES" ||
-                    dsStructureMode === "COMPLETE_EXAM_MAROC";
-                  const hasSynth =
-                    dsStructureMode === "EXERCICES_ET_PROBLEME" ||
-                    dsStructureMode === "COMPLETE_EXAM_MAROC";
-                  const qPts = hasQCM ? Number(((qcmConfig?.questionCount || 4) * 1.0).toFixed(2)) : 0;
-                  const pPts = hasSynth ? 8.5 : 0;
-                  const budget = Math.max(4, 20 - qPts - pPts);
-                  const weights = computeExactExerciseEffectiveWeights(baseDsLessons, budget);
-                  const builtModels = modelsList.map((mc) => {
-                    const lessonsForM =
-                      shuffleExercises && mc === "B" ? [...baseDsLessons].reverse() : baseDsLessons;
-                    const exs = lessonsForM.map((les, eIdx) => {
-                      const rawQs = getVariantQuestions(
-                        les,
-                        mc,
-                        shuffleQuestions,
-                        variationSeed,
-                        dsQuestionDensity
-                      );
-                      const effW = weights[eIdx] ?? les.weight;
-                      const metas = getQuestionBaremesAndLevels(
-                        effW,
-                        rawQs.questionsFr.length,
-                        n1,
-                        n2,
-                        n3,
-                        les.customQuestionBaremes,
-                        les.customQuestionLevels
-                      );
-                      const totalPts = Number(
-                        metas.reduce((acc, mt) => acc + (parseFloat(mt.points) || 0), 0).toFixed(2)
-                      );
-                      const hasInlineParabola = /قراءة مبيانية لشلجم|lecture graphique de la parabole/i.test(
-                        `${rawQs.questionsAr.join(" ")} ${rawQs.questionsFr.join(" ")}`
-                      );
-                      return {
-                        number: eIdx + 1,
-                        titleAr: customExerciseTitles[eIdx]?.trim()
-                          ? customExerciseTitles[eIdx].trim()
-                          : hideLessonTitleInKouziberDs
-                          ? ""
-                          : les.lessonAr,
-                        titleFr: customExerciseTitles[eIdx]?.trim()
-                          ? customExerciseTitles[eIdx].trim()
-                          : hideLessonTitleInKouziberDs
-                          ? ""
-                          : les.lessonFr,
-                        totalPoints: totalPts || Number(((effW * 20) / 100).toFixed(2)),
-                        inlineGraphVariant: hasInlineParabola
-                          ? ((mc === "B" ? 1 : 0) as 0 | 1)
-                          : null,
-                        questions: rawQs.questionsAr.map((qa, qi) => ({
-                          textAr: stripLeadingQuestionIndex(qa),
-                          textFr: stripLeadingQuestionIndex(rawQs.questionsFr[qi] || qa),
-                          points: parseFloat(metas[qi]?.points || "1") || 1,
-                        })),
-                      };
-                    });
-                    return { modelCode: mc, exercises: exs };
-                  });
-                  const docTitleBase =
-                    customDocTitle?.trim() ||
-                    (isFr
-                      ? `Devoir Surveillé n° ${dsKey.replace("DS", "")} — Semestre ${
-                          sem === "S1" ? "I" : "II"
-                        }`
-                      : `الفرض المحروس رقم ${dsKey.replace("DS", "")} — ${
-                          sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"
-                        }`);
-                  triggerKouziberVectorPrint({
-                    themeId: activeTheme,
-                    isFr,
-                    school,
-                    direction,
-                    prof,
-                    year,
-                    trackLabel: isFr ? track.labelFr : track.cycleAr || track.labelAr,
-                    durationLabel: isFr ? track.durationFr : track.durationAr || track.durationFr,
-                    docTitleBase,
-                    headerNote: customHeaderNote,
-                    includeStudentCoordinateGrid: showStudentCoordinateGrid,
-                    models: builtModels,
-                  });
-                }}
+                onClick={handleTriggerKouziberVectorPrint}
                 className="h-8 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 title="طباعة أو حفظ PDF متجهي فائق الحدة 1200 DPI"
               >
@@ -5076,103 +5082,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
                 <button
                   type="button"
-                  onClick={() => {
-                    const modelsList: Array<"A" | "B"> =
-                      examModel === "BOTH" ? ["A", "B"] : [examModel === "B" ? "B" : "A"];
-                    const activeTheme: KouziberAuthenticThemeId = isKouziberAuthenticTemplate(
-                      printLayoutTemplateId
-                    )
-                      ? printLayoutTemplateId
-                      : "KOUZIBER_PURPLE_MODERN_AB";
-                    const hasQCM =
-                      dsStructureMode === "QCM_ET_EXERCICES" ||
-                      dsStructureMode === "COMPLETE_EXAM_MAROC";
-                    const hasSynth =
-                      dsStructureMode === "EXERCICES_ET_PROBLEME" ||
-                      dsStructureMode === "COMPLETE_EXAM_MAROC";
-                    const qPts = hasQCM ? Number(((qcmConfig?.questionCount || 4) * 1.0).toFixed(2)) : 0;
-                    const pPts = hasSynth ? 8.5 : 0;
-                    const budget = Math.max(4, 20 - qPts - pPts);
-                    const weights = computeExactExerciseEffectiveWeights(baseDsLessons, budget);
-
-                    const builtModels = modelsList.map((mc) => {
-                      const lessonsForM =
-                        shuffleExercises && mc === "B" ? [...baseDsLessons].reverse() : baseDsLessons;
-                      const exs = lessonsForM.map((les, eIdx) => {
-                        const rawQs = getVariantQuestions(
-                          les,
-                          mc,
-                          shuffleQuestions,
-                          variationSeed,
-                          dsQuestionDensity
-                        );
-                        const effW = weights[eIdx] ?? les.weight;
-                        const metas = getQuestionBaremesAndLevels(
-                          effW,
-                          rawQs.questionsFr.length,
-                          n1,
-                          n2,
-                          n3,
-                          les.customQuestionBaremes,
-                          les.customQuestionLevels
-                        );
-                        const totalPts = Number(
-                          metas.reduce((acc, mt) => acc + (parseFloat(mt.points) || 0), 0).toFixed(2)
-                        );
-                        const hasInlineParabola = /قراءة مبيانية لشلجم|lecture graphique de la parabole/i.test(
-                          `${rawQs.questionsAr.join(" ")} ${rawQs.questionsFr.join(" ")}`
-                        );
-                        return {
-                          number: eIdx + 1,
-                          titleAr: customExerciseTitles[eIdx]?.trim()
-                            ? customExerciseTitles[eIdx].trim()
-                            : hideLessonTitleInKouziberDs
-                            ? ""
-                            : les.lessonAr,
-                          titleFr: customExerciseTitles[eIdx]?.trim()
-                            ? customExerciseTitles[eIdx].trim()
-                            : hideLessonTitleInKouziberDs
-                            ? ""
-                            : les.lessonFr,
-                          totalPoints: totalPts || Number(((effW * 20) / 100).toFixed(2)),
-                          inlineGraphVariant: hasInlineParabola
-                            ? ((mc === "B" ? 1 : 0) as 0 | 1)
-                            : null,
-                          questions: rawQs.questionsAr.map((qa, qi) => ({
-                            textAr: stripLeadingQuestionIndex(qa),
-                            textFr: stripLeadingQuestionIndex(rawQs.questionsFr[qi] || qa),
-                            points: parseFloat(metas[qi]?.points || "1") || 1,
-                          })),
-                        };
-                      });
-                      return { modelCode: mc, exercises: exs };
-                    });
-
-                    const docTitleBase =
-                      customDocTitle?.trim() ||
-                      (isFr
-                        ? `Devoir Surveillé n° ${dsKey.replace("DS", "")} — Semestre ${
-                            sem === "S1" ? "I" : "II"
-                          }`
-                        : `الفرض المحروس رقم ${dsKey.replace("DS", "")} — ${
-                            sem === "S1" ? "الدورة الأولى" : "الدورة الثانية"
-                          }`);
-
-                    triggerKouziberVectorPrint({
-                      themeId: activeTheme,
-                      isFr,
-                      school,
-                      direction,
-                      prof,
-                      year,
-                      trackLabel: isFr ? track.labelFr : track.cycleAr || track.labelAr,
-                      durationLabel: isFr ? track.durationFr : track.durationAr || track.durationFr,
-                      docTitleBase,
-                      headerNote: customHeaderNote,
-                      includeStudentCoordinateGrid: showStudentCoordinateGrid,
-                      models: builtModels,
-                    });
-                  }}
+                  onClick={handleTriggerKouziberVectorPrint}
                   className="h-8 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white border border-teal-700 font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                   title="طباعة أو حفظ PDF متجهي فائق الحدة 1200 DPI (صفحة A4 مستقلة لكل نموذج A/B)"
                 >
@@ -9728,15 +9638,6 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                             variationSeed,
                             dsQuestionDensity,
                             shuffleQuestions
-                          );
-                          const dmPartAMetas = getQuestionBaremesAndLevels(
-                            effW,
-                            Math.max(1, blocks[0]?.questionsFr.length || 1),
-                            n1,
-                            n2,
-                            n3,
-                            lesson.customQuestionBaremes,
-                            lesson.customQuestionLevels
                           );
                           const dmGgbResource = getAutoGeoGebraResourceForLesson(
                             lesson,

@@ -61,9 +61,9 @@ export const RemedialExamModal: React.FC<RemedialExamModalProps> = ({
   const [selectedLessonIndices, setSelectedLessonIndices] = useState<number[]>(() =>
     lessons.map((_, i) => i)
   );
-  const [focusLevelN1, setFocusLevelN1] = useState<number>(50);
-  const [focusLevelN2, setFocusLevelN2] = useState<number>(40);
-  const [focusLevelN3, setFocusLevelN3] = useState<number>(10);
+  const [focusLevelN1] = useState<number>(50);
+  const [focusLevelN2] = useState<number>(40);
+  const [focusLevelN3] = useState<number>(10);
   const [includePositiveMarkingGuide, setIncludePositiveMarkingGuide] = useState<boolean>(true);
   const [includeContractCommitment, setIncludeContractCommitment] = useState<boolean>(true);
 

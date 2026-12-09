@@ -15,7 +15,6 @@ import {
   Calculator,
   Check,
   CheckCircle2,
-  Cloud,
   CloudUpload,
   Code2,
   Compass,
@@ -51,7 +50,6 @@ import {
   School,
   Sliders,
   Sparkles,
-  Stethoscope,
   Table2,
   Tag,
   Trash2,
@@ -148,7 +146,6 @@ import {
 } from "./utils/pdfExporter";
 import {
   buildCustomEvaluationGrid,
-  exportEvaluationGridToCSV,
   exportEvaluationGridToExcel,
   GridGranularity,
   EvalGridCustomConfig142_08,
@@ -7391,30 +7388,6 @@ function AppWorkspace() {
     setStatusMessage({
       type: "success",
       text: `تم توليد وتحميل وثيقة شبكة التقويم بصيغة Excel (.xls) بناءً على قالب المذكرة 142-08 المختار وتمارين الفرض (${liveEvalGridData.exercises.length} تمارين، ${liveEvalGridData.allQuestions.length} أسئلة).`,
-    });
-  };
-
-  const handleExportEvaluationGridCSV = () => {
-    exportEvaluationGridToCSV({
-      gridData: liveEvalGridData,
-      school,
-      prof,
-      year,
-      academy,
-      direction,
-      docLang,
-      system: educationSystem,
-      granularity: evalGridGranularity,
-      studentCount: evalGridStudentCount,
-      n1,
-      n2,
-      n3,
-      evalGridCustomConfig,
-    });
-
-    setStatusMessage({
-      type: "success",
-      text: "تم تصدير وثيقة شبكة التقويم وتفريغ النقط بصيغة CSV UTF-8 متوافقة مع المذكرة 142-08 وجاهزة للفتح في Excel.",
     });
   };
 

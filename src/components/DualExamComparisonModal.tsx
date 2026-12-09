@@ -51,7 +51,7 @@ export const DualExamComparisonModal: React.FC<DualExamComparisonModalProps> = (
 
   // الفرض الثاني (النافذة اليسرى): فرض للمقارنة (مثلاً الفرض الموالي أو فرض مسلك موازي)
   const [targetTrackCodeB, setTargetTrackCodeB] = useState<string>(resolvedTrackCode);
-  const [semesterB, setSemesterB] = useState<"S1" | "S2">(resolvedSemester);
+  const [semesterB] = useState<"S1" | "S2">(resolvedSemester);
   const [examKeyB, setExamKeyB] = useState<string>(
     resolvedDsKey === "DS1" ? "DS2" : resolvedDsKey === "DS2" ? "DS3" : "DS1"
   );
