@@ -34,7 +34,12 @@ import {
   buildChapterActionLaunchPayload,
   buildChapterDiscoveryActivitiesSheet,
   buildChapterGraduatedExercisesCatalog,
+  buildExerciseBasketPrintHtml,
+  formatArabicChaptersCount,
   buildGraduatedSeriesTeacherPrintHtml,
+  ExerciseBasketItem,
+  ExerciseBasketRef,
+  normalizeExerciseBasket,
   buildNationalBacExamsCatalog,
   buildOfficial14208PlanningSchedule,
   buildOfficialOp2007FicheDePlanification,
@@ -100,6 +105,8 @@ export interface TeacherSpaceHubModalProps {
   onTriggerInstantPrint?: () => void;
   initialTab?: TeacherSpaceTabId;
 }
+
+const EXERCISE_BASKET_STORAGE_KEY = "kouziber.exerciseBasket.v1";
 
 function formatArabicQuestionsCount(count: number): string {
   if (count === 1) return "سؤال واحد";
@@ -217,11 +224,90 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
   const activeChapterRow: ChapterMatrixRow | undefined =
     chaptersMatrix[selectedChapterIdx] || chaptersMatrix[0];
 
+  // سلة التمارين: تمارين منتقاة من عدة فصول لسلسلة مراجعة واحدة (تُحفظ محلياً)
+  const [exerciseBasket, setExerciseBasket] = useState<ExerciseBasketRef[]>(() => {
+    try {
+      const raw = localStorage.getItem(EXERCISE_BASKET_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? normalizeExerciseBasket(parsed) : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(EXERCISE_BASKET_STORAGE_KEY, JSON.stringify(exerciseBasket));
+    } catch {
+      // ignore storage error
+    }
+  }, [exerciseBasket]);
+
+  const trackBasket = useMemo(
+    () => exerciseBasket.filter((r) => r.trackCode === currentTrack.code),
+    [exerciseBasket, currentTrack.code]
+  );
+  const isInBasket = (chapterNumber: string, exerciseNumber: number) =>
+    trackBasket.some((r) => r.chapterNumber === chapterNumber && r.exerciseNumber === exerciseNumber);
+  const toggleBasketExercise = (chapterNumber: string, exerciseNumber: number) => {
+    setExerciseBasket((prev) => {
+      const exists = prev.some(
+        (r) =>
+          r.trackCode === currentTrack.code &&
+          r.chapterNumber === chapterNumber &&
+          r.exerciseNumber === exerciseNumber
+      );
+      return exists
+        ? prev.filter(
+            (r) =>
+              !(
+                r.trackCode === currentTrack.code &&
+                r.chapterNumber === chapterNumber &&
+                r.exerciseNumber === exerciseNumber
+              )
+          )
+        : normalizeExerciseBasket([
+            ...prev,
+            { trackCode: currentTrack.code, chapterNumber, exerciseNumber },
+          ]);
+    });
+  };
+  const resolveBasketItems = (): ExerciseBasketItem[] =>
+    trackBasket.flatMap((ref) => {
+      const row = chaptersMatrix.find((c) => c.chapterNumber === ref.chapterNumber);
+      if (!row) return [];
+      const exercise = buildChapterGraduatedExercisesCatalog(row).find(
+        (e) => e.exerciseNumber === ref.exerciseNumber
+      );
+      return exercise ? [{ row, exercise }] : [];
+    });
+  const printExerciseBasket = (lang: "AR" | "FR") => {
+    const items = resolveBasketItems();
+    if (items.length === 0) return;
+    printHtmlDocument(
+      buildExerciseBasketPrintHtml({
+        items,
+        config: teacherConfig,
+        lang,
+        trackLabelAr: currentTrack.labelAr,
+        trackLabelFr: currentTrack.labelFr,
+      }),
+      { withMathStyles: true }
+    );
+  };
+
+  const lastChapterKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (activeChapterRow) {
+      const key = `${currentTrack.code}|${activeChapterRow.chapterNumber}`;
+      // الأرقام المنتقاة خاصة بالفصل: تُعاد إلى الكل عند تبديل الفصل (لا عند فتح النافذة)
+      const chapterChanged = lastChapterKeyRef.current !== null && lastChapterKeyRef.current !== key;
+      lastChapterKeyRef.current = key;
       setTeacherConfig((prev) => ({
         ...prev,
         adaptiveLessonHours: activeChapterRow.recommendedHours,
+        ...(chapterChanged
+          ? { selectedExerciseNumbers: Array.from({ length: 17 }, (_, i) => i + 1) }
+          : {}),
       }));
     }
   }, [activeChapterRow?.chapterNumber, currentTrack.code]);
@@ -1308,6 +1394,77 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                 </div>
               </div>
 
+              {/* سلة التمارين: سلسلة مراجعة من عدة فصول */}
+              <div
+                className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2"
+                aria-label="سلة التمارين"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-black text-indigo-950">
+                    🧺 سلة التمارين: {formatArabicExercisesCount(trackBasket.length)}
+                    {trackBasket.length > 0 &&
+                      ` من ${formatArabicChaptersCount(new Set(trackBasket.map((r) => r.chapterNumber)).size)}`}
+                    <span className="font-bold text-indigo-700">
+                      {" "}
+                      — اجمع تمارين من فصول مختلفة ثم اطبعها سلسلة مراجعة واحدة
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <label className="flex items-center gap-1 text-[11px] font-bold text-indigo-900 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={teacherConfig.includeCorrection}
+                        onChange={(e) =>
+                          setTeacherConfig((prev) => ({ ...prev, includeCorrection: e.target.checked }))
+                        }
+                      />
+                      مع التصحيح
+                    </label>
+                    <button
+                      type="button"
+                      disabled={trackBasket.length === 0}
+                      onClick={() => printExerciseBasket("AR")}
+                      className="h-7.5 px-3 rounded-lg bg-indigo-700 hover:bg-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black flex items-center gap-1 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" /> طباعة السلة (ع)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={trackBasket.length === 0}
+                      onClick={() => printExerciseBasket("FR")}
+                      className="h-7.5 px-3 rounded-lg bg-white hover:bg-indigo-100 disabled:opacity-40 disabled:cursor-not-allowed text-indigo-900 border border-indigo-300 text-xs font-black flex items-center gap-1 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" /> Imprimer (FR)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={trackBasket.length === 0}
+                      onClick={() =>
+                        setExerciseBasket((prev) => prev.filter((r) => r.trackCode !== currentTrack.code))
+                      }
+                      className="h-7.5 px-2.5 rounded-lg bg-white hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                    >
+                      إفراغ السلة
+                    </button>
+                  </div>
+                </div>
+                {trackBasket.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {trackBasket.map((r) => (
+                      <button
+                        key={`${r.chapterNumber}-${r.exerciseNumber}`}
+                        type="button"
+                        onClick={() => toggleBasketExercise(r.chapterNumber, r.exerciseNumber)}
+                        title="إزالة من السلة"
+                        className="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-[10.5px] font-bold text-indigo-900 hover:bg-rose-50 hover:border-rose-200 cursor-pointer"
+                      >
+                        ف{r.chapterNumber} · ت{r.exerciseNumber} ×
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* قائمة التمارين الـ 17 مع التذكير بالدرس والتصحيح خطوة بخطوة */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {chapterExercisesCatalog.map((ex) => {
@@ -1361,6 +1518,18 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                           }`}
                         >
                           {isPickedForPrint ? "✓ مدرج في طباعة الأستاذ" : "+ إدراج في الطباعة"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleBasketExercise(activeChapterRow.chapterNumber, ex.exerciseNumber)}
+                          title="سلة التمارين: اجمع تمارين من عدة فصول في سلسلة مراجعة واحدة"
+                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer border transition ${
+                            isInBasket(activeChapterRow.chapterNumber, ex.exerciseNumber)
+                              ? "bg-indigo-600 text-white border-indigo-700"
+                              : "bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50"
+                          }`}
+                        >
+                          {isInBasket(activeChapterRow.chapterNumber, ex.exerciseNumber) ? "🧺 في السلة ✓" : "🧺 + السلة"}
                         </button>
                         <button
                           type="button"

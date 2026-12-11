@@ -1457,14 +1457,23 @@ export function buildGraduatedSeriesTeacherPrintHtml(params: {
 <html lang="${fr ? "fr" : "ar"}" dir="${fr ? "ltr" : "rtl"}"><head><meta charset="utf-8">
 <title>${t(`السلسلة ${row.chapterNumber} — ${row.lesson.lessonAr}`, `Série ${row.chapterNumber} — ${row.lesson.lessonFr}`)}</title>
 <style>
-  @page { size: A4 portrait; margin: 10mm; }
+${seriesPrintCss(config.twoColumns, fr)}</style></head><body>
+${config.watermarkText ? `<div class="wm">${escHtml(config.watermarkText)}</div>` : ""}
+${headerHtml}
+<div class="series-body">${exercisesHtml}</div>
+</body></html>`;
+}
+
+/** أنماط الطباعة المشتركة بين سلسلة الفصل وسلة التمارين متعددة الفصول */
+function seriesPrintCss(twoColumns: boolean, fr: boolean): string {
+  return `  @page { size: A4 portrait; margin: 10mm; }
   * { box-sizing: border-box; }
   body { font-family: "Cairo", "Amiri", "Segoe UI", Tahoma, sans-serif; color: #0f172a; font-size: 11px; line-height: 1.5; margin: 0; position: relative; }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px; }
   header.student { justify-content: center; }
   h1 { font-size: 16px; margin: 0; text-align: center; }
   h1 small { display: block; font-size: 11px; font-weight: normal; color: #475569; margin-top: 2px; }
-  .series-body { ${config.twoColumns ? "column-count: 2; column-gap: 18px; column-rule: 1px dashed #cbd5e1;" : ""} }
+  .series-body { ${twoColumns ? "column-count: 2; column-gap: 18px; column-rule: 1px dashed #cbd5e1;" : ""} }
   .ex-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; break-inside: avoid; page-break-inside: avoid; background: #fff; }
   .ex-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; margin-bottom: 4px; }
   .ex-num { background: #0f172a; color: #fff; font-weight: bold; padding: 1px 7px; border-radius: 4px; font-size: 10.5px; }
@@ -1476,6 +1485,116 @@ export function buildGraduatedSeriesTeacherPrintHtml(params: {
   .sol { margin-top: 5px; padding: 5px 7px; background: #ecfdf5; border-${fr ? "left" : "right"}: 3px solid #059669; border-radius: 4px; font-size: 10.5px; }
   .wm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 64px; color: #0f172a; opacity: 0.045; transform: rotate(-25deg); pointer-events: none; z-index: 0; }
   header, .series-body { position: relative; z-index: 1; }
+`;
+}
+
+/** عدد الفصول بصيغة عربية سليمة: فصل واحد · فصلان · 3 فصول · 11 فصلاً */
+export function formatArabicChaptersCount(count: number): string {
+  if (count === 1) return "فصل واحد";
+  if (count === 2) return "فصلين";
+  if (count >= 3 && count <= 10) return `${count} فصول`;
+  return `${count} فصلاً`;
+}
+
+/** تمرين منتقى في سلة التمارين: يحفظ مرجعه (المسلك + الفصل + رقم التمرين) */
+export interface ExerciseBasketRef {
+  trackCode: string;
+  chapterNumber: string;
+  exerciseNumber: number;
+}
+
+export interface ExerciseBasketItem {
+  row: ChapterMatrixRow;
+  exercise: GraduatedChapterExerciseCard;
+}
+
+/** يرتب السلة حسب الفصل ثم رقم التمرين، دون تكرار */
+export function normalizeExerciseBasket(refs: ExerciseBasketRef[]): ExerciseBasketRef[] {
+  const seen = new Set<string>();
+  return refs
+    .filter((r) => {
+      const key = `${r.trackCode}|${r.chapterNumber}|${r.exerciseNumber}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => Number(a.chapterNumber) - Number(b.chapterNumber) || a.exerciseNumber - b.exerciseNumber);
+}
+
+/**
+ * سلسلة مراجعة من تمارين منتقاة عبر عدة فصول (سلة التمارين):
+ * ترقيم متسلسل 1..n مع اسم الفصل الأصلي لكل تمرين، بنفس خيارات وضع الأستاذ
+ * (نسخة الأستاذ/التلميذ · التصحيح · التذكير · عمودان · العلامة المائية).
+ */
+export function buildExerciseBasketPrintHtml(params: {
+  items: ExerciseBasketItem[];
+  config: TeacherModePrintConfig;
+  lang?: "AR" | "FR";
+  trackLabelAr: string;
+  trackLabelFr: string;
+}): string {
+  const { items, config } = params;
+  const fr = params.lang === "FR";
+  const t = (ar: string, frText: string) => (fr ? frText : ar);
+  const m = renderMixedMathHtml;
+
+  const chapters = Array.from(new Set(items.map((it) => it.row.chapterNumber)));
+  const title = t("سلسلة مراجعة — تمارين منتقاة", "Série de révision — exercices choisis");
+  const subtitle = `${escHtml(fr ? params.trackLabelFr : params.trackLabelAr)} · ${items.length} ${t("تمارين", "exercices")} · ${fr ? `${chapters.length} chapitre${chapters.length > 1 ? "s" : ""}` : formatArabicChaptersCount(chapters.length)}${
+    config.includeCorrection ? ` · ${t("مع التصحيح المفصل", "avec corrigé détaillé")}` : ""
+  }`;
+
+  const prof = fr ? config.profFr || config.profAr : config.profAr;
+  const school = fr ? config.schoolFr || config.schoolAr : config.schoolAr;
+  const city = fr ? config.cityFr || config.cityAr : config.cityAr;
+  const classes = config.selectedClasses.filter(Boolean).join(" · ");
+
+  const headerHtml =
+    config.printVersion === "TEACHER"
+      ? `<header>
+          <div>
+            <div><b>${t("المؤسسة", "Établissement")} :</b> ${escHtml(school)}${city ? " — " + escHtml(city) : ""}</div>
+            <div><b>${t("الأستاذ", "Professeur")} :</b> ${escHtml(prof)}</div>
+          </div>
+          <h1>${title}<small>${subtitle}</small></h1>
+          <div>
+            <div><b>${t("السنة الدراسية", "Année scolaire")} :</b> ${escHtml(config.academicYear)}</div>
+            ${classes ? `<div><b>${t("الأقسام", "Classes")} :</b> ${escHtml(classes)}</div>` : ""}
+          </div>
+        </header>`
+      : `<header class="student"><h1>${title}<small>${subtitle}</small></h1></header>`;
+
+  const exercisesHtml = items
+    .map(({ row, exercise: ex }, idx) => {
+      const chapterName = fr ? row.lesson.lessonFr : row.lesson.lessonAr;
+      const reminder = config.includeLessonReminders
+        ? `<div class="rem"><b>💡 ${t("تذكير مفيد", "Rappel de cours")} :</b> ${m(fr ? ex.lessonReminderFr : ex.lessonReminderAr)}</div>`
+        : "";
+      const questions = (fr ? ex.questionsFr : ex.questionsAr).map((q) => `<li>${m(q)}</li>`).join("");
+      const solution = config.includeCorrection
+        ? `<div class="sol"><b>✅ ${t("التصحيح المفصل خطوة بخطوة", "Corrigé détaillé pas à pas")} :</b><div>${m(
+            fr ? ex.stepByStepSolutionFr : ex.stepByStepSolutionAr
+          )}</div></div>`
+        : "";
+      return `<article class="ex-card">
+        <div class="ex-head">
+          <span class="ex-num">${t(`التمرين ${idx + 1}`, `Exercice ${idx + 1}`)}</span>
+          <span class="ex-title">${escHtml(fr ? ex.titleFr : ex.titleAr)}<small class="ex-chap"> — ${t("الفصل", "Chap.")} ${row.chapterNumber} : ${escHtml(chapterName)}</small></span>
+          <span class="ex-stars">${"★".repeat(ex.starLevel)} · ${ex.cognitiveBadge}</span>
+        </div>
+        ${reminder}
+        <ol class="ex-qs">${questions}</ol>
+        ${solution}
+      </article>`;
+    })
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="${fr ? "fr" : "ar"}" dir="${fr ? "ltr" : "rtl"}"><head><meta charset="utf-8">
+<title>${title}</title>
+<style>
+${seriesPrintCss(config.twoColumns, fr)}
+  .ex-chap { font-weight: normal; color: #64748b; font-size: 9.5px; }
 </style></head><body>
 ${config.watermarkText ? `<div class="wm">${escHtml(config.watermarkText)}</div>` : ""}
 ${headerHtml}

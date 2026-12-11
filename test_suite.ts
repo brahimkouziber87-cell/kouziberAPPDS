@@ -5493,6 +5493,43 @@ try {
   assert(false, `Section 61 test crashed: ${e.message}`);
 }
 
+// --- 62. Exercise basket: a revision series picked across several chapters ---
+console.log("\n--- 62. Testing the cross-chapter exercise basket ---");
+try {
+  const eng = await import("./src/utils/teacherSpaceOuzrourEngine.ts");
+  const track = CURRICULUM_DB["2BAC_PC"];
+  const rows = eng.buildTrackChaptersMatrix(track);
+  const refs = eng.normalizeExerciseBasket([
+    { trackCode: "2BAC_PC", chapterNumber: rows[2].chapterNumber, exerciseNumber: 4 },
+    { trackCode: "2BAC_PC", chapterNumber: rows[0].chapterNumber, exerciseNumber: 9 },
+    { trackCode: "2BAC_PC", chapterNumber: rows[0].chapterNumber, exerciseNumber: 2 },
+    { trackCode: "2BAC_PC", chapterNumber: rows[0].chapterNumber, exerciseNumber: 2 },
+  ]);
+  assert(
+    refs.length === 3 && refs[0].exerciseNumber === 2 && refs[2].chapterNumber === rows[2].chapterNumber,
+    "Basket is de-duplicated and ordered by chapter then exercise"
+  );
+  const items = refs.map((r) => {
+    const row = rows.find((c) => c.chapterNumber === r.chapterNumber)!;
+    return { row, exercise: eng.buildChapterGraduatedExercisesCatalog(row).find((e) => e.exerciseNumber === r.exerciseNumber)! };
+  });
+  const cfg: any = {
+    profAr: "P", profFr: "P", schoolAr: "S", schoolFr: "S", cityAr: "C", cityFr: "C", academicYear: "2026 / 2027",
+    selectedClasses: ["2BAC-PC-1"], watermarkText: "", printVersion: "TEACHER", twoColumns: true,
+    includeCorrection: false, includeLessonReminders: true, adaptiveLessonHours: 10, includeExerciseSessionHours: true,
+    selectedExerciseNumbers: [1], starFilter: "ALL",
+  };
+  const html = eng.buildExerciseBasketPrintHtml({ items, config: cfg, lang: "AR", trackLabelAr: track.labelAr, trackLabelFr: track.labelFr });
+  assert(/التمرين 1</.test(html) && /التمرين 3</.test(html) && !/التمرين 4</.test(html), "Basket print numbers exercises 1..n sequentially");
+  assert(html.includes(rows[2].lesson.lessonAr), "Basket print shows each exercise's source chapter");
+  assert(!html.includes('class="sol"'), "Basket print omits solutions when correction is off");
+  assert(html.includes("column-count: 2"), "Basket print honours the two-column option");
+  const htmlFr = eng.buildExerciseBasketPrintHtml({ items, config: { ...cfg, includeCorrection: true }, lang: "FR", trackLabelAr: track.labelAr, trackLabelFr: track.labelFr });
+  assert(htmlFr.includes('dir="ltr"') && htmlFr.includes('class="sol"') && !/\bundefined\b|NaN/.test(htmlFr), "French basket print is LTR, includes solutions, no undefined/NaN");
+} catch (e: any) {
+  assert(false, `Section 62 test crashed: ${e.message}`);
+}
+
 
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
