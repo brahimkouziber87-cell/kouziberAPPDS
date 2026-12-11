@@ -39,7 +39,9 @@ import {
   buildGraduatedSeriesTeacherPrintHtml,
   ExerciseBasketItem,
   ExerciseBasketRef,
+  GraduatedChapterExerciseCard,
   normalizeExerciseBasket,
+  searchTrackExerciseBank,
   buildNationalBacExamsCatalog,
   buildOfficial14208PlanningSchedule,
   buildOfficialOp2007FicheDePlanification,
@@ -360,6 +362,39 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
       return true;
     });
   }, [chapterExercisesAll, onlyBacStyleExercises, starFilter]);
+
+  // البحث في بنك المسلك كاملاً (كل الفصول) مع احترام فلتر النجوم
+  const [bankSearchQuery, setBankSearchQuery] = useState<string>("");
+  const trackCatalogs = useMemo(() => {
+    const cache = new Map<string, GraduatedChapterExerciseCard[]>();
+    return (row: ChapterMatrixRow) => {
+      let list = cache.get(row.chapterNumber);
+      if (!list) {
+        list = buildChapterGraduatedExercisesCatalog(row);
+        cache.set(row.chapterNumber, list);
+      }
+      return list;
+    };
+  }, [chaptersMatrix]);
+  const isBankSearchActive = bankSearchQuery.trim().length >= 2;
+  const bankSearchHits = useMemo(
+    () =>
+      isBankSearchActive
+        ? searchTrackExerciseBank(chaptersMatrix, bankSearchQuery, {
+            starLevel: starFilter === "ALL" ? undefined : starFilter,
+            catalogOf: trackCatalogs,
+          })
+        : [],
+    [isBankSearchActive, chaptersMatrix, bankSearchQuery, starFilter, trackCatalogs]
+  );
+  const openSearchHitInChapter = (chapterNumber: string, exerciseNumber: number) => {
+    const idx = chaptersMatrix.findIndex((c) => c.chapterNumber === chapterNumber);
+    if (idx < 0) return;
+    setSelectedChapterIdx(idx);
+    setStarFilter("ALL");
+    setExpandedExerciseNums([exerciseNumber]);
+    setBankSearchQuery("");
+  };
 
   const planning14208Slots = useMemo(
     () => buildOfficial14208PlanningSchedule(currentTrack),
@@ -1313,6 +1348,23 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
              ================================================================= */}
           {activeTab === "EXERCISES_BANK_442" && activeChapterRow && (
             <div className="space-y-4">
+              {/* البحث في كل فصول المسلك */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="search"
+                  value={bankSearchQuery}
+                  onChange={(e) => setBankSearchQuery(e.target.value)}
+                  placeholder="🔎 ابحث في كل فصول المسلك… (مثال: اشتقاق، limite، ln، متتالية)"
+                  aria-label="البحث في بنك التمارين"
+                  className="flex-1 h-9 px-3 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500"
+                />
+                {isBankSearchActive && (
+                  <span className="text-xs font-black text-indigo-900 shrink-0">
+                    {formatArabicExercisesCount(bankSearchHits.length)}
+                  </span>
+                )}
+              </div>
+
               {/* شريط الفلترة لبنك التمارين */}
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1465,7 +1517,65 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                 )}
               </div>
 
+              {/* نتائج البحث في كل الفصول (تحل محل قائمة الفصل أثناء البحث) */}
+              {isBankSearchActive && (
+                <div className="space-y-2" aria-label="نتائج البحث في بنك التمارين">
+                  {bankSearchHits.length === 0 && (
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-600 text-center">
+                      لا توجد تمارين مطابقة. جرّب كلمة أخرى أو ألغِ فلتر النجوم.
+                    </div>
+                  )}
+                  {bankSearchHits.slice(0, 60).map(({ row, exercise: ex }) => (
+                    <div
+                      key={`${row.chapterNumber}-${ex.exerciseNumber}`}
+                      className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-black">
+                            ف{row.chapterNumber} · ت{ex.exerciseNumber}
+                          </span>
+                          <span className="font-black text-slate-900">{row.lesson.lessonAr}</span>
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-mono font-black">
+                            {"★".repeat(ex.starLevel)} {ex.cognitiveBadge}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleBasketExercise(row.chapterNumber, ex.exerciseNumber)}
+                            className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer border transition ${
+                              isInBasket(row.chapterNumber, ex.exerciseNumber)
+                                ? "bg-indigo-600 text-white border-indigo-700"
+                                : "bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50"
+                            }`}
+                          >
+                            {isInBasket(row.chapterNumber, ex.exerciseNumber) ? "🧺 في السلة ✓" : "🧺 + السلة"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openSearchHitInChapter(row.chapterNumber, ex.exerciseNumber)}
+                            className="px-2 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer border bg-white text-teal-800 border-teal-200 hover:bg-teal-50"
+                          >
+                            فتح في فصله ←
+                          </button>
+                        </div>
+                      </div>
+                      <div className="text-slate-800">
+                        <MathText text={ex.questionsAr[0] || ex.titleAr} />
+                      </div>
+                    </div>
+                  ))}
+                  {bankSearchHits.length > 60 && (
+                    <div className="text-center text-[11px] font-bold text-slate-500">
+                      تُعرض أول 60 نتيجة — دقّق البحث بكلمة إضافية.
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* قائمة التمارين الـ 17 مع التذكير بالدرس والتصحيح خطوة بخطوة */}
+              {!isBankSearchActive && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {chapterExercisesCatalog.map((ex) => {
                   const isExpanded = expandedExerciseNums.includes(ex.exerciseNumber);
@@ -1582,6 +1692,7 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
                   );
                 })}
               </div>
+              )}
             </div>
           )}
 

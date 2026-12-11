@@ -5530,6 +5530,25 @@ try {
   assert(false, `Section 62 test crashed: ${e.message}`);
 }
 
+// --- 63. Exercise bank search across all chapters of a track ---
+console.log("\n--- 63. Testing exercise bank search ---");
+try {
+  const eng = await import("./src/utils/teacherSpaceOuzrourEngine.ts");
+  const n = eng.normalizeBankSearchText;
+  assert(n("الإشتقاقُ") === n("الاشتقاق") && n("Dérivée") === "derivee", "Search ignores tashkeel, hamza forms and French accents");
+  assert(!n("$\\dfrac{1}{x}$").includes("dfrac"), "Search ignores LaTeX commands");
+  const rows = eng.buildTrackChaptersMatrix(CURRICULUM_DB["2BAC_PC"]);
+  const ar = eng.searchTrackExerciseBank(rows, "اشتقاق");
+  const fr = eng.searchTrackExerciseBank(rows, "dérivée");
+  assert(ar.length > 0 && fr.length > 0, `Arabic and French queries find exercises (${ar.length} / ${fr.length})`);
+  assert(new Set(eng.searchTrackExerciseBank(rows, "limite").map((h) => h.row.chapterNumber)).size >= 1, "Search returns hits with their source chapter");
+  const star4 = eng.searchTrackExerciseBank(rows, "limite", { starLevel: 4 });
+  assert(star4.every((h) => h.exercise.starLevel === 4), "Search respects the star filter");
+  assert(eng.searchTrackExerciseBank(rows, "a").length === 0 && eng.searchTrackExerciseBank(rows, "zzzzqq").length === 0, "Too-short or unknown queries return no hits");
+} catch (e: any) {
+  assert(false, `Section 63 test crashed: ${e.message}`);
+}
+
 
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);

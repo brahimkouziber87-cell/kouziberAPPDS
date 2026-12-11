@@ -852,6 +852,61 @@ export function buildChapterGraduatedExercisesCatalog(
   });
 }
 
+/** تطبيع نص البحث: حروف صغيرة، بدون تشكيل ولا همزات متغيرة ولا أوامر LaTeX ولا علامات فرنسية */
+export function normalizeBankSearchText(text: string): string {
+  return String(text || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\\[a-z]+/g, " ")
+    .replace(/[${}\\^_]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export interface BankSearchHit {
+  row: ChapterMatrixRow;
+  exercise: GraduatedChapterExerciseCard;
+}
+
+/**
+ * بحث في بنك تمارين المسلك كاملاً (كل الفصول): كل كلمات الاستعلام يجب أن تظهر
+ * في عنوان التمرين أو أسئلته أو القدرة المستهدفة أو اسم الفصل (بالعربية أو الفرنسية).
+ */
+export function searchTrackExerciseBank(
+  rows: ChapterMatrixRow[],
+  query: string,
+  options: { starLevel?: 1 | 2 | 3 | 4; catalogOf?: (row: ChapterMatrixRow) => GraduatedChapterExerciseCard[] } = {}
+): BankSearchHit[] {
+  const terms = normalizeBankSearchText(query).split(" ").filter((t) => t.length >= 2);
+  if (terms.length === 0) return [];
+  const catalogOf = options.catalogOf || buildChapterGraduatedExercisesCatalog;
+  const hits: BankSearchHit[] = [];
+  for (const row of rows) {
+    const chapterText = `${row.lesson.lessonAr} ${row.lesson.lessonFr}`;
+    for (const exercise of catalogOf(row)) {
+      if (options.starLevel && exercise.starLevel !== options.starLevel) continue;
+      const haystack = normalizeBankSearchText(
+        [
+          chapterText,
+          exercise.titleAr,
+          exercise.titleFr,
+          exercise.lessonReminderAr,
+          exercise.lessonReminderFr,
+          ...exercise.questionsAr,
+          ...exercise.questionsFr,
+        ].join(" ")
+      );
+      if (terms.every((t) => haystack.includes(t))) hits.push({ row, exercise });
+    }
+  }
+  return hits;
+}
+
 export interface OfficialOp2007DidacticStageRow {
   stageNameAr: string;
   stageNameFr: string;
