@@ -5549,6 +5549,31 @@ try {
   assert(false, `Section 63 test crashed: ${e.message}`);
 }
 
+// --- 64. One teacher profile: the app header feeds teacher-mode printouts ---
+console.log("\n--- 64. Testing the unified teacher profile ---");
+try {
+  const eng = await import("./src/utils/teacherSpaceOuzrourEngine.ts");
+  const base: any = {
+    profAr: "قديم", profFr: "Old", schoolAr: "مؤسسة قديمة", schoolFr: "Old school", cityAr: "مدينة", cityFr: "City",
+    academicYear: "2025 / 2026", selectedClasses: ["2BAC-PC-1"], watermarkText: "WM", printVersion: "TEACHER",
+    twoColumns: false, includeCorrection: true, includeLessonReminders: true, adaptiveLessonHours: 10,
+    includeExerciseSessionHours: true, selectedExerciseNumbers: [1], starFilter: "ALL",
+  };
+  const ar = eng.mergeTeacherProfileFromHeader(base, { prof: "الأستاذ الجديد", school: "ثانوية جديدة", city: "", year: "2026 / 2027" });
+  assert(ar.profAr === "الأستاذ الجديد" && ar.schoolAr === "ثانوية جديدة" && ar.academicYear === "2026 / 2027", "Arabic header values update the Arabic teacher fields");
+  assert(ar.cityAr === "مدينة" && ar.profFr === "Old", "Empty header values and the other language are left untouched");
+  assert(ar.selectedClasses[0] === "2BAC-PC-1" && ar.watermarkText === "WM", "Classes and watermark are not overwritten");
+  const fr = eng.mergeTeacherProfileFromHeader(base, { prof: "M. Dupont", school: "Lycée Descartes" });
+  assert(fr.profFr === "M. Dupont" && fr.schoolFr === "Lycée Descartes" && fr.profAr === "قديم", "Latin (mission) header values go to the French fields");
+  const fromPlaceholder = eng.mergeTeacherProfileFromHeader(
+    { ...base, schoolAr: "ثانوية الخوارزمي التأهيلية", schoolFr: "Lycée Qualifiant Al Khawarizmi" },
+    { school: "Lycée Descartes" }
+  );
+  assert(fromPlaceholder.schoolAr === "Lycée Descartes", "A placeholder school in the other language is replaced (no sample school in printouts)");
+} catch (e: any) {
+  assert(false, `Section 64 test crashed: ${e.message}`);
+}
+
 
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);

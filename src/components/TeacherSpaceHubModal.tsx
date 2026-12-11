@@ -40,6 +40,7 @@ import {
   ExerciseBasketItem,
   ExerciseBasketRef,
   GraduatedChapterExerciseCard,
+  mergeTeacherProfileFromHeader,
   normalizeExerciseBasket,
   searchTrackExerciseBank,
   buildNationalBacExamsCatalog,
@@ -188,13 +189,33 @@ export const TeacherSpaceHubModal: React.FC<TeacherSpaceHubModalProps> = ({
       const raw = localStorage.getItem(TEACHER_MODE_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        return { ...fallback, ...parsed };
+        // ترويسة التطبيق الرئيسي هي المصدر: لا نعرض اسماً أو مؤسسة قديمة محفوظة هنا
+        return mergeTeacherProfileFromHeader(
+          { ...fallback, ...parsed },
+          { prof: profName, school: schoolName, city: directionName, year }
+        );
       }
     } catch {
       // ignore storage error
     }
     return fallback;
   });
+
+  // ملف الأستاذ الموحد: أي تعديل في ترويسة التطبيق ينعكس فوراً على وضع الأستاذ
+  useEffect(() => {
+    setTeacherConfig((prev) => {
+      const merged = mergeTeacherProfileFromHeader(prev, {
+        prof: profName,
+        school: schoolName,
+        city: directionName,
+        year,
+      });
+      const changed = (Object.keys(merged) as (keyof TeacherModePrintConfig)[]).some(
+        (k) => merged[k] !== prev[k]
+      );
+      return changed ? merged : prev;
+    });
+  }, [profName, schoolName, directionName, year]);
 
   useEffect(() => {
     setActiveTab(initialTab);

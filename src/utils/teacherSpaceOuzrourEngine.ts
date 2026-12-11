@@ -106,6 +106,42 @@ export interface TeacherModePrintConfig {
 export const TEACHER_MODE_STORAGE_KEY = "pedagogical_studio_teacher_mode_v1";
 
 /** ملف الأستاذ المحفوظ مرة واحدة (أو null إن لم يُحفظ بعد). */
+/** القيم النموذجية لإعدادات وضع الأستاذ قبل أن يُدخل الأستاذ معطياته */
+export const TEACHER_PROFILE_PLACEHOLDERS = [
+  "ثانوية الخوارزمي التأهيلية",
+  "Lycée Qualifiant Al Khawarizmi",
+  "الرباط",
+  "Rabat",
+];
+
+/**
+ * ملف الأستاذ الموحد: ترويسة التطبيق الرئيسي (الأستاذ · المؤسسة · المدينة/المديرية · السنة) هي المصدر،
+ * فتُنقل قيمها غير الفارغة إلى إعدادات وضع الأستاذ. النص العربي يذهب إلى الحقول العربية
+ * والنص اللاتيني (البعثة) إلى الحقول الفرنسية. الأقسام والعلامة المائية والخيارات الأخرى لا تُمس.
+ */
+export function mergeTeacherProfileFromHeader(
+  config: TeacherModePrintConfig,
+  header: { prof?: string; school?: string; city?: string; year?: string }
+): TeacherModePrintConfig {
+  const hasArabic = (s: string) => /[؀-ۿ]/.test(s);
+  const next: TeacherModePrintConfig = { ...config };
+  // الحقل المقابل يأخذ القيمة نفسها إن كان فارغاً أو ما زال يحمل القيمة النموذجية (لا مؤسسة وهمية في الطباعة)
+  const isPlaceholder = (s: string | undefined) =>
+    !(s || "").trim() || TEACHER_PROFILE_PLACEHOLDERS.includes((s || "").trim());
+  const assign = (value: string | undefined, arKey: "profAr" | "schoolAr" | "cityAr", frKey: "profFr" | "schoolFr" | "cityFr") => {
+    const v = (value || "").trim();
+    if (!v) return;
+    const [mainKey, otherKey] = hasArabic(v) ? [arKey, frKey] : [frKey, arKey];
+    next[mainKey] = v;
+    if (isPlaceholder(next[otherKey])) next[otherKey] = v;
+  };
+  assign(header.prof, "profAr", "profFr");
+  assign(header.school, "schoolAr", "schoolFr");
+  assign(header.city, "cityAr", "cityFr");
+  if ((header.year || "").trim()) next.academicYear = header.year!.trim();
+  return next;
+}
+
 export function loadTeacherModeConfig(): Partial<TeacherModePrintConfig> | null {
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(TEACHER_MODE_STORAGE_KEY) : null;
