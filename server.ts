@@ -2532,7 +2532,7 @@ function buildServerSideLatexDocument(
 % =========================================================================
 \\documentclass[11pt,a4paper]{article}
 \\usepackage[margin=1.5cm]{geometry}
-\\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\\usepackage{amsmath,amssymb,amsfonts,amsthm,mathrsfs}
 \\usepackage[most]{tcolorbox}
 \\usepackage{fancyhdr}
 \\usepackage{enumitem}
@@ -4954,7 +4954,7 @@ ${modeDirective}
 \\usepackage[utf8]{inputenc}
 \\usepackage[T1]{fontenc}
 \\usepackage[french]{babel}
-\\usepackage{amsmath,amssymb,amsfonts,mathtools}
+\\usepackage{amsmath,amssymb,amsfonts,mathtools,mathrsfs}
 
 \\title[${cleanTitle}]{${lessonTitleFr}}
 \\subtitle{Présentation Beamer générée depuis : ${pdfFileName} (${targetTrackCode})}

@@ -913,7 +913,8 @@ ${
     : "\\setmainlanguage{french}\n\\setotherlanguage{arabic}"
 }
 \\newfontfamily\\arabicfont[Script=Arabic]{Amiri}
-\\newfontfamily\\arabicfonttt[Script=Arabic]{Amiri}`;
+\\newfontfamily\\arabicfonttt[Script=Arabic]{Amiri}
+\\newfontfamily\\maghribititlefont[Script=Arabic]{Amiri}`;
 
   const pageModelLabel = isDualModelAB
     ? isPureFr
@@ -948,7 +949,7 @@ ${
 \\documentclass[10.5pt,a4paper]{article}
 \\usepackage[a4paper, top=1.85cm, bottom=1.35cm, left=1cm, right=1cm, headheight=1.25cm]{geometry}
 ${langBlock}
-\\usepackage{amsmath,amsfonts,amssymb}
+\\usepackage{amsmath,amsfonts,amssymb,mathrsfs}
 \\usepackage{xcolor,multicol,enumitem,fancyhdr}
 \\usepackage{tikz}
 \\usetikzlibrary{calc,shapes.geometric,backgrounds}

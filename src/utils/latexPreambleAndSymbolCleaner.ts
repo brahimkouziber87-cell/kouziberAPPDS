@@ -126,7 +126,7 @@ export const PACKAGE_TIER_PRIORITY: Record<string, { tier: number; order: number
   bm: { tier: 2, order: 60, labelAr: "الخط الرياضي العريض bm" },
   esint: { tier: 2, order: 70, labelAr: "رموز التكاملات المزدوجة والمغلقة" },
   cancel: { tier: 2, order: 80, labelAr: "التشطيب والاختزال الجبري" },
-  mathrsfs: { tier: 2, order: 90, labelAr: "محارف الخط التمايزيmathscr" },
+  mathrsfs: { tier: 2, order: 90, labelAr: "محارف الخط المزخرف (mathscr)" },
   stmaryrd: { tier: 2, order: 100, labelAr: "رموز المجالات المزدوجة" },
   derivative: { tier: 2, order: 110, labelAr: "تنسيق المشتقات والكسور التفاضلية" },
   physics: { tier: 2, order: 120, labelAr: "صيغ الرياضيات والفيزياء" },

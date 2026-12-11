@@ -796,7 +796,7 @@ export function generateOfflineSourceCode(params: GeneratorParams): string {
 \\usepackage[utf8]{inputenc}
 \\usepackage[T1]{fontenc}
 \\usepackage[french]{babel}
-\\usepackage{amsmath,amssymb,amsfonts}
+\\usepackage{amsmath,amssymb,amsfonts,mathrsfs}
 \\usepackage{geometry,array,multirow,booktabs,fancyhdr,xcolor}
 \\geometry{top=${resolvedTopCm}cm, bottom=${resolvedBottomCm}cm, left=${resolvedLeftCm}cm, right=${resolvedRightCm}cm}
 ${activeLatexPkgSnippet}${layoutTemplateLatexPreamble}${smartPageBreakLatexPreamble}`
@@ -807,7 +807,7 @@ ${activeLatexPkgSnippet}${layoutTemplateLatexPreamble}${smartPageBreakLatexPream
 % قالب خط الترويسة المغربية: ${titleCalligraphyCfg?.fontId || "ANDALUSI_MAGHRIBI_SCRIPT"} (LetterSpace=${xeLatexLetterSpace})
 % ============================================================================
 \\documentclass[11pt,${latexPaperOption}]{article}
-\\usepackage{amsmath,amssymb,amsfonts}
+\\usepackage{amsmath,amssymb,amsfonts,mathrsfs}
 \\usepackage{geometry,array,multirow,booktabs,fancyhdr,xcolor}
 \\usepackage{fontspec}
 \\usepackage{polyglossia}
@@ -1957,7 +1957,11 @@ ${(isAr ? fiche.introductoryActivity.questionsAr : fiche.introductoryActivity.qu
 ${fiche.fullCourseContent
   .map(
     (sec) =>
-      `\\subsubsection*{${sec.sectionNum}. ${isAr ? sec.titleAr : sec.titleFr}}\n` +
+      // العناوين المخزنة تبدأ أحياناً بترقيم روماني (I. II. ...): لا نضيف ترقيماً ثانياً
+      `\\subsubsection*{${(() => {
+        const secTitle = isAr ? sec.titleAr : sec.titleFr;
+        return /^\s*[IVX]+\s*[.\-–)]/.test(secTitle) ? secTitle : `${sec.sectionNum}. ${secTitle}`;
+      })()}}\n` +
       sec.definitions
         .map((d) =>
           isAr

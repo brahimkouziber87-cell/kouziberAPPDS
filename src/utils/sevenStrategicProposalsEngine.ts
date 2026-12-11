@@ -1334,7 +1334,7 @@ ${itemsTex}
 \\documentclass[aspectratio=169, 11pt]{beamer}
 \\usetheme{${theme}}
 \\usecolortheme{whale}
-\\usepackage{amsmath, amssymb, amsfonts}
+\\usepackage{amsmath, amssymb, amsfonts, mathrsfs}
 \\usepackage{tikz, pgfplots}
 \\pgfplotsset{compat=1.18}
 \\usepackage{polyglossia}

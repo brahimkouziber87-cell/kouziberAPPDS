@@ -860,7 +860,9 @@ $${F}$ & $${F}$ & $${T}$ & $${F}$ & $${F}$ & $${T}$ & $${T}$ \\\\ \\hline
  * يحول التنسيق الماركداوني البسيط (**نص** والأسطر النقطية) إلى أوامر LaTeX نظيفة ومتوازنة
  */
 function formatContentForLatex(raw: string): string {
+  // معادلات العرض $$...$$ تصبح \[...\]: المنظف العام يحذف كل «$$» (دمج الدولارات المتتالية)
   const lines = String(raw || "")
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_m, inner: string) => `\\[ ${inner.trim()} \\]`)
     .split("\n")
     .map((line) =>
       line.replace(/\*\*([^*]+)\*\*/g, "\\textbf{$1}").trim()
@@ -1100,6 +1102,9 @@ ${langPreamble}
 \\definecolor{kzGreen}{HTML}{15803D}
 \\definecolor{kzRed}{HTML}{B91C1C}
 \\definecolor{kzViolet}{HTML}{6D28D9}
+% ألوان رمادية مسماة: الصيغة black!65 لا تصلح داخل colback=#3!5!white
+\\colorlet{kzDemo}{black!65}
+\\colorlet{kzRema}{black!55}
 
 % صناديق cours.sty و Fiche Chapitre المدمجة بدون أي ملف خارجي
 \\newtcolorbox{kzBox}[3][]{
@@ -1208,8 +1213,8 @@ ${chapter.sections
       DEFI: "kzPrimary",
       THEO: "kzRed",
       PROPR: "kzWarm",
-      DEMO: "black!65",
-      REMA: "black!55",
+      DEMO: "kzDemo",
+      REMA: "kzRema",
       INTERP: "kzViolet",
       EXMPL: "kzGreen",
       METH: "kzSecondary",

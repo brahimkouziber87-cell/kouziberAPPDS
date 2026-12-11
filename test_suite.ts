@@ -5452,6 +5452,48 @@ try {
   assert(false, `Section 60 Export & Print Pipeline test crashed: ${e.message}`);
 }
 
+// --- 61. LaTeX preambles load mathrsfs (\mathscr in exercise banks); no double numbering in fiche sections ---
+console.log("\n--- 61. Testing \\mathscr support and fiche section numbering ---");
+try {
+  const dg = await import("./src/utils/docGenerator.ts");
+  const make = (code: string, activeModule: string, docLang: "AR" | "FR", extra: Record<string, unknown> = {}) =>
+    dg.generateOfflineSourceCode({
+      track: CURRICULUM_DB[code], sem: "S2", dsKey: "DS1", school: "S", prof: "P", year: "2026/2027", academy: "A", direction: "D",
+      headerStyle: "OFFICIAL_AREF", includeStudentBox: true, includeGradeBox: true, examModel: "A", shuffleQuestions: false,
+      shuffleExercises: false, docLang, bilingualLayout: "SIDE_BY_SIDE", exportFormat: "LATEX", activeModule, dmSubType: "SERIE_TD",
+      n1: 40, n2: 40, n3: 20, fillBlanks: false, includeTICE: false, selectedLessonIdx: 0, diagDuration: "1h", ...extra,
+    } as any);
+  const sources = [
+    make("2BAC_PC", "DS_142_08", "AR"),
+    make("1BAC_SE", "DM_SERIE", "FR"),
+    make("TCS", "DS_142_08", "AR", { printLayoutTemplateId: "KOUZIBER_PURPLE_MODERN_AB" }),
+    make("TCS", "FICHE_OP2007", "AR", { printLayoutTemplateId: "KOUZIBER_COURS_STY" }),
+  ];
+  const missing = sources.filter((s) => s.includes("\\mathscr") && !/\\usepackage\{[^}]*mathrsfs/.test(s)).length;
+  assert(missing === 0, `Every LaTeX document that uses \\mathscr loads mathrsfs (${missing} missing)`);
+
+  const fiche = make("2BAC_PC", "FICHE_OP2007", "AR");
+  assert(!/\\subsubsection\*\{\d+\. [IVX]+\./.test(fiche), "Fiche section headings are not numbered twice (no «1. I.»)");
+
+  // kzBox يمزج اللون (#3!5!white): لون مثل black!65 يعطي «Undefined color 5» في XeLaTeX
+  const coursSty = make("1BAC_SM", "FICHE_OP2007", "FR", { printLayoutTemplateId: "KOUZIBER_COURS_STY" });
+  assert(!/\\begin\{kzBox\}\{[^}]*\}\{[a-z]+![0-9]/.test(coursSty), "Kouziber cours.sty boxes use named colors only (no black!65 inside color mixes)");
+
+  // عنوان الجذاذة المزخرف يستعمل \maghribititlefont: يجب تعريفه في ديباجة قوالب Kouziber
+  const kzFiche = make("1BAC_SM", "FICHE_OP2007", "AR", { printLayoutTemplateId: "KOUZIBER_PURPLE_MODERN_AB" });
+  assert(!kzFiche.includes("{\\maghribititlefont") || kzFiche.includes("\\newfontfamily\\maghribititlefont"),
+    "Kouziber exam templates define \\maghribititlefont when the ornamented title uses it");
+
+  // معادلات العرض $$...$$ في بنك الدروس: كانت تُحذف دولاراتها فتبقى \lim عارية خارج الوضع الرياضي
+  const strayDisplay = ["TCS", "1BAC_SM", "2BAC_SM", "2BAC_PC"].flatMap((code) =>
+    [0, 1, 2, 3].map((idx) => make(code, "FICHE_OP2007", "FR", { printLayoutTemplateId: "KOUZIBER_COURS_STY", selectedLessonIdx: idx }))
+  ).filter((s) => /^\\(lim|dfrac|frac|sum|int)\b/m.test(s)).length;
+  assert(strayDisplay === 0, `Kouziber cours.sty keeps display math delimited (${strayDisplay} documents with bare \\lim/\\dfrac lines)`);
+} catch (e: any) {
+  assert(false, `Section 61 test crashed: ${e.message}`);
+}
+
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");

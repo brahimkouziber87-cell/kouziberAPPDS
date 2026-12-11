@@ -114,7 +114,7 @@ export async function generateOverleafZipBundle(
   \\newfontfamily\\arabicfont[Script=Arabic]{Amiri}
   \\newfontfamily\\maghribititlefont[Script=Arabic,LetterSpace=${xeLatexLetterSpace}]{${xeLatexFontFamilyName}}
 \\fi
-\\usepackage{amsmath,amssymb,amsfonts,mathtools}
+\\usepackage{amsmath,amssymb,amsfonts,mathtools,mathrsfs}
 \\usepackage[top=1.8cm,bottom=1.8cm,left=1.5cm,right=1.5cm]{geometry}
 \\usepackage{xcolor}
 \\usepackage{fancyhdr}
