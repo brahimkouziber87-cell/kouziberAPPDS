@@ -6653,9 +6653,8 @@ function AppWorkspace() {
     const ext = "tex";
     const fName = `${getDocumentFileTag()}.${ext}`;
     const sourceToSave =
-      activeFmt === exportFormat && generatedCode
-        ? generatedCode
-        : buildSourceCodeForFormat(activeFmt);
+      // المصدر هو LaTeX دائماً مهما كانت الصيغة المحفوظة: نحتفظ بتعديلات الأستاذ في المحرر
+      generatedCode || buildSourceCodeForFormat("LATEX");
     const blob = new Blob([sourceToSave], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

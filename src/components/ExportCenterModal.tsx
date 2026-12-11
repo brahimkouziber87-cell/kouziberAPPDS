@@ -974,7 +974,7 @@ export const ExportCenterModal: React.FC<ExportCenterModalProps> = ({
           <div
             onClick={() => {
               if (generatingStatus.active) return;
-              setExportFormat("LATEX");
+              // تنزيل .tex مرة واحدة لا يغيّر الصيغة المحفوظة (PDF تبقى افتراضية)
               onDownloadFile("LATEX");
               onClose();
             }}
