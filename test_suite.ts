@@ -5872,6 +5872,112 @@ try {
 }
 
 
+// --- 68. Sprint 5: Automated A4 Print Overflow & Boundary Check ---
+console.log("\n--- 68. Testing A4 Print Overflow & Boundary Integrity (AR / FR / Dual A-B) ---");
+try {
+  const fsMod = await import("node:fs");
+  const dg = await import("./src/utils/docGenerator.ts");
+  const lwEng = await import("./src/utils/kouziberLettresWorkbookEngine.ts");
+  const lwBank = await import("./src/data/kouziberLettresWorkbookBank.ts");
+
+  const a4Targets: Array<{ code: string; lang: "AR" | "FR"; model: "A" | "B" | "BOTH"; mod: "DS_142_08" | "DM_SERIE" | "FICHE_OP2007" }> = [
+    { code: "2NDE_FR", lang: "FR", model: "A", mod: "DS_142_08" },
+    { code: "2NDE_FR", lang: "FR", model: "BOTH", mod: "DS_142_08" },
+    { code: "1ERE_SPE_FR", lang: "FR", model: "A", mod: "DS_142_08" },
+    { code: "1ERE_SPE_FR", lang: "FR", model: "B", mod: "DS_142_08" },
+    { code: "TERM_SPE_FR", lang: "FR", model: "BOTH", mod: "DS_142_08" },
+    { code: "TERM_SPE_FR", lang: "FR", model: "A", mod: "DM_SERIE" },
+    { code: "1BAC_SE", lang: "FR", model: "BOTH", mod: "DS_142_08" },
+    { code: "2BAC_PC", lang: "AR", model: "BOTH", mod: "DS_142_08" },
+    { code: "2BAC_PC", lang: "AR", model: "A", mod: "FICHE_OP2007" },
+    { code: "1BAC_LETTRES", lang: "AR", model: "A", mod: "FICHE_OP2007" },
+  ];
+
+  let allPlansValid = true;
+  let allLatexClean = true;
+  for (const t of a4Targets) {
+    const track = CURRICULUM_DB[t.code];
+    const plan = computeOptimizedPageBreakPlan({
+      activeModule: t.mod,
+      exercisesCount: 4,
+      questionsPerExercise: [3, 4, 3, 2],
+      includeSpecTable: t.mod === "DS_142_08",
+      includeSolutions: false,
+      printLayoutTemplateId: t.code === "1BAC_LETTRES" ? "KOUZIBER_LETTRES_WORKBOOK" : "STANDARD_ACADEMIC",
+      config: DEFAULT_SMART_PAGE_BREAK_CONFIG,
+    } as any);
+    if (
+      !plan ||
+      typeof plan.totalPages !== "number" ||
+      plan.totalPages < 1 ||
+      plan.totalPages > 12 ||
+      !(plan.usableWidthMm > 0 && plan.usableHeightMm > 0)
+    ) {
+      allPlansValid = false;
+    }
+
+    const src = dg.generateOfflineSourceCode({
+      track,
+      sem: "S1",
+      dsKey: "DS1",
+      school: "Lycée Test A4",
+      prof: "Prof. Kouziber",
+      year: "2026/2027",
+      academy: "Tanger",
+      direction: "Tanger",
+      headerStyle: "OFFICIAL_AREF",
+      includeStudentBox: true,
+      includeGradeBox: true,
+      examModel: t.model,
+      shuffleQuestions: false,
+      shuffleExercises: false,
+      docLang: t.lang,
+      exportFormat: "LATEX",
+      activeModule: t.mod,
+      n1: 40,
+      n2: 40,
+      n3: 20,
+      fillBlanks: false,
+      includeTICE: false,
+      selectedLessonIdx: 0,
+    } as any);
+    if (!src || !src.includes("\\begin{document}") || !src.includes("\\end{document}") || /undefined|NaN/.test(src)) {
+      allLatexClean = false;
+    }
+  }
+  assert(
+    allPlansValid && allLatexClean,
+    `A4 Print Overflow check passed across ${a4Targets.length} AR/FR/Dual A-B targets (2NDE_FR, 1ERE_SPE_FR, TERM_SPE_FR, 1BAC_SE, 2BAC_PC, 1BAC_LETTRES)`
+  );
+
+  const lettresHtml = lwEng.buildKouziberLettresWorkbookVectorPrintHtml({
+    chapter: lwBank.KOUZIBER_LETTRES_WORKBOOK_CHAPTERS[0],
+    isProfEdition: true,
+    includeSeriesWithCours: true,
+    school: "ثانوية تأهيلية",
+    direction: "طنجة - أصيلة",
+    prof: "إبراهيم قزيبر",
+    trackLabel: "أولى باك آداب وعلوم إنسانية",
+    year: "2026/2027",
+    isAr: true,
+    isPureFr: false,
+  });
+  assert(
+    /@page\s*\{[^}]*A4/i.test(lettresHtml) &&
+      /break-inside:\s*avoid/i.test(lettresHtml),
+    "Vector print HTML declares A4 @page geometry and break-inside: avoid guards"
+  );
+
+  const pkg = JSON.parse(fsMod.readFileSync("package.json", "utf8"));
+  assert(
+    typeof pkg.scripts?.["test:coverage"] === "string" && pkg.scripts.test.includes("--no-warnings"),
+    "package.json defines test:coverage and silences Node ExperimentalWarning in npm test"
+  );
+} catch (e: any) {
+  assert(false, `Section 68 A4 Print Overflow test crashed: ${e.message}`);
+}
+
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");

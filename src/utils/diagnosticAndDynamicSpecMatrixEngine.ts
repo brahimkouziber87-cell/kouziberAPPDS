@@ -1386,7 +1386,7 @@ export function exportStandaloneDiagnosticQuizHtml(
       var pct = total > 0 ? Math.round((earned / total) * 100) : 0;
       var box = document.getElementById('resultBox');
       box.style.display = 'block';
-      box.innerHTML = 'النتيجة التشخيصية: ' + earned.toFixed(2) + ' / ' + total.toFixed(2) + ' نقطة (' + pct + '%) — ' + (pct >= 75 ? 'متحكم في المكتسبات القبلية' : 'يوصى بمراجعة بطاقات الدعم الصفراء أعلاه');
+      box.textContent = 'النتيجة التشخيصية: ' + earned.toFixed(2) + ' / ' + total.toFixed(2) + ' نقطة (' + pct + '%) — ' + (pct >= 75 ? 'متحكم في المكتسبات القبلية' : 'يوصى بمراجعة بطاقات الدعم الصفراء أعلاه');
     }
   </script>
 </body>

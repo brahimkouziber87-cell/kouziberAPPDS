@@ -48,7 +48,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && request.auth.token.email == "brahim.kouziber87@gmail.com";
+      return isSignedIn() && request.auth.token.admin == true;
     }
 
     function isValidId(id) {

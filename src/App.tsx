@@ -1,3 +1,9 @@
+const AdvancedToolsDrawer = React.lazy(
+  () => import("./components/AdvancedToolsDrawer")
+);
+import { useDocumentConfig } from "./hooks/useDocumentConfig";
+import { useUiModals } from "./hooks/useUiModals";
+import { useLibrarySync } from "./hooks/useLibrarySync";
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   HashRouter,
@@ -622,98 +628,120 @@ function AppWorkspace() {
   const routerLocation = useLocation();
   const routerNavigate = useNavigate();
 
-  // 1. نظام التعليم (مغربي وطني أو بعثة فرنسية)
-  const [educationSystem, setEducationSystem] = useState<EducationSystem>(
-    initial.educationSystem || "MAROC_NATIONAL"
-  );
-  const isMission = educationSystem === "MISSION_FRANCAISE";
+  // 1-6. إعدادات الوثيقة والترويسة والمنهاج والنوافذ والمزامنة (مستخرجة إلى خطافات مخصصة)
+  const {
+    educationSystem, setEducationSystem, isMission,
+    school, setSchool, prof, setProf, year, setYear,
+    academy, setAcademy, direction, setDirection,
+    headerStyle, setHeaderStyle,
+    includeStudentBox, setIncludeStudentBox,
+    includeGradeBox, setIncludeGradeBox,
+    calculatorAllowed, setCalculatorAllowed,
+    includeCompetencies, setIncludeCompetencies,
+    includeTeacherLogo, setIncludeTeacherLogo,
+    logoVariant, setLogoVariant,
+    includeLogoWatermark, setIncludeLogoWatermark,
+    customLogoUrl, setCustomLogoUrl,
+    examModel, setExamModel,
+    shuffleQuestions, setShuffleQuestions,
+    shuffleExercises, setShuffleExercises,
+    docLang, setDocLang,
+    bilingualLayout, setBilingualLayout,
+    exportFormat, setExportFormat,
+    activeModule, setActiveModule,
+    cycleFilter, setCycleFilter,
+    selectedTrackCode, setSelectedTrackCode,
+    semester, setSemester, dsKey, setDsKey,
+    selectedLessonIdx, setSelectedLessonIdx,
+    dmSubType, setDmSubType, dmNumber, setDmNumber, dmDueDate, setDmDueDate,
+    serieExerciseCount, setSerieExerciseCount,
+    includeHints, setIncludeHints,
+    moroccanDMType, setMoroccanDMType,
+    includeLessonMemo, setIncludeLessonMemo,
+    includeDMContract, setIncludeDMContract,
+  } = useDocumentConfig(initial);
 
-  // 2. المعطيات الإدارية والمؤسسية وترويسة الملفات
-  const [school, setSchool] = useState<string>(initial.school);
-  const [prof, setProf] = useState<string>(initial.prof);
-  const [year, setYear] = useState<string>(initial.year);
-  const [academy, setAcademy] = useState<string>(initial.academy);
-  const [direction, setDirection] = useState<string>(initial.direction);
-  const [headerStyle, setHeaderStyle] = useState<HeaderStyle>(initial.headerStyle);
-  const [includeStudentBox, setIncludeStudentBox] = useState<boolean>(
-    initial.includeStudentBox
-  );
-  const [includeGradeBox, setIncludeGradeBox] = useState<boolean>(initial.includeGradeBox);
-  const [calculatorAllowed, setCalculatorAllowed] = useState<boolean>(
-    initial.calculatorAllowed ?? true
-  );
-  const [includeCompetencies, setIncludeCompetencies] = useState<boolean>(
-    initial.includeCompetencies ?? true
-  );
-  const [includeTeacherLogo, setIncludeTeacherLogo] = useState<boolean>(
-    initial.includeTeacherLogo ?? true
-  );
-  const [logoVariant, setLogoVariant] = useState<TeacherLogoVariant>(
-    initial.logoVariant || "DOC2APP_MONO"
-  );
-  const [includeLogoWatermark, setIncludeLogoWatermark] = useState<boolean>(
-    initial.includeLogoWatermark ?? false
-  );
-  const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(
-    initial.customLogoUrl || null
-  );
-  const [showLogoStudio, setShowLogoStudio] = useState<boolean>(false);
-  const [showAPKModal, setShowAPKModal] = useState<boolean>(false);
-  const [showSmartQcmScannerModal, setShowSmartQcmScannerModal] = useState<boolean>(false);
-  const [showIndividualRemediationModal, setShowIndividualRemediationModal] = useState<boolean>(false);
-  const [showCrossPlatformSyncModal, setShowCrossPlatformSyncModal] = useState<boolean>(false);
+  const [showQuickVoiceDictationState] = useState<boolean>(false);
+  void showQuickVoiceDictationState;
+  const [showAdvancedToolsDrawer, setShowAdvancedToolsDrawer] =
+    useState<boolean>(false);
+  const {
+    workspaceUiMode, setWorkspaceUiMode,
+    showLogoStudio, setShowLogoStudio,
+    showAPKModal, setShowAPKModal,
+    showSmartQcmScannerModal, setShowSmartQcmScannerModal,
+    showIndividualRemediationModal, setShowIndividualRemediationModal,
+    showCrossPlatformSyncModal, setShowCrossPlatformSyncModal,
+    isBaremeModalOpen, setIsBaremeModalOpen,
+    isExportCenterOpen, setIsExportCenterOpen,
+    isJsonConfigModalOpen, setIsJsonConfigModalOpen,
+    showAuditPanel, setShowAuditPanel,
+    showQuickEditor, setShowQuickEditor,
+    showCalligraphySimulator, setShowCalligraphySimulator,
+    showCompleteUnitDossierModal, setShowCompleteUnitDossierModal,
+    showCompanionBridgeModal, setShowCompanionBridgeModal,
+    showCentralFirebaseHubModal, setShowCentralFirebaseHubModal,
+    showSystemAuditSandboxModal, setShowSystemAuditSandboxModal,
+    showDiagnosticAndSpecStudioModal, setShowDiagnosticAndSpecStudioModal,
+    showMoroccanPortfolio14208Modal, setShowMoroccanPortfolio14208Modal,
+    showTeacherSpaceHubModal, setShowTeacherSpaceHubModal,
+    showQuickVoiceDictation, setShowQuickVoiceDictation,
+    showLatexCleanerModal, setShowLatexCleanerModal,
+    showPrintLayoutTemplatesModal, setShowPrintLayoutTemplatesModal,
+    showExerciseSolutionQrModal, setShowExerciseSolutionQrModal,
+    showNewExamWizard, setShowNewExamWizard,
+    showCommandPalette, setShowCommandPalette,
+    showClassroomProjection, setShowClassroomProjection,
+    showMassarGradebook, setShowMassarGradebook,
+    showCustomExamComposer, setShowCustomExamComposer,
+    showAsymptoteVisualizer, setShowAsymptoteVisualizer,
+    isBatchPrintModalOpen, setIsBatchPrintModalOpen,
+    showImportedExamStudio, setShowImportedExamStudio,
+    showAiDiagnosticsModal, setShowAiDiagnosticsModal,
+    showFavoritesModal, setShowFavoritesModal,
+    showDualExamComparisonModal, setShowDualExamComparisonModal,
+    showLmsExportModal, setShowLmsExportModal,
+    showMathInspectorStudioModal, setShowMathInspectorStudioModal,
+    showInteractiveQuizModal, setShowInteractiveQuizModal,
+    showWolframVerifierModal, setShowWolframVerifierModal,
+    showAdvancedPedagogyModal, setShowAdvancedPedagogyModal,
+    showDidacticChecklistModal, setShowDidacticChecklistModal,
+    showRemedialExamModal, setShowRemedialExamModal,
+    showPythonLabModal, setShowPythonLabModal,
+    showPedagogicalAiModal, setShowPedagogicalAiModal,
+    isExportDashboardOpen, setIsExportDashboardOpen,
+    isOcrScannerModalOpen, setIsOcrScannerModalOpen,
+    isWeeklyTimetableOpen, setIsWeeklyTimetableOpen,
+    isLessonPresentationOpen, setIsLessonPresentationOpen,
+    isGeoGebraLibraryOpen, setIsGeoGebraLibraryOpen,
+    isVoiceCommandStudioOpen, setIsVoiceCommandStudioOpen,
+    showFourProposalsModal, setShowFourProposalsModal,
+    showSevenStrategicProposalsModal, setShowSevenStrategicProposalsModal,
+    showReprographicsStudioModal, setShowReprographicsStudioModal,
+  } = useUiModals();
 
-  // 3. نظام النماذج المتعددة لمنع الغش (Modèle A / Modèle B / A+B)
-  const [examModel, setExamModel] = useState<ExamModel>(initial.examModel);
-  const [shuffleQuestions, setShuffleQuestions] = useState<boolean>(initial.shuffleQuestions);
-  const [shuffleExercises, setShuffleExercises] = useState<boolean>(initial.shuffleExercises);
-
-  // 4. إعدادات اللغة والتخطيط والتصدير
-  const [docLang, setDocLang] = useState<DocLanguage>(initial.docLang);
-  const [bilingualLayout, setBilingualLayout] = useState<BilingualLayout>(
-    initial.bilingualLayout
-  );
-  const [exportFormat, setExportFormat] = useState<ExportFormat>(initial.exportFormat);
-
-  // 5. الوحدة البيداغوجية والمسلك والفصل
-  const [workspaceUiMode, setWorkspaceUiMode] = useState<"DESK" | "ADVANCED">(() => {
-    if (typeof window === "undefined") return "DESK";
-    try {
-      const saved = window.localStorage.getItem("kouziber_workspace_ui_mode_v1");
-      return saved === "ADVANCED" ? "ADVANCED" : "DESK";
-    } catch {
-      return "DESK";
-    }
+  const {
+    history, setHistory, historyIndex, setHistoryIndex, isHistoryNavigatingRef,
+    driveUser, setDriveUser, driveToken, setDriveToken,
+    isLoggingInDrive, setIsLoggingInDrive, isUploadingDrive, setIsUploadingDrive,
+    showDrivePanel, setShowDrivePanel, driveFiles, setDriveFiles,
+    isLoadingDriveFiles, setIsLoadingDriveFiles, fileToDelete, setFileToDelete,
+    driveAutoSyncEnabled, setDriveAutoSyncEnabled,
+    lastDriveSyncTime, setLastDriveSyncTime,
+    isSyncingDriveSettings, setIsSyncingDriveSettings,
+    autoSyncDebounceTimerRef, isInitialMountRef,
+  } = useLibrarySync<QuickEditorSnapshot>({
+    initialHistoryEntry: {
+      customDocTitle: "",
+      customDocSubtitle: "",
+      customHeaderNote: "",
+      customExerciseTitles: {},
+      customWeightsMap: {},
+      customLessonIconsMap: initial.customLessonIconsMap || {},
+      school: initial.school,
+      prof: initial.prof,
+    },
   });
-  useEffect(() => {
-    try {
-      window.localStorage.setItem("kouziber_workspace_ui_mode_v1", workspaceUiMode);
-    } catch {
-      // ignore storage errors
-    }
-  }, [workspaceUiMode]);
-  const [activeModule, setActiveModule] = useState<ModuleType>(initial.activeModule);
-  const [cycleFilter, setCycleFilter] = useState<CycleType>("ALL");
-  const [selectedTrackCode, setSelectedTrackCode] = useState<string>(
-    initial.selectedTrackCode
-  );
-  const [semester, setSemester] = useState<SemesterType>(initial.semester);
-  const [dsKey, setDsKey] = useState<string>(initial.dsKey);
-  const [selectedLessonIdx, setSelectedLessonIdx] = useState<number>(0);
-
-  // 6. إعدادات الفروض المنزلية والسلاسل (DM & Séries TD)
-  const [dmSubType, setDmSubType] = useState<DMSubType>(
-    initial.dmSubType || "DEVOIR_MAISON"
-  );
-  const [dmNumber, setDmNumber] = useState<string>(initial.dmNumber || "N° 1");
-  const [dmDueDate, setDmDueDate] = useState<string>(initial.dmDueDate || "2026-11-15");
-  const [serieExerciseCount, setSerieExerciseCount] = useState<number>(
-    initial.serieExerciseCount || 6
-  );
-  const [includeHints, setIncludeHints] = useState<boolean>(initial.includeHints ?? true);
-  const [moroccanDMType, setMoroccanDMType] = useState<MoroccanDMType>("RECHERCHE_SYNTHESE");
-  const [includeLessonMemo, setIncludeLessonMemo] = useState<boolean>(true);
-  const [includeDMContract, setIncludeDMContract] = useState<boolean>(true);
   const [showMathPalette, setShowMathPalette] = useState<boolean>(true);
   const [homeworkDocs, setHomeworkDocs] = useState<IndependentHomeworkDoc[]>(() => {
     try {
@@ -778,10 +806,6 @@ function AppWorkspace() {
   const [customQuestionsMap, setCustomQuestionsMap] = useState<
     Record<string, { ar: string[]; fr: string[] }>
   >({});
-  const [isBaremeModalOpen, setIsBaremeModalOpen] = useState<boolean>(false);
-  const [isExportCenterOpen, setIsExportCenterOpen] = useState<boolean>(false);
-  const [isJsonConfigModalOpen, setIsJsonConfigModalOpen] = useState<boolean>(false);
-  const [showAuditPanel, setShowAuditPanel] = useState<boolean>(false);
   const skipTrackResetRef = useRef<boolean>(true);
   const [col1Tab, setCol1Tab] = useState<"TRACK_EXAM" | "IDENTITY" | "FONTS_PAGE">(
     "TRACK_EXAM"
@@ -822,8 +846,6 @@ function AppWorkspace() {
   const [generatedCode, setGeneratedCode] = useState<string>("");
   const [isGeneratingAI, setIsGeneratingAI] = useState<boolean>(false);
   const [isExportingPDF, setIsExportingPDF] = useState<boolean>(false);
-  const [showQuickEditor, setShowQuickEditor] = useState<boolean>(false);
-  const [showCalligraphySimulator, setShowCalligraphySimulator] = useState<boolean>(false);
   const [appliedTitleCalligraphy, setAppliedTitleCalligraphy] =
     useState<AppliedTitleCalligraphyConfig>(
       initial.appliedTitleCalligraphy || {
@@ -836,31 +858,15 @@ function AppWorkspace() {
       }
     );
   const [isInlineEditable, setIsInlineEditable] = useState<boolean>(false);
-  const [showCompleteUnitDossierModal, setShowCompleteUnitDossierModal] =
-    useState<boolean>(false);
-  const [showCompanionBridgeModal, setShowCompanionBridgeModal] =
-    useState<boolean>(false);
-  const [showCentralFirebaseHubModal, setShowCentralFirebaseHubModal] =
-    useState<boolean>(false);
   const [centralFirebaseHubInitialTab, setCentralFirebaseHubInitialTab] =
     useState<CentralHubTabId>("FIREBASE_DASHBOARD");
-  const [showSystemAuditSandboxModal, setShowSystemAuditSandboxModal] =
-    useState<boolean>(false);
-  const [showDiagnosticAndSpecStudioModal, setShowDiagnosticAndSpecStudioModal] =
-    useState<boolean>(false);
   const [diagnosticAndSpecStudioTab, setDiagnosticAndSpecStudioTab] = useState<
     "DIAGNOSTIC_STUDIO" | "DYNAMIC_SPEC_MATRIX"
   >("DIAGNOSTIC_STUDIO");
-  const [showMoroccanPortfolio14208Modal, setShowMoroccanPortfolio14208Modal] =
-    useState<boolean>(false);
-  const [showTeacherSpaceHubModal, setShowTeacherSpaceHubModal] =
-    useState<boolean>(false);
   const [teacherSpaceHubTab, setTeacherSpaceHubTab] =
     useState<TeacherSpaceTabId>("CHAPTERS_MATRIX");
   const [customDiagnosticPaper, setCustomDiagnosticPaper] =
     useState<MoroccanDiagnosticPaper | null>(null);
-  const [showQuickVoiceDictation, setShowQuickVoiceDictation] =
-    useState<boolean>(false);
   const [customDocTitle, setCustomDocTitle] = useState<string>("");
   const [customDocSubtitle, setCustomDocSubtitle] = useState<string>("");
   const [customHeaderNote, setCustomHeaderNote] = useState<string>("");
@@ -907,8 +913,6 @@ function AppWorkspace() {
     useState<LatexImportMergeMode>("SMART_MERGE_BODY");
   const [lastImportedLatexReport, setLastImportedLatexReport] =
     useState<ProcessedLatexImportResult | null>(null);
-  const [showLatexCleanerModal, setShowLatexCleanerModal] =
-    useState<boolean>(false);
   // ملف الأستاذ المحفوظ مرة واحدة: العلامة المائية والطباعة في عمودين
   const savedTeacherMode = useMemo(() => loadTeacherModeConfig(), []);
   const [watermarkText, setWatermarkText] = useState<string>(savedTeacherMode?.watermarkText?.trim() || "");
@@ -940,14 +944,10 @@ function AppWorkspace() {
     },
     []
   );
-  const [showPrintLayoutTemplatesModal, setShowPrintLayoutTemplatesModal] =
-    useState<boolean>(false);
   const [smartPageBreakConfig, setSmartPageBreakConfig] =
     useState<SmartPageBreakConfig>(DEFAULT_SMART_PAGE_BREAK_CONFIG);
   const [exerciseSolutionQrs, setExerciseSolutionQrs] =
     useState<ExerciseSolutionQrMap>({});
-  const [showExerciseSolutionQrModal, setShowExerciseSolutionQrModal] =
-    useState<boolean>(false);
   const [workspaceHeightMode, setWorkspaceHeightMode] = useState<
     "ADAPTIVE" | "COMPACT" | "GENEROUS"
   >("ADAPTIVE");
@@ -963,17 +963,10 @@ function AppWorkspace() {
   const [showClassDashboard, setShowClassDashboard] = useState<boolean>(
     () => loadUiPreferences().showDashboardAtStart
   );
-  const [showNewExamWizard, setShowNewExamWizard] = useState<boolean>(false);
   useEffect(() => {
     saveUiPreferences({ advancedMode: uiMode === "EXPERT", showDashboardAtStart });
   }, [uiMode, showDashboardAtStart]);
-  const [showCommandPalette, setShowCommandPalette] = useState<boolean>(false);
-  const [showClassroomProjection, setShowClassroomProjection] = useState<boolean>(false);
-  const [showMassarGradebook, setShowMassarGradebook] = useState<boolean>(false);
-  const [showCustomExamComposer, setShowCustomExamComposer] = useState<boolean>(false);
-  const [showAsymptoteVisualizer, setShowAsymptoteVisualizer] = useState<boolean>(false);
   const [sheetViewMode, setSheetViewMode] = useState<"CONTINUOUS" | "MULTIPAGE_CARDS">("CONTINUOUS");
-  const [isBatchPrintModalOpen, setIsBatchPrintModalOpen] = useState<boolean>(false);
   const [includeGradingScaleTable, setIncludeGradingScaleTable] = useState<boolean>(
     initial.includeGradingScaleTable ?? true
   );
@@ -1041,8 +1034,6 @@ function AppWorkspace() {
   const [insertedFigures, setInsertedFigures] = useState<InsertedFigure[]>([]);
 
   // 10. أ-2: حالة محاكاة الفروض المحروسة المستوردة (Imported Exam Simulator & Cloner)
-  const [showImportedExamStudio, setShowImportedExamStudio] =
-    useState<boolean>(false);
   const [isExamSimulationActive, setIsExamSimulationActive] =
     useState<boolean>(false);
   const [activeImportedBlueprint, setActiveImportedBlueprint] =
@@ -1052,8 +1043,6 @@ function AppWorkspace() {
   const [examSimulationMode, setExamSimulationMode] =
     useState<SimulationMode>("ISOMORPHIC_TWIN");
   const [examVariationSeed, setExamVariationSeed] = useState<number>(0);
-  const [showAiDiagnosticsModal, setShowAiDiagnosticsModal] =
-    useState<boolean>(false);
   const [aiDiagnosticsHistory, setAiDiagnosticsHistory] = useState<
     GenerationDiagnosticEntry[]
   >([]);
@@ -1071,10 +1060,6 @@ function AppWorkspace() {
   const [favorites, setFavorites] = useState<FavoritePedagogicalItem[]>(() =>
     loadPedagogicalFavorites()
   );
-  const [showFavoritesModal, setShowFavoritesModal] = useState<boolean>(false);
-  const [showDualExamComparisonModal, setShowDualExamComparisonModal] =
-    useState<boolean>(false);
-  const [showLmsExportModal, setShowLmsExportModal] = useState<boolean>(false);
   const [readingModeConfig, setReadingModeConfig] = useState<ReadingModeConfig>(
     DEFAULT_READING_MODE_CONFIG
   );
@@ -1125,8 +1110,6 @@ function AppWorkspace() {
     useState<boolean>(false);
 
   // 10. أ-3 (جديد): حالة مختبر MathJS ومقترحات أستاذ المادة (1-3) ومقترحات المفتش التربوي (2-3)
-  const [showMathInspectorStudioModal, setShowMathInspectorStudioModal] =
-    useState<boolean>(false);
   const [mathInspectorStudioTab, setMathInspectorStudioTab] =
     useState<MathInspectorStudioTabId>("MATHJS_VALIDATOR");
   const [differentiatedPathConfig, setDifferentiatedPathConfig] =
@@ -1194,8 +1177,6 @@ function AppWorkspace() {
   });
 
   // 12. نظام الاختبارات التفاعلية والتصحيح الآلي المباشر (Interactive Quizzes)
-  const [showInteractiveQuizModal, setShowInteractiveQuizModal] =
-    useState<boolean>(false);
   const [currentInteractiveQuiz, setCurrentInteractiveQuiz] =
     useState<InteractiveQuizData | null>(null);
   const [isAiConvertingQuiz, setIsAiConvertingQuiz] =
@@ -1209,12 +1190,8 @@ function AppWorkspace() {
   );
   const [paperSurface, setPaperSurface] =
     useState<PaperSurfaceTexture>(initial.paperSurface || "PLAIN_WHITE");
-  const [showWolframVerifierModal, setShowWolframVerifierModal] =
-    useState<boolean>(false);
 
   // 14. أستوديو الهندسة الديداكتيكية والرياضية المتقدمة (جدول التخصيص 2D، منحنى الدالة tkz-tab، OMR A/B/C/D، بنك الأخطاء، بنك البكالوريا، والسبورة التفاعلية TBI)
-  const [showAdvancedPedagogyModal, setShowAdvancedPedagogyModal] =
-    useState<boolean>(false);
   const [advancedPedagogyInitialTab, setAdvancedPedagogyInitialTab] =
     useState<AdvancedPedagogyTabId>("SPEC_2D");
   const [include2DSpecMatrix, setInclude2DSpecMatrix] = useState<boolean>(true);
@@ -1229,10 +1206,6 @@ function AppWorkspace() {
     useState<boolean>(true);
   const [includeRescueHintsAndContinuity, setIncludeRescueHintsAndContinuity] =
     useState<boolean>(true);
-  const [showDidacticChecklistModal, setShowDidacticChecklistModal] =
-    useState<boolean>(false);
-  const [showRemedialExamModal, setShowRemedialExamModal] =
-    useState<boolean>(false);
   const [showA4LivePageBreaks, setShowA4LivePageBreaks] =
     useState<boolean>(false);
   const [printPageSizePreset, setPrintPageSizePreset] =
@@ -1300,8 +1273,6 @@ function AppWorkspace() {
   >("SPHERE_PLANE");
 
   // 18. مختبر بايثون ومساعد الذكاء الاصطناعي البيداغوجي المطور وحزمة Overleaf ZIP ولوحة الملفات المصدرة
-  const [showPythonLabModal, setShowPythonLabModal] = useState<boolean>(false);
-  const [showPedagogicalAiModal, setShowPedagogicalAiModal] = useState<boolean>(false);
   const [pedagogicalAiInitialView, setPedagogicalAiInitialView] = useState<
     "WORKSPACE" | "SETTINGS_DOCS"
   >("WORKSPACE");
@@ -1311,22 +1282,11 @@ function AppWorkspace() {
   const [pedagogicalAiInitialLessonIdx, setPedagogicalAiInitialLessonIdx] =
     useState<number>(0);
   const [attachedPythonAlgorithms, setAttachedPythonAlgorithms] = useState<PythonAlgorithmPreset[]>([]);
-  const [isExportDashboardOpen, setIsExportDashboardOpen] = useState<boolean>(false);
-  const [isOcrScannerModalOpen, setIsOcrScannerModalOpen] = useState<boolean>(false);
-  const [isWeeklyTimetableOpen, setIsWeeklyTimetableOpen] = useState<boolean>(false);
-  const [isLessonPresentationOpen, setIsLessonPresentationOpen] = useState<boolean>(false);
-  const [isGeoGebraLibraryOpen, setIsGeoGebraLibraryOpen] = useState<boolean>(false);
-  const [isVoiceCommandStudioOpen, setIsVoiceCommandStudioOpen] = useState<boolean>(false);
   const [isVoiceListeningGlobal, setIsVoiceListeningGlobal] = useState<boolean>(false);
-  const [showFourProposalsModal, setShowFourProposalsModal] = useState<boolean>(false);
   const [fourProposalsTab, setFourProposalsTab] = useState<InnovationProposalTabId>("INTERACTIVE_CF_SPLINE");
-  const [showSevenStrategicProposalsModal, setShowSevenStrategicProposalsModal] =
-    useState<boolean>(false);
   const [sevenStrategicProposalsTab, setSevenStrategicProposalsTab] =
     useState<StrategicProposalTabId>("CURVE_DESIGNER");
   const [showDualABSplitInPreview, setShowDualABSplitInPreview] =
-    useState<boolean>(false);
-  const [showReprographicsStudioModal, setShowReprographicsStudioModal] =
     useState<boolean>(false);
   const [reprographicsStudioTab, setReprographicsStudioTab] =
     useState<ReprographicsStudioTabId>("ECO_TONER_SIMULATOR");
@@ -1426,31 +1386,6 @@ function AppWorkspace() {
     text: string;
   } | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
-  // 10. ب. سجل التراجع والإعادة للإعدادات السريعة والعناوين وتوزيع أوزان الدروس (Undo / Redo History Stack)
-  const [history, setHistory] = useState<QuickEditorSnapshot[]>([
-    {
-      customDocTitle: "",
-      customDocSubtitle: "",
-      customHeaderNote: "",
-      customExerciseTitles: {},
-      customWeightsMap: {},
-      customLessonIconsMap: initial.customLessonIconsMap || {},
-      school: initial.school,
-      prof: initial.prof,
-    },
-  ]);
-  const [historyIndex, setHistoryIndex] = useState<number>(0);
-  const isHistoryNavigatingRef = useRef<boolean>(false);
-
-  // 11. حالة الاتصال بـ Google Drive والأرشيف السحابي
-  const [driveUser, setDriveUser] = useState<User | null>(null);
-  const [driveToken, setDriveToken] = useState<string | null>(null);
-  const [isLoggingInDrive, setIsLoggingInDrive] = useState<boolean>(false);
-  const [isUploadingDrive, setIsUploadingDrive] = useState<boolean>(false);
-  const [showDrivePanel, setShowDrivePanel] = useState<boolean>(false);
-  const [driveFiles, setDriveFiles] = useState<DriveFileItem[]>([]);
-  const [isLoadingDriveFiles, setIsLoadingDriveFiles] = useState<boolean>(false);
-  const [fileToDelete, setFileToDelete] = useState<DriveFileItem | null>(null);
 
   // تهيئة مستمع مصادقة Google Drive
   useEffect(() => {
@@ -1608,19 +1543,6 @@ function AppWorkspace() {
     }
   };
 
-  // 11. ب: خيار المزامنة التلقائية للإعدادات المفضلة مع Google Drive عند التغيير
-  const [driveAutoSyncEnabled, setDriveAutoSyncEnabled] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem("prof_math_drive_auto_sync_enabled");
-      return stored === null ? true : stored === "true";
-    } catch {
-      return true;
-    }
-  });
-  const [lastDriveSyncTime, setLastDriveSyncTime] = useState<Date | null>(null);
-  const [isSyncingDriveSettings, setIsSyncingDriveSettings] = useState<boolean>(false);
-  const autoSyncDebounceTimerRef = useRef<number | null>(null);
-  const isInitialMountRef = useRef<boolean>(true);
 
   const handleToggleDriveAutoSync = useCallback((enabled: boolean) => {
     setDriveAutoSyncEnabled(enabled);
@@ -4413,13 +4335,17 @@ function AppWorkspace() {
         setIsConfigDeckCollapsed((v) => !v);
       } else if (keyLower === "k") {
         e.preventDefault();
-        setShowCommandPalette((v) => !v);
+        if (workspaceUiMode === "ADVANCED") {
+          setShowAdvancedToolsDrawer((v) => !v);
+        } else {
+          setShowCommandPalette((v) => !v);
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleUndo, handleRedo, historyIndex, history.length]);
+  }, [handleUndo, handleRedo, historyIndex, history.length, workspaceUiMode]);
 
   // بناء الرابط التفاعلي المباشر للفرض المحروس (لتضمينه في رمز QR أسفل وثيقة PDF)
   const interactiveExamUrl = useMemo(() => {
@@ -8160,8 +8086,76 @@ function AppWorkspace() {
           >
             ⚙️ الوضع المتقدم
           </button>
+          {workspaceUiMode === "ADVANCED" && (
+            <button
+              type="button"
+              onClick={() => setShowAdvancedToolsDrawer(true)}
+              className="px-3 py-1 rounded-lg text-[11px] font-black bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm transition cursor-pointer"
+            >
+              🗂️ الأدوات (5 فئات)
+            </button>
+          )}
         </div>
       </div>
+
+      {workspaceUiMode === "ADVANCED" && showAdvancedToolsDrawer && (
+        <React.Suspense fallback={null}>
+          <AdvancedToolsDrawer
+            isOpen={showAdvancedToolsDrawer}
+            onClose={() => setShowAdvancedToolsDrawer(false)}
+            tools={[
+              { id: "templates", labelAr: "قوالب الإخراج والطباعة", descAr: "قوالب كوزيبر الأصيلة والتخطيط الطباعي", category: "DAILY_PROD", onOpen: () => setShowPrintLayoutTemplatesModal(true) },
+              { id: "logo", labelAr: "أستوديو الشعار والهوية", descAr: "تخصيص شعار الأستاذ والعلامة المائية", category: "DAILY_PROD", onOpen: () => setShowLogoStudio(true) },
+              { id: "calligraphy", labelAr: "محاكي الخط العربي والزخرفة", descAr: "تنسيق العناوين الرسمية والزخارف المغربية", category: "DAILY_PROD", onOpen: () => setShowCalligraphySimulator(true) },
+              { id: "timetable", labelAr: "جدول الحصص الأسبوعي", descAr: "تدبير الحصص والمستويات والأقسام", category: "DAILY_PROD", onOpen: () => setIsWeeklyTimetableOpen(true) },
+              { id: "presentation", labelAr: "العرض التقديمي للدرس", descAr: "شرائح عرض سبورية وتفاعلية للدرس", category: "DAILY_PROD", onOpen: () => setIsLessonPresentationOpen(true) },
+              { id: "unit_dossier", labelAr: "ملف الوحدة المتكامل", descAr: "درس + جذاذة + سلسلة + فرض في ملف واحد", category: "DAILY_PROD", onOpen: () => setShowCompleteUnitDossierModal(true) },
+              { id: "wizard", labelAr: "معالج إعداد فرض جديد", descAr: "إنشاء فرض محروس خطوة بخطوة", category: "DAILY_PROD", onOpen: () => setShowNewExamWizard(true) },
+              { id: "composer", labelAr: "مركّب الفروض المخصص", descAr: "تجميع تمارين مختارة من عدة دروس", category: "DAILY_PROD", onOpen: () => setShowCustomExamComposer(true) },
+              { id: "bareme", labelAr: "إدارة سلم التنقيط", descAr: "تعديل أوزان التمارين والأسئلة وفق 142-08", category: "EVAL_INSPECT", onOpen: () => setIsBaremeModalOpen(true) },
+              { id: "inspector", labelAr: "أستوديو الأستاذ والمفتش", descAr: "مراجعة ديداكتيكية وقياس التوازن والمنحنيات", category: "EVAL_INSPECT", onOpen: () => setShowMathInspectorStudioModal(true) },
+              { id: "diag_spec", labelAr: "الرائز التشخيصي ومصفوفة التخصيص", descAr: "توليد روائز تشخيصية وجدول التخصيص 2D", category: "EVAL_INSPECT", onOpen: () => setShowDiagnosticAndSpecStudioModal(true) },
+              { id: "portfolio", labelAr: "الملف التربوي 142-08", descAr: "حقيبة الوثائق السبع للمفتش والمراقبة", category: "EVAL_INSPECT", onOpen: () => setShowMoroccanPortfolio14208Modal(true) },
+              { id: "massar", labelAr: "دفتر النقط وتصدير مسار", descAr: "تدبير نقط التلاميذ والإحصائيات", category: "EVAL_INSPECT", onOpen: () => setShowMassarGradebook(true) },
+              { id: "remediation", labelAr: "خطة الدعم الفردي والمعالجة", descAr: "بطاقات تعثرات ومعالجة موجهة للتلاميذ", category: "EVAL_INSPECT", onOpen: () => setShowIndividualRemediationModal(true) },
+              { id: "remedial_exam", labelAr: "الفرض الاستدراكي", descAr: "توليد فرض معالجة مبني على الأخطاء الشائعة", category: "EVAL_INSPECT", onOpen: () => setShowRemedialExamModal(true) },
+              { id: "checklist", labelAr: "شبكة التحقق الديداكتيكي", descAr: "مراجعة جودة الفرض قبل الطباعة", category: "EVAL_INSPECT", onOpen: () => setShowDidacticChecklistModal(true) },
+              { id: "dual_compare", labelAr: "مقارنة النموذجين A / B", descAr: "تحقق التكافؤ ومنع الغش بين النموذجين", category: "EVAL_INSPECT", onOpen: () => setShowDualExamComparisonModal(true) },
+              { id: "teacher_hub", labelAr: "فضاء الأستاذ والبنك التفاعلي", descAr: "بحث شامل وسلة تمارين وملف أستاذ موحد", category: "EVAL_INSPECT", onOpen: () => setShowTeacherSpaceHubModal(true) },
+              { id: "audit", labelAr: "فحص سلامة المنظومة", descAr: "بيئة اختبار وتدقيق داخلي للوثائق", category: "EVAL_INSPECT", onOpen: () => setShowSystemAuditSandboxModal(true) },
+              { id: "ocr", labelAr: "الماسح الضوئي الذكي OCR", descAr: "تحويل صور الفروض وPDF إلى LaTeX منظم", category: "IMPORT_OCR", onOpen: () => setIsOcrScannerModalOpen(true) },
+              { id: "qcm_scan", labelAr: "ماسح أوراق QCM الذكي", descAr: "تصحيح آلي لأوراق الاختيار من متعدد", category: "IMPORT_OCR", onOpen: () => setShowSmartQcmScannerModal(true) },
+              { id: "imported_sim", labelAr: "محاكي الفروض المستوردة", descAr: "استنساخ وتوليد توائم رقمية لفروض مستوردة", category: "IMPORT_OCR", onOpen: () => setShowImportedExamStudio(true) },
+              { id: "latex_clean", labelAr: "منظف ومصلح كود LaTeX", descAr: "إصلاح الرموز والديباجات والتعارضات", category: "IMPORT_OCR", onOpen: () => setShowLatexCleanerModal(true) },
+              { id: "voice", labelAr: "أستوديو الأوامر الصوتية", descAr: "تحكم وإملاء صوتي سريع للتمارين", category: "IMPORT_OCR", onOpen: () => setIsVoiceCommandStudioOpen(true) },
+              { id: "bridge", labelAr: "جسر المزامنة والوثائق المصاحبة", descAr: "ربط الأرشيف الرقمي بدفتر النصوص", category: "IMPORT_OCR", onOpen: () => setShowCompanionBridgeModal(true) },
+              { id: "json_cfg", labelAr: "إعدادات JSON والنسخ الاحتياطي", descAr: "تصدير واستيراد إعدادات المنصة", category: "IMPORT_OCR", onOpen: () => setIsJsonConfigModalOpen(true) },
+              { id: "export_center", labelAr: "مركز التصدير الشامل", descAr: "PDF متجهي، LaTeX، Overleaf ZIP", category: "EXPORT_SYNC", onOpen: () => setIsExportCenterOpen(true) },
+              { id: "export_dash", labelAr: "لوحة الملفات المصدّرة", descAr: "سجل وتتبع الوثائق الجاهزة", category: "EXPORT_SYNC", onOpen: () => setIsExportDashboardOpen(true) },
+              { id: "lms", labelAr: "تصدير Moodle وLMS", descAr: "توليد بنوك أسئلة Moodle XML", category: "EXPORT_SYNC", onOpen: () => setShowLmsExportModal(true) },
+              { id: "batch_print", labelAr: "الطباعة الدفعية", descAr: "إعداد حزم الطباعة للأقسام المتعددة", category: "EXPORT_SYNC", onOpen: () => setIsBatchPrintModalOpen(true) },
+              { id: "repro", labelAr: "مختبر الاستنساخ والاقتصاد", descAr: "تقدير الحبر والورق والتخطيط A5/Recto-Verso", category: "EXPORT_SYNC", onOpen: () => setShowReprographicsStudioModal(true) },
+              { id: "firebase_hub", labelAr: "المستودع السحابي Firebase", descAr: "حفظ ومشاركة الفروض مع الحساب السحابي", category: "EXPORT_SYNC", onOpen: () => setShowCentralFirebaseHubModal(true) },
+              { id: "cross_sync", labelAr: "المزامنة بين الأجهزة", descAr: "نقل البيانات بين الحاسوب واللوحة", category: "EXPORT_SYNC", onOpen: () => setShowCrossPlatformSyncModal(true) },
+              { id: "apk", labelAr: "تثبيت التطبيق PWA / APK", descAr: "تشغيل بدون إنترنت على الهاتف واللوحة", category: "EXPORT_SYNC", onOpen: () => setShowAPKModal(true) },
+              { id: "qr_ex", labelAr: "رموز QR لحلول التمارين", descAr: "توليد روابط حلول ذكية لكل تمرين", category: "EXPORT_SYNC", onOpen: () => setShowExerciseSolutionQrModal(true) },
+              { id: "favorites", labelAr: "المفضلة البيداغوجية", descAr: "الوصول السريع للعناصر المحفوظة", category: "EXPORT_SYNC", onOpen: () => setShowFavoritesModal(true) },
+              { id: "geogebra", labelAr: "مكتبة قوالب GeoGebra", descAr: "إنشاء ورفع الأشكال الهندسية والتفاعلية", category: "MATH_LAB", onOpen: () => setIsGeoGebraLibraryOpen(true) },
+              { id: "wolfram", labelAr: "التحقق الرمزي WolframAlpha", descAr: "فحص النهايات والمشتقات والتكاملات", category: "MATH_LAB", onOpen: () => setShowWolframVerifierModal(true) },
+              { id: "python", labelAr: "مختبر خوارزميات Python", descAr: "إرفاق وتجريب الخوارزميات الرياضية", category: "MATH_LAB", onOpen: () => setShowPythonLabModal(true) },
+              { id: "asymptote", labelAr: "راسم المنحنيات والمقاربات", descAr: "تحليل ورسم المنحنيات وجداول التغيرات", category: "MATH_LAB", onOpen: () => setShowAsymptoteVisualizer(true) },
+              { id: "adv_ped", labelAr: "الهندسة الديداكتيكية المتقدمة", descAr: "جداول التخصيص 2D، OMR، وبنك الأخطاء", category: "MATH_LAB", onOpen: () => setShowAdvancedPedagogyModal(true) },
+              { id: "quiz", labelAr: "الاختبار التفاعلي والتصحيح الآلي", descAr: "تحويل التمارين إلى اختبار تفاعلي", category: "MATH_LAB", onOpen: () => setShowInteractiveQuizModal(true) },
+              { id: "ai_modal", labelAr: "المساعد البيداغوجي الذكي", descAr: "صياغة وتحسين وتصحيح بالذكاء الاصطناعي", category: "MATH_LAB", onOpen: () => setShowPedagogicalAiModal(true) },
+              { id: "ai_diag", labelAr: "تشخيص أداء التوليد الذكي", descAr: "مراقبة زمن وجودة استجابات الذكاء", category: "MATH_LAB", onOpen: () => setShowAiDiagnosticsModal(true) },
+              { id: "four_prop", labelAr: "مختبر الابتكار (4 مقترحات)", descAr: "منحنيات Spline التفاعلية والابتكار", category: "MATH_LAB", onOpen: () => setShowFourProposalsModal(true) },
+              { id: "seven_prop", labelAr: "المقترحات الاستراتيجية السبعة", descAr: "أدوات متقدمة للتصميم والتقويم", category: "MATH_LAB", onOpen: () => setShowSevenStrategicProposalsModal(true) },
+              { id: "projection", labelAr: "وضع العرض الصفي (TBI)", descAr: "إسقاط واضح على السبورة التفاعلية", category: "MATH_LAB", onOpen: () => setShowClassroomProjection(true) },
+              { id: "cmd_palette", labelAr: "لوحة الأوامر السريعة", descAr: "بحث وتنفيذ فوري عبر لوحة المفاتيح", category: "MATH_LAB", onOpen: () => setShowCommandPalette(true) },
+            ]}
+          />
+        </React.Suspense>
+      )}
 
       {workspaceUiMode === "DESK" && (
         <React.Suspense

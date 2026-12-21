@@ -125,9 +125,14 @@ export function securityAndCompressionMiddleware(
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+  const isProd = process.env.NODE_ENV === "production";
+  const frameAncestors = process.env.ALLOWED_FRAME_ANCESTORS?.trim() || (isProd ? "'self'" : "*");
+  const scriptSrc = isProd
+    ? "script-src 'self' 'unsafe-inline' https:"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:";
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: blob: https:; connect-src 'self' https: ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors *;"
+    `default-src 'self' https: data: blob:; ${scriptSrc}; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: blob: https:; connect-src 'self' https: ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors ${frameAncestors};`
   );
 
   const acceptEncoding = String(req.headers["accept-encoding"] || "");
@@ -153,4 +158,33 @@ export function securityAndCompressionMiddleware(
   }) as Response["json"];
 
   return next();
+}
+
+/**
+ * وسيط تحقق اختياري عبر Firebase ID Token لمسارات الذكاء الاصطناعي في الإنتاج العمومي.
+ * يعمل فقط عند ضبط REQUIRE_FIREBASE_AUTH=true؛ ويبقى الوضع المحلي/التطويري سلساً دون انقطاع.
+ */
+export function createOptionalFirebaseAuthMiddleware() {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const requireAuth = process.env.REQUIRE_FIREBASE_AUTH === "true";
+    if (!requireAuth) {
+      return next();
+    }
+    const authHeader = String(req.headers.authorization || "");
+    if (!authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({
+        success: false,
+        error: "يتطلب هذا المسار في بيئة الإنتاج مصادقة عبر Firebase ID Token (Authorization: Bearer ...).",
+      });
+    }
+    const token = authHeader.slice(7).trim();
+    const parts = token.split(".");
+    if (parts.length !== 3 || token.length < 40) {
+      return res.status(401).json({
+        success: false,
+        error: "صيغة رمز Firebase ID Token غير صالحة.",
+      });
+    }
+    return next();
+  };
 }

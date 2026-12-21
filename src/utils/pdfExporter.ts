@@ -4,6 +4,7 @@ import {
   buildInteractiveQuizLinkForDocument,
   generateIsoQrMatrix,
 } from "./qrCodeHelper";
+import { sanitizeHtmlWithDomPurify } from "./htmlSanitizer";
 
 export type PrintMarginPreset = "NARROW" | "STANDARD" | "OFFICIAL_EXAM";
 export type PrintColorMode = "FULL_COLOR" | "LASER_MONO";
@@ -1579,7 +1580,7 @@ export async function exportPedagogicalAuditReportToPDF(
           ✓ جميع المعايير الـ ${payload.items.length} البيداغوجية والديداكتيكية والتقنية مستوفاة بنسبة 100% وفق المذكرة الوزارية 142-08 والتوجيهات التربوية 2007. الوثيقة جاهزة للطباعة والتأشير التربوي.
         </li>`;
 
-  host.innerHTML = `
+  host.innerHTML = sanitizeHtmlWithDomPurify(`
     <div style="font-family:'Cairo','IBM Plex Sans Arabic','Amiri',sans-serif; color:#0f172a; padding:28px 34px; background:#ffffff; line-height:1.5;">
       <!-- الترويسة الرسمية للتقرير -->
       <div class="avoid-break" style="border:2px solid #0f172a; border-radius:10px; padding:14px 18px; margin-bottom:16px; background:#f8fafc;">
@@ -1706,7 +1707,7 @@ export async function exportPedagogicalAuditReportToPDF(
         </div>
       </div>
     </div>
-  `;
+  `).sanitizedHtml;
 
   document.body.appendChild(host);
 

@@ -1,18 +1,26 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
+  Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
+  Clock,
   FileCode2,
   FileSpreadsheet,
   FileText,
   FolderHeart,
   GraduationCap,
   Layers,
+  PanelRightClose,
+  PanelRightOpen,
   Printer,
   Save,
   Search,
   Sparkles,
+  Star,
   Trash2,
+  ZoomIn,
 } from "lucide-react";
 import {
   CURRICULUM_DB,
@@ -24,16 +32,16 @@ import {
   SemesterType,
   TrackData,
 } from "../data/curriculum";
-import {
-  PrintLayoutTemplateId,
-} from "../utils/printLayoutTemplates";
-import {
-  isArtsAndHumanitiesTrack,
-} from "../utils/kouziberLettresWorkbookEngine";
+import { PrintLayoutTemplateId } from "../utils/printLayoutTemplates";
+import { isArtsAndHumanitiesTrack } from "../utils/kouziberLettresWorkbookEngine";
 import {
   SavedExamRecord,
   loadLocalSavedExamsMirror,
 } from "../services/firebaseExamsService";
+import {
+  GoldenModelRecord,
+  findBestGoldenModel,
+} from "../services/goldenModelsService";
 import GoldenModelsVaultPanel from "./GoldenModelsVaultPanel";
 
 export type DeskTabId =
@@ -85,6 +93,17 @@ export interface DeskLibraryWorkspaceProps {
   previewNode: React.ReactNode;
 }
 
+interface RecentLessonEntry {
+  trackCode: string;
+  trackLabelAr: string;
+  lessonIdx: number;
+  lessonTitleAr: string;
+  semester: SemesterType;
+  ts: number;
+}
+
+type PreviewZoomMode = "75" | "100" | "FIT";
+
 const DESK_TABS: Array<{
   id: DeskTabId;
   labelAr: string;
@@ -100,6 +119,19 @@ const DESK_TABS: Array<{
 ];
 
 const LOCAL_MIRROR_KEY = "math_platform_firebase_exams_mirror_v1";
+const RECENT_LESSONS_KEY = "kouziber_recent_lessons_v1";
+
+function loadRecentLessons(): RecentLessonEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(RECENT_LESSONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+  } catch {
+    return [];
+  }
+}
 
 export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.memo(
   ({
@@ -142,11 +174,22 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
     onLoadSavedExam,
     previewNode,
   }) => {
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [curriculumSearch, setCurriculumSearch] = useState("");
     const [libraryQuery, setLibraryQuery] = useState("");
+    const [showExtraSettings, setShowExtraSettings] = useState(false);
+    const [showVaultPanel, setShowVaultPanel] = useState(false);
+    const [zoomMode, setZoomMode] = useState<PreviewZoomMode>("FIT");
     const [savedItems, setSavedItems] = useState<SavedExamRecord[]>(() =>
       loadLocalSavedExamsMirror()
     );
+    const [recentLessons, setRecentLessons] = useState<RecentLessonEntry[]>(() =>
+      loadRecentLessons()
+    );
     const [saveFeedback, setSaveFeedback] = useState(false);
+    const [activeGoldenModel, setActiveGoldenModel] =
+      useState<GoldenModelRecord | null>(null);
+    const vaultRef = useRef<HTMLDivElement | null>(null);
 
     const activeTab: DeskTabId = useMemo(() => {
       if (activeModule === "DS_142_08") return "DS";
@@ -216,11 +259,72 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
       return [...s1, ...s2];
     }, [currentTrack]);
 
+    // تحميل النموذج المرجعي النشط المطابق تلقائياً
+    useEffect(() => {
+      let alive = true;
+      findBestGoldenModel({
+        docType: activeTab,
+        trackCode: selectedTrackCode,
+        language: docLang,
+      })
+        .then((m) => {
+          if (alive) setActiveGoldenModel(m);
+        })
+        .catch(() => {
+          if (alive) setActiveGoldenModel(null);
+        });
+      return () => {
+        alive = false;
+      };
+    }, [activeTab, selectedTrackCode, docLang, showVaultPanel]);
+
+    // حفظ آخر 3 دروس مستخدمة في localStorage
+    useEffect(() => {
+      const currentLesson = allTrackLessons[selectedLessonIdx];
+      if (!currentLesson) return;
+      const entry: RecentLessonEntry = {
+        trackCode: selectedTrackCode,
+        trackLabelAr: currentTrack.labelAr,
+        lessonIdx: selectedLessonIdx,
+        lessonTitleAr: currentLesson.lessonAr,
+        semester,
+        ts: Date.now(),
+      };
+      setRecentLessons((prev) => {
+        const deduped = prev.filter(
+          (x) =>
+            !(
+              x.trackCode === entry.trackCode &&
+              x.lessonIdx === entry.lessonIdx
+            )
+        );
+        const next = [entry, ...deduped].slice(0, 3);
+        try {
+          window.localStorage.setItem(RECENT_LESSONS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+    }, [selectedTrackCode, selectedLessonIdx, semester, currentTrack.labelAr, allTrackLessons]);
+
     const dsKeysForSem = Object.keys(currentTrack.semesters[semester] || {});
+
+    const filteredTracksAndLessons = useMemo(() => {
+      const q = curriculumSearch.trim().toLowerCase();
+      if (!q) return allTrackLessons.map((les, idx) => ({ les, idx }));
+      return allTrackLessons
+        .map((les, idx) => ({ les, idx }))
+        .filter(({ les }) =>
+          `${les.lessonAr} ${les.lessonFr} ${currentTrack.labelAr} ${currentTrack.code}`
+            .toLowerCase()
+            .includes(q)
+        );
+    }, [allTrackLessons, curriculumSearch, currentTrack.labelAr, currentTrack.code]);
 
     const filteredLibrary = useMemo(() => {
       const q = libraryQuery.trim().toLowerCase();
-      if (!q) return savedItems.slice(0, 12);
+      if (!q) return savedItems.slice(0, 8);
       return savedItems.filter((item) =>
         `${item.titleAr} ${item.titleFr} ${item.trackCode} ${item.examKey}`
           .toLowerCase()
@@ -232,7 +336,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
       onSaveToLibrary();
       setSavedItems(loadLocalSavedExamsMirror());
       setSaveFeedback(true);
-      setTimeout(() => setSaveFeedback(false), 1800);
+      setTimeout(() => setSaveFeedback(false), 2200);
     };
 
     const handleRemoveSaved = (id: string) => {
@@ -245,71 +349,103 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
       }
     };
 
+    const handleJumpToVault = () => {
+      setShowVaultPanel(true);
+      setTimeout(() => {
+        vaultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 60);
+    };
+
     const isLettres = isArtsAndHumanitiesTrack(selectedTrackCode);
+    const zoomScaleClass =
+      zoomMode === "75"
+        ? "scale-[0.75] origin-top"
+        : zoomMode === "100"
+        ? "scale-100 origin-top"
+        : "w-full";
 
     return (
       <div
         dir="rtl"
-        className="w-full max-w-[1800px] mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
+        className={`w-full max-w-[1920px] mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 gap-4 items-start transition-all ${
+          sidebarCollapsed
+            ? "lg:grid-cols-[minmax(0,34%)_minmax(0,66%)]"
+            : "lg:grid-cols-[minmax(0,20%)_minmax(0,30%)_minmax(0,50%)]"
+        }`}
       >
-        {/* العمود الأيمن: اختيار المستوى والمسلك والدرس + مكتبتي المحفوظة */}
-        <aside className="lg:col-span-3 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-              <GraduationCap className="w-4 h-4 text-teal-700" />
-              <h2 className="text-sm font-black text-slate-900">
-                المستوى والمسلك والدرس
-              </h2>
-            </div>
+        {/* العمود الأيمن (20%): المنهاج، البحث الفوري، آخر الدروس، ومكتبتي المحفوظة */}
+        {!sidebarCollapsed && (
+          <aside className="space-y-3 min-w-0">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <GraduationCap className="w-4 h-4 text-teal-700 shrink-0" />
+                  <h2 className="text-xs font-black text-slate-900 truncate">
+                    المنهاج والمسلك
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSidebarCollapsed(true)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-slate-100 transition cursor-pointer"
+                  title="طي الشريط الجانبي لتوسيع معاينة A4"
+                  aria-label="طي الشريط الجانبي"
+                >
+                  <PanelRightClose className="w-4 h-4" />
+                </button>
+              </div>
 
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-600">
-                المسلك الدراسي ({Object.keys(CURRICULUM_DB).length} مسلكاً)
-              </label>
-              <select
-                value={selectedTrackCode}
-                onChange={(e) => onSelectTrackCode(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              >
-                {Object.entries(CURRICULUM_DB).map(([code, tr]) => (
-                  <option key={code} value={code}>
-                    {tr.labelAr}
-                  </option>
-                ))}
-              </select>
-            </div>
+              {/* حقل بحث فوري أعلى شجرة الدروس */}
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={curriculumSearch}
+                  onChange={(e) => setCurriculumSearch(e.target.value)}
+                  placeholder="بحث سريع في الدروس..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white transition"
+                />
+              </div>
 
-            <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-600">
-                  الدورة
+                  المسلك ({Object.keys(CURRICULUM_DB).length})
                 </label>
+                <select
+                  value={selectedTrackCode}
+                  onChange={(e) => onSelectTrackCode(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                >
+                  {Object.entries(CURRICULUM_DB).map(([code, tr]) => (
+                    <option key={code} value={code}>
+                      {tr.labelAr}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5">
                 <div className="grid grid-cols-2 gap-1 bg-slate-100 p-0.5 rounded-xl">
                   {(["S1", "S2"] as const).map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => onChangeSemester(s)}
-                      className={`py-1.5 text-xs font-black rounded-lg transition cursor-pointer ${
+                      className={`py-1 text-[11px] font-black rounded-lg transition cursor-pointer ${
                         semester === s
                           ? "bg-white text-teal-800 shadow-2xs"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
-                      {s === "S1" ? "دورة 1" : "دورة 2"}
+                      {s === "S1" ? "د1" : "د2"}
                     </button>
                   ))}
                 </div>
-              </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600">
-                  الفرض / المحطة
-                </label>
                 <select
                   value={dsKey}
                   onChange={(e) => onChangeDsKey(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-900"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-900"
                 >
                   {dsKeysForSem.map((k) => (
                     <option key={k} value={k}>
@@ -318,100 +454,171 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
                   ))}
                 </select>
               </div>
+
+              {/* قائمة الدروس القابلة للتصفية الفورية */}
+              <div className="max-h-[210px] overflow-y-auto space-y-1 pl-0.5">
+                {filteredTracksAndLessons.length === 0 ? (
+                  <div className="text-center py-4 text-[11px] text-slate-400 font-semibold">
+                    لا توجد دروس مطابقة للبحث.
+                  </div>
+                ) : (
+                  filteredTracksAndLessons.map(({ les, idx }) => {
+                    const active = idx === selectedLessonIdx;
+                    return (
+                      <button
+                        key={`${les.lessonFr}_${idx}`}
+                        type="button"
+                        onClick={() => onChangeSelectedLessonIdx(idx)}
+                        className={`w-full text-right rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer line-clamp-1 ${
+                          active
+                            ? "bg-teal-700 text-white shadow-2xs"
+                            : "text-slate-700 hover:bg-slate-100"
+                        }`}
+                        title={les.lessonAr}
+                      >
+                        {idx + 1}. {les.lessonAr}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-600">
-                الدرس المستهدف
-              </label>
-              <select
-                value={selectedLessonIdx}
-                onChange={(e) => onChangeSelectedLessonIdx(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900"
-              >
-                {allTrackLessons.map((les, idx) => (
-                  <option key={`${les.lessonFr}_${idx}`} value={idx}>
-                    {idx + 1}. {les.lessonAr}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+            {/* آخر 3 دروس مستخدمة (محفوظة في localStorage) */}
+            {recentLessons.length > 0 && (
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-3 space-y-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-700">
+                  <Clock className="w-3.5 h-3.5 text-teal-700" />
+                  <span>آخر الدروس المستخدمة</span>
+                </div>
+                <div className="space-y-1">
+                  {recentLessons.map((rec) => (
+                    <button
+                      key={`${rec.trackCode}_${rec.lessonIdx}`}
+                      type="button"
+                      onClick={() => {
+                        if (rec.trackCode !== selectedTrackCode) {
+                          onSelectTrackCode(rec.trackCode);
+                        }
+                        onChangeSemester(rec.semester);
+                        onChangeSelectedLessonIdx(rec.lessonIdx);
+                      }}
+                      className="w-full text-right rounded-lg border border-slate-100 bg-slate-50 hover:border-teal-300 hover:bg-teal-50/40 px-2.5 py-1.5 transition cursor-pointer"
+                    >
+                      <div className="text-[11px] font-bold text-slate-900 line-clamp-1">
+                        {rec.lessonTitleAr}
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        {rec.trackCode} · {rec.semester}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-          {/* مكتبتي المحفوظة */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            {/* مكتبتي المحفوظة */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div className="flex items-center gap-1.5">
+                  <FolderHeart className="w-4 h-4 text-teal-700" />
+                  <h2 className="text-xs font-black text-slate-900">
+                    مكتبتي
+                  </h2>
+                </div>
+                <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                  {savedItems.length}
+                </span>
+              </div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={libraryQuery}
+                  onChange={(e) => setLibraryQuery(e.target.value)}
+                  placeholder="بحث في وثائقي..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-2.5 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+
+              <div className="max-h-[200px] overflow-y-auto space-y-1.5 pl-0.5">
+                {filteredLibrary.length === 0 ? (
+                  <div className="text-center py-4 text-[11px] text-slate-400 font-semibold">
+                    لا توجد وثائق محفوظة بعد.
+                  </div>
+                ) : (
+                  filteredLibrary.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-slate-200 hover:border-teal-400 bg-slate-50/70 hover:bg-teal-50/40 p-2 transition flex items-start justify-between gap-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onLoadSavedExam(item)}
+                        className="text-right flex-1 space-y-0.5 cursor-pointer min-w-0"
+                      >
+                        <div className="text-[11px] font-black text-slate-900 line-clamp-1">
+                          {item.titleAr}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-semibold">
+                          {item.trackCode} · S{item.semester} · {item.examModel}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSaved(item.id)}
+                        className="p-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer shrink-0"
+                        title="حذف من المكتبة"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </aside>
+        )}
+
+        {/* العمود الأوسط (30%): 6 تبويبات + 4 إعدادات أساسية ظاهرة + إعدادات إضافية مطوية */}
+        <section className="space-y-3 min-w-0">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FolderHeart className="w-4 h-4 text-rose-600" />
-                <h2 className="text-sm font-black text-slate-900">
-                  مكتبتي المحفوظة
+                {sidebarCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => setSidebarCollapsed(false)}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 text-[11px] font-black inline-flex items-center gap-1.5 transition cursor-pointer"
+                    title="إظهار شريط المنهاج"
+                  >
+                    <PanelRightOpen className="w-3.5 h-3.5" />
+                    <span>المنهاج</span>
+                  </button>
+                )}
+                <h2 className="text-xs font-black text-slate-900">
+                  1. اختر نوع الوثيقة
                 </h2>
               </div>
-              <span className="text-[11px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
-                {savedItems.length}
-              </span>
+
+              {/* شارة النموذج المرجعي النشط */}
+              <button
+                type="button"
+                onClick={handleJumpToVault}
+                className="max-w-[60%] inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-900 px-2.5 py-1 text-[10px] font-bold transition cursor-pointer"
+                title="تغيير النموذج المرجعي من خزنة النماذج"
+              >
+                <Star className="w-3 h-3 text-teal-700 shrink-0" />
+                <span className="truncate">
+                  {activeGoldenModel
+                    ? `المرجع: ${activeGoldenModel.title}`
+                    : "بلا نموذج مرجعي · إضافة"}
+                </span>
+              </button>
             </div>
 
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={libraryQuery}
-                onChange={(e) => setLibraryQuery(e.target.value)}
-                placeholder="بحث في وثائقي..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
-            </div>
-
-            <div className="max-h-[340px] overflow-y-auto space-y-2 pl-1">
-              {filteredLibrary.length === 0 ? (
-                <div className="text-center py-6 text-xs text-slate-400 font-semibold">
-                  لا توجد وثائق محفوظة مطابقة بعد.
-                </div>
-              ) : (
-                filteredLibrary.map((item) => (
-                  <div
-                    key={item.id}
-                    className="group rounded-xl border border-slate-200 hover:border-teal-400 bg-slate-50/70 hover:bg-teal-50/40 p-2.5 transition flex items-start justify-between gap-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onLoadSavedExam(item)}
-                      className="text-right flex-1 space-y-1 cursor-pointer"
-                    >
-                      <div className="text-xs font-black text-slate-900 line-clamp-1">
-                        {item.titleAr}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold text-slate-600">
-                        <span className="px-1.5 py-0.2 rounded bg-white border border-slate-200">
-                          {item.trackCode}
-                        </span>
-                        <span className="px-1.5 py-0.2 rounded bg-white border border-slate-200">
-                          S{item.semester} · {item.examKey}
-                        </span>
-                        <span className="px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200">
-                          {item.examModel}
-                        </span>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveSaved(item.id)}
-                      className="p-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
-                      title="حذف من المكتبة"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </aside>
-
-        {/* العمود الأوسط: 6 تبويبات واضحة فقط + إعداداتها المباشرة */}
-        <section className="lg:col-span-4 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4">
+            {/* التبويبات الستة */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {DESK_TABS.map((tab) => {
                 const Icon = tab.icon;
@@ -423,18 +630,18 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
                     onClick={() => handleSelectTab(tab.id)}
                     className={`rounded-xl border p-2.5 text-right transition cursor-pointer flex flex-col gap-1 ${
                       active
-                        ? "bg-teal-900 text-white border-teal-950 shadow-sm"
+                        ? "bg-teal-700 text-white border-teal-800 shadow-xs"
                         : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <Icon
                         className={`w-4 h-4 ${
-                          active ? "text-cyan-300" : "text-teal-700"
+                          active ? "text-teal-100" : "text-teal-700"
                         }`}
                       />
                       {active && (
-                        <Sparkles className="w-3 h-3 text-amber-300" />
+                        <Sparkles className="w-3 h-3 text-amber-200" />
                       )}
                     </div>
                     <div className="text-xs font-black">{tab.labelAr}</div>
@@ -450,14 +657,18 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
               })}
             </div>
 
-            {/* الإعدادات المباشرة للتبويب المختار */}
-            <div className="border-t border-slate-100 pt-3 space-y-3">
-              {/* لغة الوثيقة */}
+            {/* الإعدادات الأساسية الأربعة فقط (الكشف التدريجي) */}
+            <div
+              dir={docLang === "FR" ? "ltr" : "rtl"}
+              data-doc-direction={docLang === "FR" ? "ltr" : "rtl"}
+              className="border-t border-slate-100 pt-3 space-y-3 text-start"
+            >
+              {/* (1) لغة الوثيقة */}
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-600">
-                  لغة الوثيقة
+                  2. لغة الوثيقة
                 </label>
-                <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
                   {(
                     [
                       ["AR", "العربية"],
@@ -471,7 +682,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
                       onClick={() => onChangeDocLang(val)}
                       className={`py-1.5 text-[11px] font-black rounded-lg transition cursor-pointer ${
                         docLang === val
-                          ? "bg-white text-slate-950 shadow-2xs"
+                          ? "bg-white text-teal-800 shadow-2xs"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
@@ -481,13 +692,13 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
                 </div>
               </div>
 
-              {/* قالب الإخراج المناسب للتبويب */}
+              {/* (2) القالب الطباعي */}
               {(activeTab === "COURS" ||
                 activeTab === "FICHE" ||
                 activeTab === "SERIE") && (
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-slate-600">
-                    القالب الطباعي
+                    3. القالب الطباعي
                   </label>
                   <select
                     value={printLayoutTemplateId}
@@ -496,7 +707,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
                         e.target.value as PrintLayoutTemplateId
                       )
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
                   >
                     {isLettres && (
                       <option value="KOUZIBER_LETTRES_WORKBOOK">
@@ -517,160 +728,222 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
               )}
 
               {activeTab === "DS" && (
-                <>
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600">
-                      نموذج الفرض المحروس
-                    </label>
-                    <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
-                      {(
-                        [
-                          ["A", "النموذج A"],
-                          ["B", "النموذج B"],
-                          ["BOTH", "مزدوج A+B"],
-                        ] as const
-                      ).map(([m, lbl]) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => onChangeExamModel(m)}
-                          className={`py-1.5 text-[11px] font-black rounded-lg transition cursor-pointer ${
-                            examModel === m
-                              ? "bg-white text-purple-800 shadow-2xs"
-                              : "text-slate-600"
-                          }`}
-                        >
-                          {lbl}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-600">
-                      قالب الفرض المحروس
-                    </label>
-                    <select
-                      value={printLayoutTemplateId}
-                      onChange={(e) =>
-                        onChangePrintLayoutTemplate(
-                          e.target.value as PrintLayoutTemplateId
-                        )
-                      }
-                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900"
-                    >
-                      <option value="KOUZIBER_PURPLE_MODERN_AB">
-                        البنفسجي المزدوج (صفحة لكل نموذج A/B)
-                      </option>
-                      <option value="KOUZIBER_SARITH20_CIRCUIT">
-                        Sarith20 المتجهي + شبكة المعلم للتلميذ
-                      </option>
-                      <option value="KOUZIBER_ARABESQUE_RIBBON">
-                        الشريط البنفسجي الزخرفي (CC Alpha / Beta)
-                      </option>
-                      <option value="STANDARD_ACADEMIC">
-                        النمط الأكاديمي القياسي
-                      </option>
-                    </select>
-                  </div>
-                </>
-              )}
-
-              {(activeTab === "SERIE" || activeTab === "COURS") && (
-                <div className="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                  <span className="text-xs font-bold text-slate-700">
-                    عدد التمارين في السلسلة
-                  </span>
-                  <input
-                    type="number"
-                    min={2}
-                    max={15}
-                    value={serieExerciseCount}
-                    onChange={(e) =>
-                      onChangeSerieExerciseCount(
-                        Math.max(2, Math.min(15, Number(e.target.value) || 6))
-                      )
-                    }
-                    className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-xs font-black"
-                  />
-                </div>
-              )}
-
-              {activeTab === "DM" && (
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-slate-600">
-                    تاريخ إرجاع الفرض المنزلي
+                    3. نموذج الفرض المحروس
                   </label>
-                  <input
-                    type="text"
-                    value={dmDueDate}
-                    onChange={(e) => onChangeDmDueDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold"
-                  />
+                  <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                    {(
+                      [
+                        ["A", "النموذج A"],
+                        ["B", "النموذج B"],
+                        ["BOTH", "مزدوج A+B"],
+                      ] as const
+                    ).map(([m, lbl]) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => onChangeExamModel(m)}
+                        className={`py-1.5 text-[11px] font-black rounded-lg transition cursor-pointer ${
+                          examModel === m
+                            ? "bg-white text-teal-800 shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
-              <label className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 cursor-pointer">
-                <span className="text-xs font-bold text-slate-800">
-                  {isLettres
-                    ? "تضمين نسخة الأستاذ (الحلول بالأحمر)"
-                    : "تضمين عناصر الإجابة والحل المفصل"}
-                </span>
-                <input
-                  type="checkbox"
-                  checked={includeDetailedSolutions}
-                  onChange={(e) =>
-                    onChangeIncludeDetailedSolutions(e.target.checked)
-                  }
-                  className="w-4 h-4 accent-teal-700"
-                />
-              </label>
+              {/* (3) نسخة التلميذ / الأستاذ */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-slate-600">
+                  4. نسخة الإخراج
+                </label>
+                <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => onChangeIncludeDetailedSolutions(false)}
+                    className={`py-1.5 text-[11px] font-black rounded-lg transition cursor-pointer ${
+                      !includeDetailedSolutions
+                        ? "bg-white text-teal-800 shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    نسخة التلميذ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeIncludeDetailedSolutions(true)}
+                    className={`py-1.5 text-[11px] font-black rounded-lg transition cursor-pointer ${
+                      includeDetailedSolutions
+                        ? "bg-white text-teal-800 shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {isLettres ? "نسخة الأستاذ (بالأحمر)" : "نسخة الأستاذ (مع الحل)"}
+                  </button>
+                </div>
+              </div>
 
-              {/* بيانات الترويسة السريعة */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <input
-                  type="text"
-                  value={prof}
-                  onChange={(e) => onChangeProf(e.target.value)}
-                  placeholder="اسم الأستاذ"
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold"
-                />
-                <input
-                  type="text"
-                  value={year}
-                  onChange={(e) => onChangeYear(e.target.value)}
-                  placeholder="الموسم الدراسي"
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold"
-                />
-                <input
-                  type="text"
-                  value={school}
-                  onChange={(e) => onChangeSchool(e.target.value)}
-                  placeholder="اسم المؤسسة"
-                  className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold"
-                />
+              {/* قسم الإعدادات الثانوية القابل للطي */}
+              <div className="border-t border-slate-100 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowExtraSettings((v) => !v)}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer"
+                >
+                  <span>إعدادات إضافية (الترويسة، القالب، التمارين)</span>
+                  {showExtraSettings ? (
+                    <ChevronUp className="w-4 h-4 text-slate-500" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-slate-500" />
+                  )}
+                </button>
+
+                {showExtraSettings && (
+                  <div className="mt-2.5 space-y-2.5 bg-slate-50/60 border border-slate-200 rounded-xl p-3">
+                    {activeTab === "DS" && (
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-600">
+                          قالب الفرض المحروس
+                        </label>
+                        <select
+                          value={printLayoutTemplateId}
+                          onChange={(e) =>
+                            onChangePrintLayoutTemplate(
+                              e.target.value as PrintLayoutTemplateId
+                            )
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900"
+                        >
+                          <option value="KOUZIBER_PURPLE_MODERN_AB">
+                            البنفسجي المزدوج (صفحة لكل نموذج A/B)
+                          </option>
+                          <option value="KOUZIBER_SARITH20_CIRCUIT">
+                            Sarith20 المتجهي + شبكة المعلم للتلميذ
+                          </option>
+                          <option value="KOUZIBER_ARABESQUE_RIBBON">
+                            الشريط البنفسجي الزخرفي (CC Alpha / Beta)
+                          </option>
+                          <option value="STANDARD_ACADEMIC">
+                            النمط الأكاديمي القياسي
+                          </option>
+                        </select>
+                      </div>
+                    )}
+
+                    {(activeTab === "SERIE" || activeTab === "COURS") && (
+                      <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-3 py-1.5">
+                        <span className="text-xs font-bold text-slate-700">
+                          عدد التمارين في السلسلة
+                        </span>
+                        <input
+                          type="number"
+                          min={2}
+                          max={15}
+                          value={serieExerciseCount}
+                          onChange={(e) =>
+                            onChangeSerieExerciseCount(
+                              Math.max(2, Math.min(15, Number(e.target.value) || 6))
+                            )
+                          }
+                          className="w-16 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-center text-xs font-black"
+                        />
+                      </div>
+                    )}
+
+                    {activeTab === "DM" && (
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-600">
+                          تاريخ إرجاع الفرض المنزلي
+                        </label>
+                        <input
+                          type="text"
+                          value={dmDueDate}
+                          onChange={(e) => onChangeDmDueDate(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold"
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={prof}
+                        onChange={(e) => onChangeProf(e.target.value)}
+                        placeholder="اسم الأستاذ"
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold"
+                      />
+                      <input
+                        type="text"
+                        value={year}
+                        onChange={(e) => onChangeYear(e.target.value)}
+                        placeholder="الموسم الدراسي"
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold"
+                      />
+                      <input
+                        type="text"
+                        value={school}
+                        onChange={(e) => onChangeSchool(e.target.value)}
+                        placeholder="اسم المؤسسة"
+                        className="sm:col-span-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
-          <GoldenModelsVaultPanel
-            activeDocType={activeTab}
-            activeTrackCode={selectedTrackCode}
-            activeLanguage={docLang}
-          />
+          {/* خزنة النماذج المرجعية (قابلة للطي/التوسيع) */}
+          <div ref={vaultRef} className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setShowVaultPanel((v) => !v)}
+              className="w-full flex items-center justify-between bg-white border border-slate-200 hover:border-teal-300 rounded-2xl px-4 py-2.5 text-xs font-black text-slate-800 shadow-xs transition cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Star className="w-4 h-4 text-teal-700" />
+                <span>نماذجي المرجعية (Few-Shot)</span>
+              </span>
+              {showVaultPanel ? (
+                <ChevronUp className="w-4 h-4 text-slate-500" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-slate-500" />
+              )}
+            </button>
+            {showVaultPanel && (
+              <GoldenModelsVaultPanel
+                activeDocType={activeTab}
+                activeTrackCode={selectedTrackCode}
+                activeLanguage={docLang}
+              />
+            )}
+          </div>
         </section>
 
-        {/* العمود الأيسر: المعاينة الحية A4 مع 3 أزرار فقط [PDF متجهي، XeLaTeX/Overleaf، حفظ] */}
-        <main className="lg:col-span-5 space-y-3">
-          <div className="sticky top-16 z-20 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-2xl p-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-black text-slate-700 px-2">
-              المعاينة الحية A4
+        {/* العمود الأيسر (50%): معاينة A4 مركزة داخل bg-slate-100 مع شريط تحكم عائم */}
+        <main className="space-y-2.5 min-w-0">
+          {/* شريط الإجراءات الموحد */}
+          <div className="sticky top-14 z-20 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-2xl p-2 shadow-xs flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-black text-slate-800 px-2 inline-flex items-center gap-1.5">
+              <span>المعاينة الحية A4</span>
+              {saveFeedback && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 px-2 py-0.5 text-[10px] font-black animate-pulse">
+                  <Check className="w-3 h-3" />
+                  تم الحفظ
+                </span>
+              )}
             </span>
-            <div className="flex items-center gap-2">
+
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={onTriggerVectorPdf}
-                className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>PDF متجهي</span>
@@ -678,28 +951,99 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
               <button
                 type="button"
                 onClick={onExportXeLatex}
-                className="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-black flex items-center gap-1.5 transition cursor-pointer"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
-                <span>XeLaTeX / Overleaf</span>
+                <span>XeLaTeX</span>
               </button>
               <button
                 type="button"
                 onClick={handleQuickSave}
-                className={`px-3 py-1.5 rounded-xl text-white text-xs font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition cursor-pointer border ${
                   saveFeedback
-                    ? "bg-teal-600"
-                    : "bg-slate-900 hover:bg-slate-800"
+                    ? "bg-emerald-600 text-white border-emerald-700"
+                    : "bg-slate-900 hover:bg-slate-800 text-white border-slate-900"
                 }`}
               >
-                <Save className="w-3.5 h-3.5" />
-                <span>{saveFeedback ? "تم الحفظ ✓" : "حفظ"}</span>
+                {saveFeedback ? (
+                  <Check className="w-3.5 h-3.5" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>{saveFeedback ? "تم الحفظ" : "حفظ"}</span>
               </button>
             </div>
           </div>
 
-          <div className="max-h-[calc(100vh-140px)] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-100/70 p-2 sm:p-3">
-            {previewNode}
+          {/* حاوية ورقة A4 الهادئة مع شريط التكبير وتبديل النسخة العائم */}
+          <div className="relative rounded-2xl border border-slate-200 bg-slate-100 overflow-hidden">
+            <div
+              dir={docLang === "FR" ? "ltr" : "rtl"}
+              className="max-h-[calc(100vh-165px)] overflow-auto p-3 sm:p-5 flex justify-center"
+            >
+              <div
+                className={`bg-white shadow-lg ring-1 ring-slate-200/80 rounded-lg transition-transform duration-200 ${zoomScaleClass}`}
+              >
+                {previewNode}
+              </div>
+            </div>
+
+            {/* شريط التحكم العائم أسفل المعاينة */}
+            <div
+              dir="rtl"
+              className="sticky bottom-2 mx-auto mb-2 w-fit max-w-[96%] z-10 flex flex-wrap items-center gap-2 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200 shadow-md px-3 py-1.5"
+            >
+              <div className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                <ZoomIn className="w-3.5 h-3.5 text-teal-700" />
+                {(
+                  [
+                    ["75", "75%"],
+                    ["100", "100%"],
+                    ["FIT", "ملاءمة العرض"],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setZoomMode(mode)}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-black transition cursor-pointer ${
+                      zoomMode === mode
+                        ? "bg-teal-700 text-white"
+                        : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <span className="h-4 w-px bg-slate-200" />
+
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onChangeIncludeDetailedSolutions(false)}
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-black transition cursor-pointer ${
+                    !includeDetailedSolutions
+                      ? "bg-teal-700 text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  نسخة التلميذ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeIncludeDetailedSolutions(true)}
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-black transition cursor-pointer ${
+                    includeDetailedSolutions
+                      ? "bg-teal-700 text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  نسخة الأستاذ
+                </button>
+              </div>
+            </div>
           </div>
         </main>
       </div>

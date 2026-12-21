@@ -54,9 +54,57 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: [
+            '**/node_modules/**',
+            'assets/engine-doc-generators-*.js',
+            'assets/engine-exporters-*.js',
+            'assets/cours-workbooks-db-*.js',
+            'assets/db-*.js',
+            'assets/vendor-pdfjs-*.js',
+            'assets/pdf.worker*.mjs',
+            'assets/firebaseExamsService-*.js',
+            'assets/html2canvas-*.js',
+            'assets/index.es-*.js',
+            'assets/*Modal-*.js',
+            'assets/*Viewer-*.js',
+            'assets/*Panel-*.js',
+            'assets/DSPreviewSheet-*.js',
+            'assets/FichePreviewSheet-*.js',
+            'assets/DiagnosticPreviewSheet-*.js',
+            'assets/SummaryPreviewSheet-*.js',
+            'assets/spec-matrix-card-*.js',
+          ],
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/(db-|cours-workbooks-db-|engine-doc-generators-|engine-exporters-|DSPreviewSheet-|FichePreviewSheet-|DiagnosticPreviewSheet-|SummaryPreviewSheet-|spec-matrix-card-).+\.js$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'kouziber-data-and-engines-cache',
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/assets\/.*(Modal|Viewer|Panel|vendor-pdfjs|html2canvas|firebaseExamsService|index\.es)-.+\.js$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'kouziber-lazy-modules-cache',
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
               handler: 'CacheFirst',
@@ -104,19 +152,22 @@ export default defineConfig(() => {
         output: {
           manualChunks(id) {
             if (id.includes("src/data/curriculum")) {
-              return "curriculum-db";
+              return "db-curriculum";
             }
-            if (
-              id.includes("src/data/dedicatedExercises") ||
-              id.includes("src/data/aefeDedicatedExercises")
-            ) {
-              return "dedicated-exercises-db";
+            if (id.includes("src/data/dedicatedExercises")) {
+              return "db-exercises-maroc";
             }
-            if (
-              id.includes("src/data/kouziberAuthenticCoursSeriesBank") ||
-              id.includes("src/data/kouziberLettresWorkbookBank")
-            ) {
-              return "cours-workbooks-db";
+            if (id.includes("src/data/aefeDedicatedExercises")) {
+              return "db-exercises-aefe";
+            }
+            if (id.includes("src/data/kouziberAuthenticChapters2BacTc")) {
+              return "db-cours-2bac-tc";
+            }
+            if (id.includes("src/data/kouziberAuthenticCoursSeriesBank")) {
+              return "db-cours-1bac";
+            }
+            if (id.includes("src/data/kouziberLettresWorkbookBank")) {
+              return "db-lettres-workbook";
             }
             if (id.includes("src/utils/ficheGenerator")) {
               return "engine-fiche";
