@@ -507,7 +507,13 @@
 
 @media print {
   @page {
+    size: A4 portrait;
     margin: 9mm 11mm;
+    @bottom-center {
+      content: counter(page) " / " counter(pages);
+      font-size: 9pt;
+      color: #475569;
+    }
   }
 
   /* الاعتماد على قاعدة @page الديناميكية المحقونة (A4 / Letter / Custom / هوامش مخصصة) دون فرض صفحة مسمّاة ثابتة */
@@ -524,20 +530,35 @@
   }
 
   /* إلغاء قيود الارتفاع والتمرير والتكبير في حاويات المعاينة لضمان طباعة كافة الصفحات كاملة */
+  .print-desk-root {
+    display: block !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
   main,
   section,
   .a4-studio-backdrop,
+  .print-desk-frame,
+  .print-desk-scroll,
   .print-zoom-wrapper {
+    display: block !important;
     max-height: none !important;
     height: auto !important;
     overflow: visible !important;
     background: transparent !important;
     background-image: none !important;
     border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
     padding: 0 !important;
     margin: 0 !important;
     transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
   .no-print {
@@ -875,6 +896,11 @@
     break-inside: avoid !important;
     page-break-inside: avoid !important;
     overflow: visible !important;
+    max-width: 100% !important;
+  }
+  .katex-display-block .katex-display {
+    margin: 0.25rem 0 !important;
+    max-width: 100% !important;
   }
 }
 

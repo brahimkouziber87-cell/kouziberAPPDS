@@ -1139,7 +1139,7 @@ export const DSPreviewSheet: React.FC<DSPreviewSheetProps> = React.memo(
                     data-sync-section="EXERCISES-CONTAINER"
                     className={`exercises-container ${
                       activePrintTemplate.columnsCount === 2
-                        ? "columns-1 md:columns-2 gap-5 [column-rule:1px_dashed_#cbd5e1] space-y-4"
+                        ? "columns-1 md:columns-2 print:columns-2 gap-5 [column-rule:1px_dashed_#cbd5e1] space-y-4"
                         : "space-y-4"
                     }`}
                   >

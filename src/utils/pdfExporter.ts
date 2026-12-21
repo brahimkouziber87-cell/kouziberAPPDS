@@ -47,7 +47,7 @@ async function getEmbeddedKatexFontCss(): Promise<string> {
         for (const rule of Array.from(rules)) {
           if (rule.type === CSSRule.FONT_FACE_RULE) {
             const cssText = rule.cssText || "";
-            if (/font-family:\s*['"]?KaTeX_/i.test(cssText)) {
+            if (/font-family:\s*['"]?(KaTeX_|IBM Plex Sans Arabic|Cairo|Amiri|Plus Jakarta Sans|STIX Two Text|JetBrains Mono)/i.test(cssText)) {
               fontRules.push(cssText);
             }
           }
@@ -660,7 +660,7 @@ function calculateSmartPageSlices(
       continue;
     }
 
-    // 2. البحث عن أقرب نقطة قطع آمنة تقع قبل القطع النظري بهامش أمان (حتى 28% من الصفحة)
+    // 2. البحث عن أقرب نقطة قطع آمنة تقع قبل القطع النظري بهامش أمان (حتى 30% من الصفحة، ثم fallback إلى 50%)
     const minAcceptableCut = currentY + maxSliceHeightPx * 0.7;
     const candidateCuts = safeCutLinesPx.filter(
       (cut) => cut >= minAcceptableCut && cut <= theoreticalCut - 10
@@ -669,6 +669,14 @@ function calculateSmartPageSlices(
     let bestCut = theoreticalCut;
     if (candidateCuts.length > 0) {
       bestCut = candidateCuts[candidateCuts.length - 1];
+    } else {
+      const relaxedMinCut = currentY + maxSliceHeightPx * 0.5;
+      const relaxedCuts = safeCutLinesPx.filter(
+        (cut) => cut >= relaxedMinCut && cut <= theoreticalCut - 10
+      );
+      if (relaxedCuts.length > 0) {
+        bestCut = relaxedCuts[relaxedCuts.length - 1];
+      }
     }
 
     sliceOffsets.push(bestCut);

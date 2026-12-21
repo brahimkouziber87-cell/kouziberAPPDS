@@ -5978,6 +5978,48 @@ try {
 }
 
 
+// --- 69. Print Polish Plan Regression Check (WYSIWYG Desk Mode, A4 @page, Math HTML, PDF Slicing & Fonts) ---
+console.log("\n--- 69. Testing Print Polish Plan Regression Guards ---");
+try {
+  const fsMod = await import("node:fs");
+  const deskSrc = fsMod.readFileSync("src/components/DeskLibraryWorkspace.tsx", "utf8");
+  const cssSrc = fsMod.readFileSync("src/index.css", "utf8");
+  const mathSrc = fsMod.readFileSync("src/components/MathRenderer.tsx", "utf8");
+  const dsSrc = fsMod.readFileSync("src/components/preview/DSPreviewSheet.tsx", "utf8");
+  const pdfSrc = fsMod.readFileSync("src/utils/pdfExporter.ts", "utf8");
+
+  assert(
+    deskSrc.includes("print-desk-root") &&
+      deskSrc.includes("print-desk-frame") &&
+      deskSrc.includes("print-desk-scroll") &&
+      deskSrc.includes("print-zoom-wrapper") &&
+      (deskSrc.match(/print:hidden/g) || []).length >= 4,
+    "DeskLibraryWorkspace isolates all chrome with print:hidden and wraps A4 preview in print-zoom-wrapper"
+  );
+  assert(
+    cssSrc.includes("size: A4 portrait;") &&
+      cssSrc.includes(".print-desk-root") &&
+      cssSrc.includes(".print-desk-frame") &&
+      cssSrc.includes(".print-desk-scroll") &&
+      cssSrc.includes("@bottom-center"),
+    "index.css enforces A4 @page default, resets desk print containers, and adds page counter footer"
+  );
+  assert(
+    !mathSrc.includes('const Container = inline ? "span" : "span";') &&
+      mathSrc.includes("hasDisplayMath"),
+    "MathRenderer emits valid <div> container for block display-math instead of nesting <div> inside <span>"
+  );
+  assert(
+    dsSrc.includes("print:columns-2") &&
+      pdfSrc.includes("IBM Plex Sans Arabic") &&
+      pdfSrc.includes("maxSliceHeightPx * 0.5"),
+    "DSPreviewSheet locks print:columns-2 and pdfExporter embeds Arabic/French fonts with 50% smart slice fallback"
+  );
+} catch (e: any) {
+  assert(false, `Section 69 Print Polish test crashed: ${e.message}`);
+}
+
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");

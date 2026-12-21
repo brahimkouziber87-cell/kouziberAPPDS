@@ -713,7 +713,8 @@ export const MathText: React.FC<MathTextProps> = React.memo(
       return <span className={className}>{text}</span>;
     }
 
-    const Container = inline ? "span" : "span";
+    const hasDisplayMath = segments.some((s) => s.type === "display-math");
+    const Container: "div" | "span" = !inline && hasDisplayMath ? "div" : "span";
 
     return (
       <Container className={`math-text-container ${className}`}>
@@ -722,10 +723,11 @@ export const MathText: React.FC<MathTextProps> = React.memo(
             const html = sanitizeTrustedPedagogicalHtml(
               renderSingleLatexFormula(seg.content, true)
             ).sanitizedHtml;
+            const DisplayTag: "div" | "span" = inline ? "span" : "div";
             return (
-              <div
+              <DisplayTag
                 key={idx}
-                className="katex-display-block my-2 text-center select-text"
+                className="katex-display-block block my-2 text-center select-text"
                 dir="ltr"
                 dangerouslySetInnerHTML={{ __html: html }}
               />
