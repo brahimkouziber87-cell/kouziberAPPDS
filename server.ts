@@ -2753,6 +2753,8 @@ async function startServer() {
         dsStructureMode,
         dsQuestionDensity,
         modelChoice,
+        goldenModelFewShot,
+        goldenModelMeta,
       } = req.body || {};
 
       const { sdkModel: targetModel, displayLabel: modelLabel } =
@@ -2863,6 +2865,7 @@ ${lessonsSummary}
 ${fillBlanks ? "- أدرج سؤال استدلال موجه بملء الفراغات (Preuve guidée à trous)." : ""}
 ${includeTICE ? "- أدرج فقرة أو سيناريو برمجي / TICE (GeoGebra أو Python)." : ""}
 ${customTopicNote ? `- توجيهات إضافية من الأستاذ: ${customTopicNote}` : ""}
+${typeof goldenModelFewShot === "string" && goldenModelFewShot.trim() ? `\n${goldenModelFewShot.trim().slice(0, 4500)}\n` : ""}
 
 قواعد بيداغوجية صارمة جداً (إلزامية):
 1. يجب أن يطابق كل تمرين (التمرين 1، التمرين 2، ...) موضوع الدرس المقابل له بالضبط في القائمة أعلاه ومستوى الشعبة (${trackLabelAr}).
@@ -4137,6 +4140,7 @@ ${waContext}
         educationSystem = "MAROC_NATIONAL",
         modelChoice = "gemini-3.8-flash",
         thinkingLevel = "HIGH",
+        goldenModelFewShot,
       } = req.body;
 
       if (
@@ -4186,6 +4190,7 @@ ${taskInstructions}
 
 نص المسألة الرياضية المقدمة:
 "${problemText.trim()}"
+${typeof goldenModelFewShot === "string" && goldenModelFewShot.trim() ? `\n${goldenModelFewShot.trim().slice(0, 4500)}\n` : ""}
 
 أخرج النتيجة بصيغة JSON حصراً بدون أي كود markdown محيط تطابق الهيكل التالي:
 {
@@ -5283,8 +5288,11 @@ ${extractedText.slice(0, 7000)}
     });
   }
 
-  httpServer.listen(PORT, process.env.HOST || "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  const defaultHost =
+    process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
+  const resolvedHost = process.env.HOST || defaultHost;
+  httpServer.listen(PORT, resolvedHost, () => {
+    console.log(`Server running on http://${resolvedHost}:${PORT}`);
   });
 }
 

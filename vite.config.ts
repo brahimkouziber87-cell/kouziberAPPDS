@@ -106,6 +106,49 @@ export default defineConfig(() => {
             if (id.includes("src/data/curriculum")) {
               return "curriculum-db";
             }
+            if (
+              id.includes("src/data/dedicatedExercises") ||
+              id.includes("src/data/aefeDedicatedExercises")
+            ) {
+              return "dedicated-exercises-db";
+            }
+            if (
+              id.includes("src/data/kouziberAuthenticCoursSeriesBank") ||
+              id.includes("src/data/kouziberLettresWorkbookBank")
+            ) {
+              return "cours-workbooks-db";
+            }
+            if (id.includes("src/utils/ficheGenerator")) {
+              return "engine-fiche";
+            }
+            if (
+              id.includes("src/utils/docGenerator") ||
+              id.includes("src/utils/kouziberAuthenticExamEngine") ||
+              id.includes("src/utils/kouziberCoursAndSeriesEngine") ||
+              id.includes("src/utils/kouziberLettresWorkbookEngine") ||
+              id.includes("src/utils/parametricCorrections") ||
+              id.includes("src/utils/correctionGenerator")
+            ) {
+              return "engine-doc-generators";
+            }
+            if (id.includes("src/utils/pdfExporter") || id.includes("src/utils/evaluationGridExporter")) {
+              return "engine-exporters";
+            }
+            if (id.includes("src/utils/importedExamSimulator") || id.includes("src/utils/advancedPedagogicalTools")) {
+              return "engine-pedagogy";
+            }
+            if (id.includes("src/components/PrintablePreview")) {
+              return "printable-preview-shell";
+            }
+            if (id.includes("src/components/SpecMatrix2DInspectorCard")) {
+              return "spec-matrix-card";
+            }
+            if (id.includes("src/components/TopNavigationHeader")) {
+              return "top-nav-header";
+            }
+            if (id.includes("node_modules/dompurify")) {
+              return "vendor-dompurify";
+            }
             if (id.includes("node_modules/mathjs")) {
               return "vendor-mathjs";
             }

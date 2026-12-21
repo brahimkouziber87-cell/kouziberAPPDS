@@ -128,7 +128,7 @@ export interface SavedExamRecord {
   trackLabelAr: string;
   semester: 1 | 2;
   examKey: string;
-  examModel: "A" | "B";
+  examModel: "A" | "B" | "BOTH" | "C" | "D";
   duration: string;
   totalPoints: number;
   totalQuestions: number;
@@ -282,7 +282,7 @@ export interface CreateSavedExamInput {
   trackLabelAr: string;
   semester: 1 | 2;
   examKey: string;
-  examModel: "A" | "B";
+  examModel: "A" | "B" | "BOTH" | "C" | "D";
   duration: string;
   totalPoints: number;
   totalQuestions: number;
@@ -337,7 +337,11 @@ export function buildValidatedFirestoreExamPayload(
     ),
     semester: input.semester === 2 ? 2 : 1,
     examKey: (input.examKey?.trim() || "S1_F1").slice(0, 38),
-    examModel: input.examModel === "B" ? "B" : "A",
+    examModel: (["A", "B", "BOTH", "C", "D"] as const).includes(
+      input.examModel as any
+    )
+      ? input.examModel
+      : "A",
     duration: (input.duration?.trim() || "2h").slice(0, 28),
     totalPoints: Math.min(100, Math.max(0, Number(input.totalPoints) || 20)),
     totalQuestions: Math.min(

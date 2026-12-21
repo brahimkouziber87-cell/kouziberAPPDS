@@ -59,7 +59,7 @@ export interface CentralFirebaseExamsAndTexStudioModalProps {
   currentTrack: TrackData;
   semester: SemesterType;
   dsKey: string;
-  examModel: "A" | "B";
+  examModel: "A" | "B" | "BOTH" | "C" | "D";
   activeModule: ModuleType;
   school: string;
   prof: string;
@@ -75,7 +75,7 @@ export interface CentralFirebaseExamsAndTexStudioModalProps {
     trackCode: string;
     semester: SemesterType;
     dsKey: string;
-    examModel: "A" | "B";
+    examModel: "A" | "B" | "BOTH" | "C" | "D";
     moduleType: ModuleType;
     titleAr: string;
     lessons: LessonItem[];
@@ -210,7 +210,9 @@ export const CentralFirebaseExamsAndTexStudioModal: React.FC<
   const [editTrackCode, setEditTrackCode] = useState<string>("2BAC_PC");
   const [editSemester, setEditSemester] = useState<1 | 2>(1);
   const [editExamKey, setEditExamKey] = useState<string>("S1_F1");
-  const [editExamModel, setEditExamModel] = useState<"A" | "B">("A");
+  const [editExamModel, setEditExamModel] = useState<
+    "A" | "B" | "BOTH" | "C" | "D"
+  >("A");
   const [editDuration, setEditDuration] = useState<string>("2h");
   const [isUpdatingExam, setIsUpdatingExam] = useState<boolean>(false);
 

@@ -940,8 +940,8 @@ try {
 
   // 2. Print Layout Templates Library
   assert(
-    PRINT_LAYOUT_TEMPLATES.length === 12,
-    `Print Layout Templates library provides ${PRINT_LAYOUT_TEMPLATES.length} predefined layout structures (including 5 Kouziber Authentic DS, Cours & Fiche Chapitre themes)`
+    PRINT_LAYOUT_TEMPLATES.length === 13,
+    `Print Layout Templates library provides ${PRINT_LAYOUT_TEMPLATES.length} predefined layout structures (including 6 Kouziber Authentic DS, Cours, Fiche Chapitre & Lettres Workbook themes)`
   );
   const dualColTpl = getPrintLayoutTemplate("DUAL_COLUMN_COMPACT");
   const examBorderTpl = getPrintLayoutTemplate("OFFICIAL_EXAM_BORDERED");
@@ -5572,6 +5572,303 @@ try {
   assert(fromPlaceholder.schoolAr === "Lycée Descartes", "A placeholder school in the other language is replaced (no sample school in printouts)");
 } catch (e: any) {
   assert(false, `Section 64 test crashed: ${e.message}`);
+}
+
+
+// --- 65. Kouziber Arts & Humanities Workbook (KOUZIBER_LETTRES_WORKBOOK) + Review Phase 1 Safeguards ---
+console.log("\n--- 65. Testing Kouziber Lettres Workbook (Élève / Prof) & Phase 1 Safeguards ---");
+try {
+  const fsMod = await import("node:fs");
+  const dg = await import("./src/utils/docGenerator.ts");
+  const lwEng = await import("./src/utils/kouziberLettresWorkbookEngine.ts");
+  const lwBank = await import("./src/data/kouziberLettresWorkbookBank.ts");
+  const fbSvc = await import("./src/services/firebaseExamsService.ts");
+
+  assert(
+    lwEng.isKouziberLettresWorkbookTemplate("KOUZIBER_LETTRES_WORKBOOK") &&
+      lwEng.isArtsAndHumanitiesTrack("1BAC_LETTRES") &&
+      lwEng.isArtsAndHumanitiesTrack("2BAC_LETTRES") &&
+      lwEng.isArtsAndHumanitiesTrack("TCLSH") &&
+      !lwEng.isArtsAndHumanitiesTrack("2BAC_SM"),
+    "Lettres workbook engine accurately identifies KOUZIBER_LETTRES_WORKBOOK and Arts & Humanities tracks"
+  );
+
+  const l1Track = CURRICULUM_DB["1BAC_LETTRES"];
+  const allL1 = [
+    ...Object.values(l1Track.semesters.S1).flat(),
+    ...Object.values(l1Track.semesters.S2).flat(),
+  ];
+  const suitesIdx = allL1.findIndex((l) => /متتاليات|suites/i.test(l.lessonAr + " " + l.lessonFr));
+  assert(suitesIdx >= 0, `1BAC_LETTRES contains Suites numériques lesson (#${suitesIdx})`);
+
+  const studentTex = dg.generateOfflineSourceCode({
+    track: l1Track,
+    sem: "S1",
+    dsKey: "DS2",
+    school: "الثانوية التأهيلية محمد الفقيه الركراكي",
+    prof: "إبراهيم قزيبر",
+    year: "2026/2027",
+    academy: "طنجة تطوان الحسيمة",
+    direction: "طنجة - أصيلة",
+    headerStyle: "OFFICIAL_AREF",
+    includeStudentBox: false,
+    includeGradeBox: false,
+    examModel: "A",
+    shuffleQuestions: false,
+    shuffleExercises: false,
+    docLang: "AR",
+    exportFormat: "LATEX",
+    activeModule: "FICHE_OP2007",
+    n1: 45,
+    n2: 40,
+    n3: 15,
+    fillBlanks: false,
+    includeTICE: false,
+    selectedLessonIdx: suitesIdx,
+    printLayoutTemplateId: "KOUZIBER_LETTRES_WORKBOOK",
+    includeDetailedSolutions: false,
+  } as any);
+
+  const profTex = dg.generateOfflineSourceCode({
+    track: l1Track,
+    sem: "S1",
+    dsKey: "DS2",
+    school: "الثانوية التأهيلية محمد الفقيه الركراكي",
+    prof: "إبراهيم قزيبر",
+    year: "2026/2027",
+    academy: "طنجة تطوان الحسيمة",
+    direction: "طنجة - أصيلة",
+    headerStyle: "OFFICIAL_AREF",
+    includeStudentBox: false,
+    includeGradeBox: false,
+    examModel: "A",
+    shuffleQuestions: false,
+    shuffleExercises: false,
+    docLang: "AR",
+    exportFormat: "LATEX",
+    activeModule: "FICHE_OP2007",
+    n1: 45,
+    n2: 40,
+    n3: 15,
+    fillBlanks: false,
+    includeTICE: false,
+    selectedLessonIdx: suitesIdx,
+    printLayoutTemplateId: "KOUZIBER_LETTRES_WORKBOOK",
+    includeDetailedSolutions: true,
+  } as any);
+
+  const checkTexHealth = (src: string, label: string) => {
+    let depth = 0;
+    const stripped = src
+      .split("\n")
+      .map((l) => l.replace(/(^|[^\\])%.*$/, "$1"))
+      .join("\n")
+      .replace(/\\[{}]/g, "");
+    for (const ch of stripped) {
+      if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+    }
+    const body = src.slice(src.indexOf("\\begin{document}"));
+    const dollars = (body.match(/(?<!\\)\$/g) || []).length;
+    const frLeak = body
+      .split("\n")
+      .filter((l) => !/^\s*%/.test(l))
+      .filter((l) => /[A-Za-zéèà]{5,} (de|du|la|le|des|et|en) [A-Za-zéèà]{3,}/.test(l));
+    assert(
+      depth === 0 && dollars % 2 === 0 && frLeak.length === 0 && !/\{\{trou:|undefined|NaN/.test(src),
+      `${label}: balanced braces (${depth}), even $ (${dollars}), 0 French leaks, 0 raw {{trou:}} markers`
+    );
+  };
+
+  checkTexHealth(studentTex, "1BAC_LETTRES Suites Student Edition (\\proffalse)");
+  checkTexHealth(profTex, "1BAC_LETTRES Suites Prof Edition (\\proftrue)");
+  assert(
+    studentTex.includes("\\proffalse") &&
+      profTex.includes("\\proftrue") &&
+      studentTex.includes("\\trou[") &&
+      studentTex.includes("\\zoneReponse{") &&
+      studentTex.includes("\\begin{ltProfNote}"),
+    "Lettres XeLaTeX embeds \\newif\\ifprof toggle, \\trou blanks, \\zoneReponse dotted lines, and ltProfNote guidance"
+  );
+
+  const studentHtml = lwEng.buildKouziberLettresWorkbookVectorPrintHtml({
+    chapter: lwBank.KOUZIBER_LETTRES_WORKBOOK_CHAPTERS[0],
+    isProfEdition: false,
+    includeSeriesWithCours: true,
+    school: "الثانوية التأهيلية محمد الفقيه الركراكي",
+    direction: "طنجة - أصيلة",
+    prof: "إبراهيم قزيبر",
+    trackLabel: "أولى باك آداب وعلوم إنسانية",
+    year: "2026/2027",
+    isAr: true,
+    isPureFr: false,
+  });
+  const profHtml = lwEng.buildKouziberLettresWorkbookVectorPrintHtml({
+    chapter: lwBank.KOUZIBER_LETTRES_WORKBOOK_CHAPTERS[0],
+    isProfEdition: true,
+    includeSeriesWithCours: true,
+    school: "الثانوية التأهيلية محمد الفقيه الركراكي",
+    direction: "طنجة - أصيلة",
+    prof: "إبراهيم قزيبر",
+    trackLabel: "أولى باك آداب وعلوم إنسانية",
+    year: "2026/2027",
+    isAr: true,
+    isPureFr: false,
+  });
+  assert(
+    studentHtml.includes("zone-reponse-eleve") &&
+      !studentHtml.includes("توجيه للأستاذ :") &&
+      profHtml.includes("توجيه للأستاذ :") &&
+      !profHtml.includes("katex-error"),
+    "1200-DPI Vector HTML differentiates Student dotted blanks/lines from Prof crimson answers & didactic notes"
+  );
+
+  // Verify Phase 1 Review Safeguards (firestore.rules BOTH/C/D, index.html iframe guard, server.ts 127.0.0.1 default)
+  const rulesText = fsMod.readFileSync("firestore.rules", "utf8");
+  const indexHtmlText = fsMod.readFileSync("index.html", "utf8");
+  const serverTsText = fsMod.readFileSync("server.ts", "utf8");
+  const bothPayload = fbSvc.buildValidatedFirestoreExamPayload(
+    {
+      titleAr: "فرض مزدوج",
+      titleFr: "DS A & B",
+      documentType: "DS_142_08",
+      trackCode: "1BAC_SE",
+      trackLabelAr: "الأولى باك علوم تجريبية",
+      semester: 1,
+      examKey: "DS2",
+      examModel: "BOTH",
+      duration: "2h",
+      totalPoints: 20,
+      totalQuestions: 6,
+      totalSubQuestions: 12,
+      n1: 40,
+      n2: 40,
+      n3: 20,
+      school: "Lycée",
+      professor: "Prof",
+      academicYear: "2026/2027",
+      latexSource: "\\documentclass{article}\\begin{document}OK\\end{document}",
+      lessons: [],
+      sourceOrigin: "STUDIO_GENERATED",
+    },
+    "uid_123",
+    "prof@men.gov.ma"
+  );
+  assert(
+    rulesText.includes("['A', 'B', 'BOTH', 'C', 'D']") &&
+      bothPayload.record.examModel === "BOTH" &&
+      indexHtmlText.includes("window.self !== window.top") &&
+      serverTsText.includes('"127.0.0.1"'),
+    "Phase 1 review fixes verified: Firestore rules & payload accept BOTH/C/D, index.html scopes HMR mock to iframe, and server.ts defaults to 127.0.0.1 in dev"
+  );
+} catch (e: any) {
+  assert(false, `Section 65 Lettres Workbook & Phase 1 safeguards test crashed: ${e.message}`);
+}
+
+// --- 66. Phase 2: DOMPurify unified sanitizer, lazy preview sheets & Desk/Advanced toggle ---
+console.log("\n--- 66. Testing Phase 2 (DOMPurify sanitizer, 5 lazy preview sheets & DeskLibraryWorkspace) ---");
+try {
+  const fsMod = await import("node:fs");
+  const hs = await import("./src/utils/htmlSanitizer.ts");
+  const xssSample =
+    `<div class="ok">Math $x^2$</div><script>alert(1)</script><svg onload="evil()"><path d="M0 0"/></svg><a href="javascript:alert(2)">bad</a>`;
+  const res = hs.sanitizeHtmlWithDomPurify(xssSample);
+  assert(
+    !res.sanitizedHtml.includes("<script") &&
+      !res.sanitizedHtml.includes("onload") &&
+      !res.sanitizedHtml.includes("javascript:") &&
+      res.sanitizedHtml.includes("Math $x^2$") &&
+      res.removedThreatsCount >= 3,
+    `DOMPurify unified sanitizer stripped ${res.removedThreatsCount} XSS threats while keeping math markup intact`
+  );
+
+  const previewFiles = [
+    "src/components/preview/DSPreviewSheet.tsx",
+    "src/components/preview/CoursSeriePreviewSheet.tsx",
+    "src/components/preview/FichePreviewSheet.tsx",
+    "src/components/preview/SummaryPreviewSheet.tsx",
+    "src/components/preview/DiagnosticPreviewSheet.tsx",
+    "src/components/DeskLibraryWorkspace.tsx",
+  ];
+  const allExist = previewFiles.every((f) => fsMod.existsSync(f));
+  const appText = fsMod.readFileSync("src/App.tsx", "utf8");
+  const ppText = fsMod.readFileSync("src/components/PrintablePreview.tsx", "utf8");
+  assert(
+    allExist &&
+      appText.includes("DeskLibraryWorkspace") &&
+      appText.includes("الوضع المكتبي (افتراضي)") &&
+      appText.includes("الوضع المتقدم") &&
+      ppText.includes('./preview/DSPreviewSheet') &&
+      ppText.includes('./preview/CoursSeriePreviewSheet') &&
+      ppText.includes('./preview/FichePreviewSheet') &&
+      ppText.includes('./preview/SummaryPreviewSheet') &&
+      ppText.includes('./preview/DiagnosticPreviewSheet'),
+    "All 5 lazy React.memo preview sheets and default Desk/Advanced 3-column workspace are wired cleanly"
+  );
+} catch (e: any) {
+  assert(false, `Section 66 Phase 2 test crashed: ${e.message}`);
+}
+
+// --- 67. Phase 3: Golden Models Vault (CRUD, matching, JSON export/import, Few-Shot injection) ---
+console.log("\n--- 67. Testing Phase 3 (Golden Models Vault & Few-Shot Injection) ---");
+try {
+  const fsMod = await import("node:fs");
+  const gm = await import("./src/services/goldenModelsService.ts");
+
+  const m1 = await gm.saveGoldenModel({
+    title: "نموذج فرض 1BAC SE — أسلوب كوزيبر",
+    docType: "DS",
+    trackCode: "1BAC_SE",
+    language: "FR",
+    content: "\\begin{exoBox}{Exercice 1} Soit $f(x)=x^2-3x+2$. \\end{exoBox}",
+    isFavorite: true,
+    isDefault: true,
+  });
+  const m2 = await gm.saveGoldenModel({
+    title: "نموذج كراسة المتتاليات — آداب",
+    docType: "COURS",
+    trackCode: "1BAC_LETTRES",
+    language: "AR",
+    content: "\\begin{defi} المتتالية العددية دالة معرفة على $\\mathbb{N}$. \\end{defi}",
+    isFavorite: false,
+    isDefault: false,
+  });
+
+  const all = await gm.listGoldenModels();
+  assert(
+    all.some((x) => x.id === m1.id) && all.some((x) => x.id === m2.id),
+    `Golden Models Vault saved and retrieved ${all.length} reference models`
+  );
+
+  const bestDs = await gm.findBestGoldenModel({
+    docType: "DS",
+    trackCode: "1BAC_SE",
+    language: "FR",
+  });
+  const fewShot = gm.buildGoldenModelFewShotBlock(bestDs);
+  assert(
+    bestDs?.id === m1.id &&
+      fewShot.includes("GOLDEN REFERENCE MODEL") &&
+      fewShot.includes("exoBox"),
+    "findBestGoldenModel selects exact DS/1BAC_SE/FR match and builds valid Few-Shot prompt block"
+  );
+
+  const exportedJson = await gm.exportGoldenModelsToJson();
+  await gm.deleteGoldenModel(m1.id);
+  const reimported = await gm.importGoldenModelsFromJson(exportedJson);
+  assert(
+    reimported.importedCount >= 2 && reimported.totalCount >= 2,
+    `JSON export/import restored ${reimported.importedCount} Golden Models cleanly`
+  );
+
+  const serverSrc = fsMod.readFileSync("server.ts", "utf8");
+  const deskSrc = fsMod.readFileSync("src/components/DeskLibraryWorkspace.tsx", "utf8");
+  assert(
+    serverSrc.includes("goldenModelFewShot") && deskSrc.includes("GoldenModelsVaultPanel"),
+    "server.ts injects goldenModelFewShot into generation prompts and DeskLibraryWorkspace mounts GoldenModelsVaultPanel"
+  );
+} catch (e: any) {
+  assert(false, `Section 67 Golden Models Vault test crashed: ${e.message}`);
 }
 
 

@@ -514,6 +514,9 @@ const MoroccanPedagogicalPortfolio14208Modal = React.lazy(() =>
     default: m.MoroccanPedagogicalPortfolio14208Modal,
   }))
 );
+const DeskLibraryWorkspace = React.lazy(
+  () => import("./components/DeskLibraryWorkspace")
+);
 import { buildPrerequisiteDiagnosticBlueprint } from "./utils/diagnosticAndDynamicSpecMatrixEngine";
 import {
   getOfficialNote14208TrackStandards,
@@ -527,6 +530,11 @@ import {
 } from "./utils/note14208SkillLevels";
 import { evaluateNote14208DsCompliance } from "./utils/note14208DsCompliance";
 import { loadTeacherModeConfig, type Planning14208Slot } from "./utils/teacherSpaceOuzrourEngine";
+import {
+  buildGoldenModelFewShotBlock,
+  findBestGoldenModel,
+  type GoldenModelDocType,
+} from "./services/goldenModelsService";
 import { loadUiPreferences, saveUiPreferences } from "./utils/schoolCalendar";
 import type { NewExamWizardResult } from "./components/NewExamWizardModal";
 const NewExamWizardModal = React.lazy(() =>
@@ -668,6 +676,22 @@ function AppWorkspace() {
   const [exportFormat, setExportFormat] = useState<ExportFormat>(initial.exportFormat);
 
   // 5. الوحدة البيداغوجية والمسلك والفصل
+  const [workspaceUiMode, setWorkspaceUiMode] = useState<"DESK" | "ADVANCED">(() => {
+    if (typeof window === "undefined") return "DESK";
+    try {
+      const saved = window.localStorage.getItem("kouziber_workspace_ui_mode_v1");
+      return saved === "ADVANCED" ? "ADVANCED" : "DESK";
+    } catch {
+      return "DESK";
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("kouziber_workspace_ui_mode_v1", workspaceUiMode);
+    } catch {
+      // ignore storage errors
+    }
+  }, [workspaceUiMode]);
   const [activeModule, setActiveModule] = useState<ModuleType>(initial.activeModule);
   const [cycleFilter, setCycleFilter] = useState<CycleType>("ALL");
   const [selectedTrackCode, setSelectedTrackCode] = useState<string>(
@@ -6143,12 +6167,35 @@ function AppWorkspace() {
         : allTrackLessons;
 
     try {
+      const goldenDocType: GoldenModelDocType =
+        activeModule === "DS_142_08"
+          ? "DS"
+          : activeModule === "DM_SERIE"
+          ? dmSubType === "DEVOIR_MAISON"
+            ? "DM"
+            : "SERIE"
+          : activeModule === "FICHE_OP2007"
+          ? ficheContentDetailLevel === "SYNTHETIC_OFFICIAL"
+            ? "SUMMARY"
+            : "COURS"
+          : "DS";
+      const matchedGoldenModel = await findBestGoldenModel({
+        docType: goldenDocType,
+        trackCode: currentTrack.code,
+        language: docLang,
+      });
+      const goldenModelFewShot = buildGoldenModelFewShotBlock(matchedGoldenModel);
+
       const response = await fetch("/api/generate-document", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          goldenModelFewShot,
+          goldenModelMeta: matchedGoldenModel
+            ? { id: matchedGoldenModel.id, title: matchedGoldenModel.title, docType: matchedGoldenModel.docType }
+            : null,
           school,
           prof,
           year,
@@ -8072,7 +8119,261 @@ function AppWorkspace() {
         </div>
       )}
 
-      {/* 1. الشريط العلوي المؤسسي الموحد بلوائحه المنسدلة الخمس وشريط ضوابط الوثيقة */}
+      {/* شريط التبديل الواضح بين الوضع المكتبي الافتراضي والوضع المتقدم */}
+      <div
+        dir="rtl"
+        className="no-print sticky top-0 z-50 bg-slate-950 text-white border-b border-slate-800 px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2"
+      >
+        <div className="flex items-center gap-2 text-xs font-black">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/40 font-serif">
+            ∑
+          </span>
+          <span className="hidden sm:inline text-slate-100">
+            منصة الأستاذ إبراهيم كوزيبر — الرياضيات
+          </span>
+        </div>
+
+        <div
+          className="inline-flex items-center rounded-xl bg-slate-900 border border-slate-700 p-0.5 gap-0.5"
+          role="group"
+          aria-label="وضع واجهة التطبيق"
+        >
+          <button
+            type="button"
+            onClick={() => setWorkspaceUiMode("DESK")}
+            className={`px-3 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
+              workspaceUiMode === "DESK"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            📚 الوضع المكتبي (افتراضي)
+          </button>
+          <button
+            type="button"
+            onClick={() => setWorkspaceUiMode("ADVANCED")}
+            className={`px-3 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
+              workspaceUiMode === "ADVANCED"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            ⚙️ الوضع المتقدم
+          </button>
+        </div>
+      </div>
+
+      {workspaceUiMode === "DESK" && (
+        <React.Suspense
+          fallback={
+            <div className="p-10 text-center text-sm font-bold text-slate-600">
+              جاري تحميل الوضع المكتبي...
+            </div>
+          }
+        >
+          <DeskLibraryWorkspace
+            currentTrack={currentTrack}
+            selectedTrackCode={selectedTrackCode}
+            onSelectTrackCode={(code) => {
+              setEducationSystem(
+                CURRICULUM_DB[code]?.system === "MISSION_FRANCAISE"
+                  ? "MISSION_FRANCAISE"
+                  : "MAROC_NATIONAL"
+              );
+              setCycleFilter("ALL");
+              setSelectedTrackCode(code);
+              setSelectedLessonIdx(0);
+            }}
+            semester={semester}
+            onChangeSemester={setSemester}
+            dsKey={dsKey}
+            onChangeDsKey={setDsKey}
+            selectedLessonIdx={selectedLessonIdx}
+            onChangeSelectedLessonIdx={setSelectedLessonIdx}
+            activeModule={activeModule}
+            onSelectModule={setActiveModule}
+            dmSubType={dmSubType}
+            onChangeDmSubType={setDmSubType}
+            ficheContentDetailLevel={ficheContentDetailLevel}
+            onChangeFicheDetailLevel={setFicheContentDetailLevel}
+            docLang={docLang}
+            onChangeDocLang={setDocLang}
+            examModel={examModel}
+            onChangeExamModel={setExamModel}
+            printLayoutTemplateId={printLayoutTemplateId}
+            onChangePrintLayoutTemplate={setPrintLayoutTemplateId}
+            includeDetailedSolutions={includeDetailedSolutions}
+            onChangeIncludeDetailedSolutions={(v) => {
+              setIncludeDetailedSolutions(v);
+              setShowAnswerKey(v);
+            }}
+            serieExerciseCount={serieExerciseCount}
+            onChangeSerieExerciseCount={setSerieExerciseCount}
+            dmDueDate={dmDueDate}
+            onChangeDmDueDate={setDmDueDate}
+            school={school}
+            onChangeSchool={setSchool}
+            prof={prof}
+            onChangeProf={setProf}
+            year={year}
+            onChangeYear={setYear}
+            onTriggerVectorPdf={() => handlePrint(false)}
+            onExportXeLatex={() => handleDownloadFile("LATEX")}
+            onSaveToLibrary={() => {
+              const mirrorKey = "math_platform_firebase_exams_mirror_v1";
+              try {
+                const raw = window.localStorage.getItem(mirrorKey);
+                const list = raw ? JSON.parse(raw) : [];
+                const docType =
+                  activeModule === "DM_SERIE"
+                    ? "DM_SERIE"
+                    : activeModule === "FICHE_OP2007"
+                    ? "FICHE_OP2007"
+                    : "DS_142_08";
+                const record = {
+                  id: `desk_${currentTrack.code}_${activeModule}_${Date.now()}`,
+                  ownerId: "local_teacher",
+                  ownerEmail: "teacher@men.gov.ma",
+                  titleAr: `${documentLabelAr} — ${currentTrack.labelAr}`,
+                  titleFr: `${activeModule} — ${currentTrack.labelFr}`,
+                  documentType: docType,
+                  trackCode: currentTrack.code,
+                  trackLabelAr: currentTrack.labelAr,
+                  semester: semester === "S2" ? 2 : 1,
+                  examKey: dsKey,
+                  examModel,
+                  duration: currentTrack.durationFr || "2h",
+                  totalPoints: liveExamStats.totalPoints || 20,
+                  totalQuestions: liveExamStats.totalQuestions || 4,
+                  totalSubQuestions: 0,
+                  n1,
+                  n2,
+                  n3,
+                  school,
+                  professor: prof,
+                  academicYear: year,
+                  latexSource: buildSourceCodeForFormat("LATEX"),
+                  lessonsJson: JSON.stringify(activeCustomLessons || []),
+                  isFavorite: false,
+                  sourceOrigin: "STUDIO_GENERATED",
+                  createdAtIso: new Date().toISOString(),
+                  updatedAtIso: new Date().toISOString(),
+                  syncedToCloud: false,
+                };
+                window.localStorage.setItem(
+                  mirrorKey,
+                  JSON.stringify([record, ...(Array.isArray(list) ? list : [])])
+                );
+                setStatusMessage({
+                  type: "success",
+                  text: "تم حفظ الوثيقة بنجاح في «مكتبتي المحفوظة».",
+                });
+              } catch {
+                setStatusMessage({
+                  type: "error",
+                  text: "تعذر حفظ الوثيقة في التخزين المحلي.",
+                });
+              }
+            }}
+            onLoadSavedExam={(exam) => {
+              skipTrackResetRef.current = true;
+              setSelectedTrackCode(exam.trackCode);
+              setSemester(exam.semester === 2 ? "S2" : "S1");
+              setDsKey(exam.examKey);
+              setExamModel(
+                exam.examModel === "BOTH"
+                  ? "BOTH"
+                  : exam.examModel === "B"
+                  ? "B"
+                  : "A"
+              );
+              setActiveModule(
+                exam.documentType === "DM_SERIE"
+                  ? "DM_SERIE"
+                  : exam.documentType === "FICHE_OP2007"
+                  ? "FICHE_OP2007"
+                  : "DS_142_08"
+              );
+              setStatusMessage({
+                type: "success",
+                text: `تم فتح الوثيقة «${exam.titleAr}» في المعاينة.`,
+              });
+            }}
+            previewNode={
+              <PrintablePreview
+                key={`desk_${activeModule}_${printLayoutTemplateId}`}
+                track={currentTrack}
+                sem={semester}
+                dsKey={dsKey}
+                school={school}
+                prof={prof}
+                year={year}
+                academy={academy}
+                direction={direction}
+                headerStyle={headerStyle}
+                includeStudentBox={includeStudentBox}
+                includeGradeBox={includeGradeBox}
+                calculatorAllowed={calculatorAllowed}
+                includeCompetencies={includeCompetencies}
+                examModel={examModel}
+                shuffleQuestions={shuffleQuestions}
+                shuffleExercises={shuffleExercises}
+                docLang={docLang}
+                bilingualLayout={bilingualLayout}
+                activeModule={activeModule}
+                n1={n1}
+                n2={n2}
+                n3={n3}
+                fillBlanks={fillBlanks}
+                includeTICE={includeTICE}
+                selectedLessonIdx={selectedLessonIdx}
+                diagDuration={diagDuration}
+                diagType={diagType}
+                showAnswerKey={showAnswerKey}
+                includeDetailedSolutions={includeDetailedSolutions}
+                solutionDisplayMode={solutionDisplayMode}
+                onlyPrintSolutions={false}
+                system={educationSystem}
+                customLessons={activeCustomLessons}
+                dmSubType={dmSubType}
+                dmNumber={dmNumber}
+                dmDueDate={dmDueDate}
+                serieExerciseCount={serieExerciseCount}
+                includeHints={includeHints}
+                includeTeacherLogo={includeTeacherLogo}
+                logoVariant={logoVariant}
+                includeLogoWatermark={includeLogoWatermark}
+                watermarkText={watermarkText}
+                customLogoUrl={customLogoUrl}
+                customDocTitle={customDocTitle}
+                customDocSubtitle={customDocSubtitle}
+                customHeaderNote={customHeaderNote}
+                customExerciseTitles={customExerciseTitles}
+                docFontFamily={docFontFamily}
+                docFontSize={docFontSize}
+                showQuestionBareme={showQuestionBareme}
+                includeAnswerWorkspace={includeAnswerWorkspace}
+                studentGridStyle={studentGridStyle}
+                seyesSpacingPreset={seyesSpacingPreset}
+                includeGradingScaleTable={includeGradingScaleTable}
+                includeSelfEvalGrid={includeSelfEvalGrid}
+                pageOrientation={pageOrientation}
+                ficheContentDetailLevel={ficheContentDetailLevel}
+                printLayoutTemplateId={printLayoutTemplateId}
+                onChangePrintLayoutTemplate={setPrintLayoutTemplateId}
+                variationSeed={examVariationSeed}
+                smartPageBreakConfig={smartPageBreakConfig}
+                activeHomeworkDocId={activeHomeworkDocId}
+                sheetViewMode={sheetViewMode}
+                readingModeConfig={readingModeConfig}
+              />
+            }
+          />
+        </React.Suspense>
+      )}
+
+      {/* 1. الشريط العلوي المؤسسي الموحد بلوائحه المنسدلة الخمس وشريط ضوابط الوثيقة (الوضع المتقدم) */}
+      {workspaceUiMode === "ADVANCED" && (
       <TopNavigationHeader
         prof={prof}
         school={school}
@@ -8267,9 +8568,10 @@ function AppWorkspace() {
         onOpenSystemAuditSandbox={() => setShowSystemAuditSandboxModal(true)}
         onOpenPrintLayoutTemplates={() => setShowPrintLayoutTemplatesModal(true)}
       />
+      )}
 
-      {/* هيكل مساحة العمل بعرض كامل بدون لائحة جانبية */}
-      <div className="flex-1 flex w-full min-h-0 relative">
+      {/* هيكل مساحة العمل بعرض كامل بدون لائحة جانبية (الوضع المتقدم) */}
+      <div className={workspaceUiMode === "ADVANCED" ? "flex-1 flex w-full min-h-0 relative" : "hidden"}>
         <div className="flex-1 min-w-0 flex flex-col">
           {/* المحتوى الرئيسي بعرض واسع ومريح */}
           <main className="max-w-[1500px] w-full mx-auto px-3 md:px-6 py-4 lg:py-5 pb-24 lg:pb-6 flex flex-col gap-5 flex-1 min-w-0">
@@ -16746,7 +17048,7 @@ function AppWorkspace() {
           currentTrack={currentTrack}
           semester={semester}
           dsKey={dsKey}
-          examModel={examModel === "B" ? "B" : "A"}
+          examModel={examModel}
           activeModule={activeModule}
           school={school}
           prof={prof}
@@ -16765,7 +17067,13 @@ function AppWorkspace() {
             setSelectedTrackCode(payload.trackCode);
             setSemester(payload.semester);
             setDsKey(payload.dsKey);
-            setExamModel(payload.examModel);
+            setExamModel(
+              payload.examModel === "BOTH"
+                ? "BOTH"
+                : payload.examModel === "B"
+                  ? "B"
+                  : "A"
+            );
             setActiveModule(payload.moduleType);
             setCustomDocTitle(payload.titleAr);
             setN1(payload.n1);

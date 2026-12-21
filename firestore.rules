@@ -18,7 +18,7 @@ service cloud.firestore {
     //   - trackLabelAr: string (required, 1..160 chars)
     //   - semester: number (required, 1 or 2)
     //   - examKey: string (required, 1..40 chars)
-    //   - examModel: string (required, 'A' or 'B')
+    //   - examModel: string (required, 'A', 'B', 'BOTH', 'C', or 'D')
     //   - duration: string (required, 1..30 chars)
     //   - totalPoints: number (required, 0..100)
     //   - totalQuestions: number (required, 0..200)
@@ -97,7 +97,7 @@ service cloud.firestore {
         && data.trackLabelAr is string && data.trackLabelAr.size() >= 1 && data.trackLabelAr.size() <= 160
         && data.semester is number && (data.semester == 1 || data.semester == 2)
         && data.examKey is string && data.examKey.size() >= 1 && data.examKey.size() <= 40
-        && data.examModel is string && data.examModel in ['A', 'B']
+        && data.examModel is string && data.examModel in ['A', 'B', 'BOTH', 'C', 'D']
         && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 30
         && data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 100
         && data.totalQuestions is number && data.totalQuestions >= 0 && data.totalQuestions <= 200

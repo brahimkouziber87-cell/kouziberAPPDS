@@ -25,7 +25,8 @@ export type PrintLayoutTemplateId =
   | "KOUZIBER_SARITH20_CIRCUIT"     // قالب Sarith20 الهندسي المتجهي مع شبكة المعلم الممنظم للتلميذ
   | "KOUZIBER_ARABESQUE_RIBBON"     // قالب الشريط البنفسجي الزخرفي الجانبي (CC Alpha / Beta)
   | "KOUZIBER_COURS_STY"            // قالب الأستاذ قزيبر للدرس الكامل وسلسلة التمارين (cours.sty)
-  | "KOUZIBER_FICHE_CHAPITRE_RIBBON"; // قالب جذاذة الفصل بالشريط المرجاني ومصفوفة التوجيهات 2×2 (Fiche Chapitre)
+  | "KOUZIBER_FICHE_CHAPITRE_RIBBON"// قالب جذاذة الفصل بالشريط المرجاني ومصفوفة التوجيهات 2×2 (Fiche Chapitre)
+  | "KOUZIBER_LETTRES_WORKBOOK";    // قالب كراسة سلك الآداب التفاعلية (نسخة التلميذ بالفراغات المنقطة / نسخة الأستاذ بالحلول الحمراء)
 
 export type PrintLayoutCategory =
   | "ALL"
@@ -371,6 +372,32 @@ export const PRINT_LAYOUT_TEMPLATES: PrintLayoutTemplate[] = [
     exerciseCardClass: "bg-orange-50/20 rounded-xl border border-orange-300 p-3.5 space-y-2 break-inside-avoid",
     exerciseHeaderClass: "bg-gradient-to-r from-orange-600 to-rose-600 text-white px-3 py-1 rounded-t-lg text-xs font-black flex justify-between items-center",
     latexEquivalentPreamble: "\\usepackage{tikz,tcolorbox,tabularx,multicol}\\geometry{a4paper,top=1.5cm,bottom=1.5cm,left=1.7cm,right=1.1cm}",
+  },
+  {
+    id: "KOUZIBER_LETTRES_WORKBOOK",
+    labelAr: "كراسة سلك الآداب التفاعلية (نسخة التلميذ بالأسطر المنقطة / نسخة الأستاذ بالحلول الحمراء)",
+    labelFr: "Cahier Interactif Filières Littéraires (Version Élève à trous / Version Professeur corrigée)",
+    shortBadgeAr: "كراسة الآداب · نسخة التلميذ / الأستاذ (\u200E\\ifprof)",
+    shortBadgeFr: "Cahier Lettres Élève / Prof",
+    category: "WORKBOOK",
+    descriptionAr:
+      "القالب الأصيل لكراسات الأستاذ إبراهيم قزيبر في سلك الآداب والعلوم الإنسانية: إطار صفحة متناوب (أزرق/أحمر) بالعنوان الجانبي، تبديل فوري بين «نسخة التلميذ» (فراغات منقطة داخل التعاريف وأسطر منقطة للإجابة) و«نسخة الأستاذ» (الحلول المفصلة بالأحمر القرمزي + توجيهات ديداكتيكية)، مع تمارين الامتحانات الجهوية والوطنية الموحدة.",
+    descriptionFr:
+      "Cahier interactif Pr. Brahim Kouziber pour les filières Littéraires (TCLSH, 1Bac & 2Bac Lettres) : bascule instantanée Version Élève (espaces pointillés \\trou et \\lignes) / Version Professeur (corrigés en rouge cramoisi et notes didactiques) + exercices d'Examens Régionaux et Nationaux.",
+    bestForAr: "سلك الآداب والعلوم الإنسانية والتعليم الأصيل (جذع مشترك، أولى باك جهوي، ثانية باك وطني) وكراسات الإنجاز الصفي.",
+    bestForFr: "Filières Littéraires (TCLSH, 1Bac Régional, 2Bac National) et livrets de cours-exercices à compléter en classe.",
+    columnsCount: 1,
+    paperSavingsPercent: 25,
+    hasOfficialBorder: true,
+    hasStudentIdBox: false,
+    hasDifferentiatedSplit: false,
+    hasAnswerWorkspaceProminent: true,
+    hasAccentRibbon: true,
+    accentColor: "rose",
+    containerClass: "max-w-4xl mx-auto space-y-4 border-[3px] border-blue-700 rounded-2xl p-5 bg-white",
+    exerciseCardClass: "bg-blue-50/30 rounded-xl border-2 border-teal-700 p-4 space-y-2.5 break-inside-avoid",
+    exerciseHeaderClass: "bg-rose-100 border border-teal-700 text-slate-950 px-3 py-1 rounded-lg text-xs font-black flex justify-between items-center",
+    latexEquivalentPreamble: "\\newif\\ifprof\\usepackage{tikz,tcolorbox,multicol}\\geometry{a4paper,top=1.2cm,bottom=1.5cm,left=1.3cm,right=1.3cm}",
   },
 ];
 

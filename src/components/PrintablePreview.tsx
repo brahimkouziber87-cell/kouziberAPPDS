@@ -118,6 +118,37 @@ import {
   triggerKouziberCoursSeriesVectorPrint,
 } from "../utils/kouziberCoursAndSeriesEngine";
 import { resolveAuthenticCourseAndSeriesChapter } from "../data/kouziberAuthenticCoursSeriesBank";
+import {
+  buildLettresPedagogicalFigureSvg,
+  getLettresBlockMeta,
+  isArtsAndHumanitiesTrack,
+  isKouziberLettresWorkbookTemplate,
+  renderLettresDottedLinesHtml,
+  renderLettresWorkbookInlineHtml,
+  renderLettresWorkbookRichHtml,
+  triggerKouziberLettresWorkbookVectorPrint,
+} from "../utils/kouziberLettresWorkbookEngine";
+import { resolveLettresWorkbookChapter } from "../data/kouziberLettresWorkbookBank";
+
+const LazyDSPreviewSheet = React.lazy(() => import("./preview/DSPreviewSheet"));
+const LazyCoursSeriePreviewSheet = React.lazy(
+  () => import("./preview/CoursSeriePreviewSheet")
+);
+const LazyFichePreviewSheet = React.lazy(
+  () => import("./preview/FichePreviewSheet")
+);
+const LazySummaryPreviewSheet = React.lazy(
+  () => import("./preview/SummaryPreviewSheet")
+);
+const LazyDiagnosticPreviewSheet = React.lazy(
+  () => import("./preview/DiagnosticPreviewSheet")
+);
+
+const PreviewSheetSuspenseFallback: React.FC = () => (
+  <div className="p-8 text-center text-xs font-bold text-slate-500 animate-pulse">
+    جاري تحميل عارض الوثيقة...
+  </div>
+);
 import { InteractiveExamQrFooter } from "./InteractiveExamQrFooter";
 import { HomeworkSolutionQrCard } from "./HomeworkSolutionQrCard";
 import {
@@ -961,6 +992,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
     React.useState<boolean>(false);
   const [includeSeriesWithCours, setIncludeSeriesWithCours] =
     React.useState<boolean>(true);
+  const [lettresProfModeOverride, setLettresProfModeOverride] =
+    React.useState<boolean | null>(null);
   const isKouziberThemeActive = isKouziberAuthenticTemplate(printLayoutTemplateId);
   const isKouziberCoursSeriesActive =
     isKouziberCoursSeriesTemplate(printLayoutTemplateId);
@@ -999,6 +1032,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
     variationSeed,
     dsQuestionDensity,
   ]);
+  const isKouziberLettresActive =
+    isKouziberLettresWorkbookTemplate(printLayoutTemplateId);
+  const effectiveLettresProfEdition =
+    lettresProfModeOverride ?? Boolean(includeDetailedSolutions || showAnswerKey);
   const showStudentCoordinateGrid =
     studentCoordinateGridOverride !== null
       ? studentCoordinateGridOverride
@@ -5086,25 +5123,43 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={() => {
-                      const cycle: PrintLayoutTemplateId[] = [
-                        "KOUZIBER_COURS_STY",
-                        "KOUZIBER_FICHE_CHAPITRE_RIBBON",
-                        "STANDARD_ACADEMIC",
-                      ];
+                      const cycle: PrintLayoutTemplateId[] = isArtsAndHumanitiesTrack(
+                        track.code
+                      )
+                        ? [
+                            "KOUZIBER_LETTRES_WORKBOOK",
+                            "KOUZIBER_COURS_STY",
+                            "KOUZIBER_FICHE_CHAPITRE_RIBBON",
+                            "STANDARD_ACADEMIC",
+                          ]
+                        : [
+                            "KOUZIBER_COURS_STY",
+                            "KOUZIBER_FICHE_CHAPITRE_RIBBON",
+                            "KOUZIBER_LETTRES_WORKBOOK",
+                            "STANDARD_ACADEMIC",
+                          ];
                       const curIdx = cycle.indexOf(printLayoutTemplateId);
                       const nextTpl = cycle[(curIdx + 1) % cycle.length];
                       onChangePrintLayoutTemplate(nextTpl);
                     }}
                     className={`h-8 px-2.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer border ${
-                      isKouziberCoursSeriesActive
-                        ? "bg-teal-700 text-white border-teal-700 hover:bg-teal-800"
+                      isKouziberLettresActive
+                        ? "bg-rose-700 text-white border-rose-900 hover:bg-rose-800"
+                        : isKouziberCoursSeriesActive
+                        ? printLayoutTemplateId === "KOUZIBER_FICHE_CHAPITRE_RIBBON"
+                          ? "bg-orange-600 text-white border-orange-800 hover:bg-orange-700"
+                          : "bg-teal-700 text-white border-teal-700 hover:bg-teal-800"
                         : "bg-teal-50/80 text-teal-900 border-teal-200 hover:bg-teal-100/80"
                     }`}
-                    title="التبديل بين قالب قزيبر للدرس والسلسلة (cours.sty) وقالب جذاذة الفصل (Fiche Chapitre)"
+                    title="التبديل بين كراسة سلك الآداب (نسخة التلميذ/الأستاذ) وقالب cours.sty وقالب Fiche Chapitre"
                   >
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     <span>
-                      {printLayoutTemplateId === "KOUZIBER_COURS_STY"
+                      {isKouziberLettresActive
+                        ? toolbarFr
+                          ? "Cahier Lettres Actif ↻"
+                          : "كراسة سلك الآداب مفعّلة ↻"
+                        : printLayoutTemplateId === "KOUZIBER_COURS_STY"
                         ? toolbarFr
                           ? "Style cours.sty Actif"
                           : "قالب cours.sty مفعّل"
@@ -5112,6 +5167,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                         ? toolbarFr
                           ? "Fiche Chapitre Active"
                           : "قالب Fiche Chapitre مفعّل"
+                        : isArtsAndHumanitiesTrack(track.code)
+                        ? toolbarFr
+                          ? "Cahier Lettres (Élève / Prof)"
+                          : "كراسة سلك الآداب (تلميذ / أستاذ)"
                         : toolbarFr
                         ? "Style KOUZIBER (cours.sty / Fiche)"
                         : "قالب قزيبر (cours.sty / Fiche)"}
@@ -5119,7 +5178,34 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                   </button>
                 )}
 
-                {activeModule === "FICHE_OP2007" && isKouziberCoursSeriesActive && (
+                {isKouziberLettresActive && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLettresProfModeOverride(!effectiveLettresProfEdition)
+                    }
+                    className={`px-2.5 py-1.5 rounded-xl font-extrabold transition flex items-center gap-1.5 cursor-pointer border shadow-2xs ${
+                      effectiveLettresProfEdition
+                        ? "bg-rose-100 text-rose-950 border-rose-500 hover:bg-rose-200"
+                        : "bg-blue-700 text-white border-blue-900 hover:bg-blue-800"
+                    }`}
+                    title="التبديل بين نسخة التلميذ (فراغات وأسطر منقطة للإجابة) ونسخة الأستاذ (الحلول المفصلة بالأحمر وتوجيهات الأستاذ)"
+                  >
+                    <span>{effectiveLettresProfEdition ? "👨‍🏫" : "📝"}</span>
+                    <span>
+                      {effectiveLettresProfEdition
+                        ? toolbarFr
+                          ? "Version Professeur (Corrigée)"
+                          : "نسخة الأستاذ (الحلول بالأحمر)"
+                        : toolbarFr
+                        ? "Version Élève (À trous)"
+                        : "نسخة التلميذ (فراغات منقطة)"}
+                    </span>
+                  </button>
+                )}
+
+                {activeModule === "FICHE_OP2007" &&
+                  (isKouziberCoursSeriesActive || isKouziberLettresActive) && (
                   <button
                     type="button"
                     onClick={() => setIncludeSeriesWithCours((v) => !v)}
@@ -5154,6 +5240,35 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                       targetLes,
                       track
                     );
+                    if (isKouziberLettresActive) {
+                      const lettresChap = resolveLettresWorkbookChapter(
+                        targetLes,
+                        ficheObj,
+                        track.code,
+                        serieExerciseCount
+                      );
+                      triggerKouziberLettresWorkbookVectorPrint({
+                        chapter: lettresChap,
+                        isProfEdition: effectiveLettresProfEdition,
+                        includeSeriesWithCours:
+                          activeModule === "FICHE_OP2007"
+                            ? includeSeriesWithCours
+                            : true,
+                        seriesOnly: activeModule === "DM_SERIE",
+                        school,
+                        direction,
+                        prof,
+                        trackLabel: isFr ? track.labelFr : track.labelAr,
+                        year,
+                        isAr: !isFr,
+                        isPureFr: isFr,
+                        targetExerciseCount:
+                          activeModule === "DM_SERIE"
+                            ? serieExerciseCount
+                            : undefined,
+                      });
+                      return;
+                    }
                     const chapObj = resolveAuthenticCourseAndSeriesChapter(
                       targetLes,
                       ficheObj,
@@ -5771,6 +5886,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
       {/* 1. وحدة الفروض المحروسة وشبكة التقويم 142-08 (مع دعم النماذج المتعددة A / B والأوزان المخصصة) */}
       {!onlyPrintEvalGrid && activeModule === "DS_142_08" && (
+        <React.Suspense fallback={<PreviewSheetSuspenseFallback />}>
+        <LazyDSPreviewSheet sheetKind="DS_142_08">
         <div className="space-y-8">
           {/* أ. شبكة التخصيص أو الكفايات ومصفوفة التخصيص ثنائية الأبعاد 2D (قابلة للإظهار أو الإخفاء عند الطباعة) */}
           {!onlyPrintSolutions && (includeGradingScaleTable || include2DSpecMatrix) && (
@@ -8937,6 +9054,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
             );
           })()}
         </div>
+        </LazyDSPreviewSheet>
+        </React.Suspense>
       )}
 
       {/* 2. وحدة الفروض المنزلية وسلاسل التمارين (DM & Séries d'exercices TD) */}
@@ -8954,187 +9073,479 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
           );
           const isRibbon =
             printLayoutTemplateId === "KOUZIBER_FICHE_CHAPITRE_RIBBON";
-          const isArDoc = !isFr;
-          const seriesToDisplay = chap.thematicSeries.slice(
-            0,
-            Math.max(1, serieExerciseCount)
-          );
-          let prevTheme = "";
 
           return (
-            <div
-              className={`space-y-4 text-xs md:text-sm ${
-                isRibbon
-                  ? isFr
-                    ? "border-l-[10px] border-orange-600 pl-4"
-                    : "border-r-[10px] border-orange-600 pr-4"
-                  : ""
-              }`}
-            >
-              {/* ترويسة السلسلة الأصيلة */}
+            <React.Suspense fallback={<PreviewSheetSuspenseFallback />}>
+              <LazyCoursSeriePreviewSheet
+                chapter={chap}
+                direction={direction}
+                school={school}
+                prof={prof}
+                year={year}
+                trackLabel={isFr ? track.labelFr : track.labelAr}
+                isFr={isFr}
+                isRibbon={isRibbon}
+                serieExerciseCount={serieExerciseCount}
+                includeDetailedSolutions={Boolean(
+                  includeDetailedSolutions || showAnswerKey
+                )}
+              />
+            </React.Suspense>
+          );
+        })()}
+
+      {!onlyPrintEvalGrid &&
+        isKouziberLettresActive &&
+        (activeModule === "FICHE_OP2007" ||
+          (activeModule === "DM_SERIE" && !isDM)) && (() => {
+          const targetLes =
+            activeModule === "FICHE_OP2007"
+              ? ficheLesson
+              : baseDsLessons[0] || ficheLesson;
+          const ficheObj = generateFullMoroccanPedagogicalFiche(
+            targetLes,
+            track
+          );
+          const chap = resolveLettresWorkbookChapter(
+            targetLes,
+            ficheObj,
+            track.code,
+            serieExerciseCount
+          );
+          const isArDoc = !isFr;
+          const seriesOnly = activeModule === "DM_SERIE";
+          const exList = seriesOnly
+            ? chap.exercises.slice(0, Math.max(1, serieExerciseCount))
+            : chap.exercises;
+          let actCnt = 0;
+          let appCnt = 0;
+
+          return (
+            <div className="space-y-4 text-xs md:text-sm border-[3px] border-blue-700 rounded-2xl p-4 md:p-5 bg-white">
+              {/* ترويسة كراسة سلك الآداب (نسخة التلميذ / نسخة الأستاذ) */}
               <div
                 data-sync-section="HEADER"
-                className={`rounded-xl p-4 border-2 ${
-                  isRibbon
-                    ? "border-orange-600 bg-gradient-to-r from-orange-50 to-rose-50"
-                    : "border-teal-800 bg-white"
-                }`}
+                className="avoid-break rounded-xl border-2 border-sky-600 bg-white p-4 shadow-2xs space-y-2"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-950 border-b border-slate-200 pb-1.5">
                   <span>
-                    {direction} — {school}
+                    {direction} · {school}
                   </span>
                   <span>
-                    {isFr ? track.labelFr : track.labelAr} · {prof} ({year})
+                    {isFr ? track.labelFr : track.labelAr} ·{" "}
+                    {isFr ? `Prof. : ${prof}` : `الأستاذ : ${prof}`}
                   </span>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <h3
-                    className={`text-lg md:text-xl font-black ${
-                      isRibbon ? "text-orange-900" : "text-teal-900"
-                    }`}
-                  >
-                    {isFr
-                      ? `Série d'exercices thématique — ${chap.chapterTitleFr}`
-                      : `سلسلة التمارين الموضوعاتية المتدرجة — ${chap.chapterTitleAr}`}
-                  </h3>
+                <div className="text-center space-y-1">
+                  <span className="inline-block bg-rose-700 text-white text-[10.5px] font-black px-3 py-0.5 rounded-full">
+                    {isArDoc
+                      ? chap.lessonNumberLabelAr
+                      : chap.lessonNumberLabelFr}
+                  </span>
+                  <h2 className="text-xl md:text-2xl font-black text-rose-900">
+                    {isArDoc ? chap.chapterTitleAr : chap.chapterTitleFr}
+                  </h2>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-extrabold">
+                  <span className="text-slate-700">
+                    {isFr ? `Année : ${year}` : `السنة الدراسية : ${year}`} | ⏱{" "}
+                    {isArDoc ? chap.hoursLabelAr : chap.hoursLabelFr}
+                  </span>
                   <span
-                    className={`px-3 py-0.5 rounded-full text-xs font-black text-white ${
-                      isRibbon ? "bg-orange-600" : "bg-teal-700"
+                    className={`px-3 py-0.5 rounded-full border ${
+                      effectiveLettresProfEdition
+                        ? "bg-rose-100 text-rose-900 border-rose-400"
+                        : "bg-blue-100 text-blue-900 border-blue-400"
                     }`}
                   >
-                    {seriesToDisplay.length}{" "}
-                    {isFr ? "exercices gradués" : "تمارين متدرجة"}
+                    {effectiveLettresProfEdition
+                      ? isFr
+                        ? "👨‍🏫 Version Professeur (Corrigée en rouge)"
+                        : "👨‍🏫 نسخة الأستاذ (الحلول بالأحمر + توجيهات)"
+                      : isFr
+                      ? "📝 Version Élève (Cahier à trous)"
+                      : "📝 نسخة التلميذ (فراغات وأسطر منقطة للإجابة)"}
                   </span>
                 </div>
               </div>
 
-              <div data-sync-section="EXERCISES" className="space-y-3">
-                {seriesToDisplay.map((ex, idx) => {
-                  const theme = isArDoc ? ex.themeAr : ex.themeFr;
-                  const showThemeHeading = theme !== prevTheme;
-                  prevTheme = theme;
-                  const qs = isArDoc ? ex.questionsAr : ex.questionsFr;
-                  const cols =
-                    ex.columns && ex.columns >= 2 && qs.length >= 2
-                      ? ex.columns
-                      : 1;
-                  return (
-                    <React.Fragment key={idx}>
-                      {showThemeHeading && (
-                        <div
-                          className={`font-black text-xs md:text-sm border-b-2 pb-1 pt-2 flex items-center gap-1.5 ${
-                            isRibbon
-                              ? "text-orange-800 border-orange-500"
-                              : "text-teal-900 border-teal-700"
-                          }`}
-                        >
-                          <span>◆</span>
+              {!seriesOnly && (
+                <>
+                  {/* التوجيهات التربوية والقدرات المنتظرة لسلك الآداب */}
+                  <div
+                    data-sync-section="SPEC_TABLE"
+                    className="avoid-break grid grid-cols-1 md:grid-cols-2 gap-3"
+                  >
+                    <div className="rounded-xl border-2 border-slate-900 bg-slate-50/70 p-3 space-y-1.5">
+                      <div className="font-black text-slate-950 border-b border-slate-300 pb-1">
+                        {isFr
+                          ? "Orientations pédagogiques (Filières Littéraires)"
+                          : "توجيهات تربوية (سلك الآداب والعلوم الإنسانية)"}
+                      </div>
+                      <ul className="space-y-1 text-slate-800">
+                        {(isArDoc
+                          ? chap.orientationsAr
+                          : chap.orientationsFr
+                        ).map((item, idx) => (
+                          <li key={idx} className="flex items-start gap-1.5">
+                            <span className="text-blue-700 font-black">✍</span>
+                            <div
+                              dangerouslySetInnerHTML={{
+                                __html: renderLettresWorkbookInlineHtml(
+                                  item,
+                                  effectiveLettresProfEdition
+                                ),
+                              }}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border-2 border-rose-700 bg-rose-50/50 p-3 space-y-1.5">
+                      <div className="font-black text-rose-900 border-b border-rose-200 pb-1">
+                        {isFr ? "Capacités attendues" : "القدرات المنتظرة"}
+                      </div>
+                      <ul className="space-y-1 text-slate-800">
+                        {(isArDoc ? chap.capacitiesAr : chap.capacitiesFr).map(
+                          (item, idx) => (
+                            <li key={idx} className="flex items-start gap-1.5">
+                              <span className="text-rose-700 font-black">
+                                ✍
+                              </span>
+                              <div
+                                dangerouslySetInnerHTML={{
+                                  __html: renderLettresWorkbookInlineHtml(
+                                    item,
+                                    effectiveLettresProfEdition
+                                  ),
+                                }}
+                              />
+                            </li>
+                          )
+                        )}
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* فقرات الدرس التفاعلية */}
+                  <div data-sync-section="EXERCISES" className="space-y-5">
+                    {chap.sections.map((sec, sIdx) => (
+                      <div key={sIdx} className="space-y-3">
+                        <h3 className="font-black text-base text-rose-800 border-b-2 border-blue-700 pb-1">
+                          {sIdx + 1}.{" "}
                           <span
                             dangerouslySetInnerHTML={{
-                              __html: renderCourseInlineMathHtml(theme),
-                            }}
-                          />
-                        </div>
-                      )}
-                      <div
-                        className={`avoid-break rounded-xl border bg-white p-3.5 space-y-2 shadow-2xs ${
-                          isRibbon
-                            ? "border-orange-300 border-s-4 border-s-orange-600"
-                            : "border-slate-300 border-s-4 border-s-teal-700"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                          <span className="font-black text-slate-950">
-                            {isFr
-                              ? `Exercice ${String(idx + 1).padStart(2, "0")}`
-                              : `التمرين ${String(idx + 1).padStart(2, "0")}`}
-                          </span>
-                          <span
-                            className={`text-xs font-black px-2 py-0.5 rounded ${
-                              isRibbon
-                                ? "bg-orange-100 text-orange-900"
-                                : "bg-teal-50 text-teal-900"
-                            }`}
-                          >
-                            {ex.stars} · {ex.level}
-                          </span>
-                        </div>
-                        {(isArDoc ? ex.introAr : ex.introFr) && (
-                          <div
-                            className="text-slate-800"
-                            dangerouslySetInnerHTML={{
-                              __html: renderCourseRichMathHtml(
-                                (isArDoc ? ex.introAr : ex.introFr) || ""
+                              __html: renderLettresWorkbookInlineHtml(
+                                isArDoc ? sec.titleAr : sec.titleFr,
+                                effectiveLettresProfEdition
                               ),
                             }}
                           />
-                        )}
-                        <div
-                          className={`grid gap-2 ${
-                            cols === 3
-                              ? "grid-cols-1 md:grid-cols-3"
-                              : cols === 2
-                              ? "grid-cols-1 md:grid-cols-2"
-                              : "grid-cols-1"
-                          }`}
-                        >
-                          {qs.map((q, qIdx) => (
-                            <div
-                              key={qIdx}
-                              className="flex items-start gap-1.5 leading-relaxed"
-                            >
-                              <span className="font-black text-slate-900 shrink-0">
-                                {qIdx + 1}.
-                              </span>
+                        </h3>
+
+                        {sec.blocks.map((blk, bIdx) => {
+                          if (blk.kind === "ACT") actCnt++;
+                          if (blk.kind === "APP") appCnt++;
+                          const cnt =
+                            blk.kind === "ACT"
+                              ? actCnt
+                              : blk.kind === "APP"
+                              ? appCnt
+                              : undefined;
+                          const meta = getLettresBlockMeta(
+                            blk.kind,
+                            isArDoc,
+                            cnt
+                          );
+                          const sub = isArDoc ? blk.titleAr : blk.titleFr;
+                          const items = isArDoc ? blk.itemsAr : blk.itemsFr;
+                          const solRaw = isArDoc
+                            ? blk.solutionAr
+                            : blk.solutionFr;
+                          const profNoteRaw = isArDoc
+                            ? blk.profNoteAr
+                            : blk.profNoteFr;
+
+                          return (
+                            <div key={bIdx} className="space-y-2 avoid-break">
                               <div
-                                className="flex-1"
+                                style={{
+                                  borderColor: meta.borderHex,
+                                  backgroundColor: meta.bgHex,
+                                }}
+                                className="rounded-xl border border-s-[5px] p-3.5 space-y-2"
+                              >
+                                <div
+                                  style={{
+                                    backgroundColor: meta.badgeBgHex,
+                                    color: meta.badgeTextHex,
+                                  }}
+                                  className="inline-block font-black text-xs px-3 py-0.5 rounded-md"
+                                  dangerouslySetInnerHTML={{
+                                    __html: renderLettresWorkbookInlineHtml(
+                                      sub
+                                        ? `${meta.label} — ${sub}`
+                                        : meta.label,
+                                      effectiveLettresProfEdition
+                                    ),
+                                  }}
+                                />
+                                <div
+                                  className="text-slate-900 leading-relaxed"
+                                  dangerouslySetInnerHTML={{
+                                    __html: renderLettresWorkbookRichHtml(
+                                      isArDoc ? blk.contentAr : blk.contentFr,
+                                      effectiveLettresProfEdition
+                                    ),
+                                  }}
+                                />
+                                {items && items.length > 0 && (
+                                  <div
+                                    className={`grid gap-2 pt-1 ${
+                                      blk.multicolsCount === 3
+                                        ? "grid-cols-1 md:grid-cols-3"
+                                        : blk.multicolsCount === 2
+                                        ? "grid-cols-1 md:grid-cols-2"
+                                        : "grid-cols-1"
+                                    }`}
+                                  >
+                                    {items.map((it, iIdx) => (
+                                      <div
+                                        key={iIdx}
+                                        className="flex items-start gap-1.5 bg-white/80 rounded-lg px-2.5 py-1.5 border border-slate-200"
+                                      >
+                                        <span className="font-black text-rose-700 shrink-0">
+                                          {iIdx + 1})
+                                        </span>
+                                        <div
+                                          dangerouslySetInnerHTML={{
+                                            __html:
+                                              renderLettresWorkbookInlineHtml(
+                                                it,
+                                                effectiveLettresProfEdition
+                                              ),
+                                          }}
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                                {blk.figureKind && (
+                                  <div
+                                    className="pt-2"
+                                    dangerouslySetInnerHTML={{
+                                      __html: sanitizeTrustedSvgMarkup(
+                                        buildLettresPedagogicalFigureSvg(
+                                          blk.figureKind,
+                                          isArDoc
+                                        )
+                                      ),
+                                    }}
+                                  />
+                                )}
+                              </div>
+
+                              {/* منطقة الحل (أسطر منقطة للتلميذ أو الحل الأحمر للأستاذ) */}
+                              {blk.answerLinesCount && solRaw && (
+                                <div className="rounded-lg border border-rose-300 border-s-4 border-s-rose-600 bg-rose-50/40 p-3">
+                                  <div className="font-black text-xs text-rose-900 mb-1">
+                                    {isFr ? "Solution ✍" : "الحــل ✍"}
+                                  </div>
+                                  {effectiveLettresProfEdition ? (
+                                    <div
+                                      className="text-rose-800 font-semibold"
+                                      dangerouslySetInnerHTML={{
+                                        __html: renderLettresWorkbookRichHtml(
+                                          solRaw,
+                                          true
+                                        ),
+                                      }}
+                                    />
+                                  ) : (
+                                    <div
+                                      dangerouslySetInnerHTML={{
+                                        __html: renderLettresDottedLinesHtml(
+                                          blk.answerLinesCount
+                                        ),
+                                      }}
+                                    />
+                                  )}
+                                </div>
+                              )}
+
+                              {/* توجيه للأستاذ في نسخة الأستاذ فقط */}
+                              {effectiveLettresProfEdition && profNoteRaw && (
+                                <div className="rounded-lg border border-blue-400 border-s-4 border-s-blue-700 bg-blue-50/80 p-2.5 text-blue-950">
+                                  <strong>
+                                    {isFr
+                                      ? "👨‍🏫 Note pour le professeur : "
+                                      : "👨‍🏫 توجيه للأستاذ (المدة / الأخطاء الشائعة) : "}
+                                  </strong>
+                                  <span
+                                    dangerouslySetInnerHTML={{
+                                      __html: renderLettresWorkbookInlineHtml(
+                                        profNoteRaw,
+                                        true
+                                      ),
+                                    }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+
+                    {/* جدول خلاصة الدرس المقارن */}
+                    <div className="avoid-break rounded-xl border-2 border-blue-800 overflow-hidden bg-white">
+                      <div className="bg-rose-700 text-white font-black px-4 py-2 text-sm">
+                        {isFr ? "Résumé du chapitre" : "خلاصـة الـدرس"}
+                      </div>
+                      <table className="w-full border-collapse text-xs md:text-sm">
+                        <thead>
+                          <tr className="bg-blue-50 text-blue-950 border-b border-blue-200">
+                            {(isArDoc
+                              ? chap.summaryTable.headersAr
+                              : chap.summaryTable.headersFr
+                            ).map((h, hIdx) => (
+                              <th
+                                key={hIdx}
+                                className="p-2.5 border-e border-blue-200 text-center font-black"
                                 dangerouslySetInnerHTML={{
-                                  __html: renderCourseRichMathHtml(q),
+                                  __html: renderLettresWorkbookInlineHtml(
+                                    h,
+                                    true
+                                  ),
                                 }}
                               />
-                            </div>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(isArDoc
+                            ? chap.summaryTable.rowsAr
+                            : chap.summaryTable.rowsFr
+                          ).map((row, rIdx) => (
+                            <tr
+                              key={rIdx}
+                              className={
+                                rIdx % 2 === 0 ? "bg-white" : "bg-slate-50"
+                              }
+                            >
+                              {row.map((cell, cIdx) => (
+                                <td
+                                  key={cIdx}
+                                  className={`p-2.5 border-t border-e border-slate-200 text-center ${
+                                    cIdx === 0
+                                      ? "font-black text-slate-950 bg-slate-50"
+                                      : ""
+                                  }`}
+                                  dangerouslySetInnerHTML={{
+                                    __html: renderLettresWorkbookInlineHtml(
+                                      cell,
+                                      true
+                                    ),
+                                  }}
+                                />
+                              ))}
+                            </tr>
                           ))}
-                        </div>
-                      </div>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
 
-              {(includeDetailedSolutions || showAnswerKey) && (
+              {/* سلسلة التمارين والامتحانات الجهوية/الوطنية */}
+              {(seriesOnly || includeSeriesWithCours) && (
                 <div
-                  data-sync-section="SOLUTIONS"
-                  className="pt-4 border-t-2 border-emerald-700 space-y-3"
+                  data-sync-section={seriesOnly ? "EXERCISES" : "SOLUTIONS"}
+                  className="pt-4 border-t-2 border-dashed border-blue-300 space-y-3"
                 >
-                  <h4 className="font-black text-sm md:text-base text-emerald-950 bg-emerald-100 border border-emerald-300 px-3.5 py-2 rounded-lg">
-                    {isFr
-                      ? `Corrigé détaillé de la série — ${chap.chapterTitleFr}`
-                      : `عناصر الإجابة والحلول المفصلة — ${chap.chapterTitleAr}`}
-                  </h4>
-                  {seriesToDisplay.map((ex, idx) => (
+                  <div className="rounded-xl border-2 border-blue-700 bg-gradient-to-r from-blue-50 to-pink-50 p-3.5">
+                    <div className="font-black text-sm md:text-base text-blue-950">
+                      {isFr
+                        ? "Série d'exercices (Examens Régionaux & Nationaux)"
+                        : "سلسلة التمارين (تدريبية ومقتبسة من الامتحانات الجهوية والوطنية)"}
+                    </div>
+                    <p className="text-xs text-slate-700 mt-1">
+                      {isArDoc ? chap.seriesBannerAr : chap.seriesBannerFr}
+                    </p>
+                  </div>
+
+                  {exList.map((ex, idx) => (
                     <div
                       key={idx}
-                      className="avoid-break rounded-lg border border-emerald-300 bg-emerald-50/40 p-3 space-y-1.5"
+                      className="avoid-break rounded-xl border-2 border-teal-700 bg-blue-50/20 p-3.5 space-y-2"
                     >
-                      <div className="font-black text-emerald-900">
-                        {isFr
-                          ? `Corrigé Exercice ${String(idx + 1).padStart(2, "0")}`
-                          : `حل التمرين ${String(idx + 1).padStart(2, "0")}`}
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-rose-100/80 border border-rose-300 rounded-lg px-3 py-1">
+                        <span className="font-black text-slate-950">
+                          {isFr ? `Exercice ${idx + 1}` : `تمريـن ${idx + 1}`}
+                        </span>
+                        <span className="text-xs font-extrabold text-rose-900">
+                          {isArDoc ? ex.tagAr : ex.tagFr}
+                        </span>
                       </div>
-                      <ol className="list-decimal list-inside space-y-1 text-slate-800">
-                        {(isArDoc ? ex.solutionsAr : ex.solutionsFr).map(
-                          (sol, sIdx) => (
+                      <div
+                        className="text-slate-900"
+                        dangerouslySetInnerHTML={{
+                          __html: renderLettresWorkbookRichHtml(
+                            isArDoc ? ex.introAr : ex.introFr,
+                            effectiveLettresProfEdition
+                          ),
+                        }}
+                      />
+                      <ol className="list-decimal list-inside space-y-1 text-slate-900">
+                        {(isArDoc ? ex.questionsAr : ex.questionsFr).map(
+                          (q, qIdx) => (
                             <li
-                              key={sIdx}
+                              key={qIdx}
                               className="leading-relaxed"
                               dangerouslySetInnerHTML={{
-                                __html: renderCourseRichMathHtml(sol),
+                                __html: renderLettresWorkbookInlineHtml(
+                                  q,
+                                  effectiveLettresProfEdition
+                                ),
                               }}
                             />
                           )
                         )}
                       </ol>
+
+                      {effectiveLettresProfEdition ? (
+                        <div className="rounded-lg border border-rose-300 border-s-4 border-s-rose-600 bg-rose-50/70 p-3 space-y-1 text-rose-900">
+                          <div className="font-black text-xs">
+                            {isFr ? "Corrigé détaillé ✍" : "الحــل المفصل ✍"}
+                          </div>
+                          <ol className="list-decimal list-inside space-y-1">
+                            {(isArDoc ? ex.solutionsAr : ex.solutionsFr).map(
+                              (s, sIdx) => (
+                                <li
+                                  key={sIdx}
+                                  className="leading-relaxed"
+                                  dangerouslySetInnerHTML={{
+                                    __html: renderLettresWorkbookInlineHtml(
+                                      s,
+                                      true
+                                    ),
+                                  }}
+                                />
+                              )
+                            )}
+                          </ol>
+                        </div>
+                      ) : (
+                        <div
+                          dangerouslySetInnerHTML={{
+                            __html: renderLettresDottedLinesHtml(
+                              ex.answerLinesCount
+                            ),
+                          }}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>
@@ -9145,7 +9556,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
       {!onlyPrintEvalGrid &&
         activeModule === "DM_SERIE" &&
-        (isDM || !isKouziberCoursSeriesActive) && (
+        (isDM || (!isKouziberCoursSeriesActive && !isKouziberLettresActive)) && (
         <div className="space-y-8">
           {!onlyPrintSolutions && (
             <>
@@ -10334,6 +10745,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
           let prevSerieTheme = "";
 
           return (
+            <React.Suspense fallback={<PreviewSheetSuspenseFallback />}>
+            <LazyFichePreviewSheet>
             <div
               className={`relative space-y-5 text-xs md:text-sm ${
                 isRibbon
@@ -10895,12 +11308,15 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
                 )}
               </div>
             </div>
+            </LazyFichePreviewSheet>
+            </React.Suspense>
           );
         })()}
 
       {!onlyPrintEvalGrid &&
         activeModule === "FICHE_OP2007" &&
-        !isKouziberCoursSeriesActive && (() => {
+        !isKouziberCoursSeriesActive &&
+        !isKouziberLettresActive && (() => {
         const fiche = generateFullMoroccanPedagogicalFiche(ficheLesson, track);
 
         return (
@@ -12044,7 +12460,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
       })()}
 
       {/* 4. محتوى الرائز التشخيصي وشبكة التفريغ والتحليل الديداكتيكي للتعثرات وفق المنهاج المغربي */}
-      {!onlyPrintEvalGrid && activeModule === "DIAGNOSTIC" && (() => {
+      {!onlyPrintEvalGrid && activeModule === "DIAGNOSTIC" && (
+        <React.Suspense fallback={<PreviewSheetSuspenseFallback />}>
+        <LazyDiagnosticPreviewSheet>
+        {(() => {
         const activeDiagModel: "A" | "B" = examModel === "B" ? "B" : "A";
         const diagPaper =
           customDiagnosticPaper ||
@@ -12527,9 +12946,15 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
           </div>
         );
       })()}
+        </LazyDiagnosticPreviewSheet>
+        </React.Suspense>
+      )}
 
       {/* 5. وحدة التوزيع الدوري السنوي وتدبير المحطات الإشهادية والتقويمية وفق المقرر الوزاري */}
-      {!onlyPrintEvalGrid && activeModule === "REPARTITION_CERTIF" && (() => {
+      {!onlyPrintEvalGrid && activeModule === "REPARTITION_CERTIF" && (
+        <React.Suspense fallback={<PreviewSheetSuspenseFallback />}>
+        <LazySummaryPreviewSheet>
+        {(() => {
         const is1Bac = track.cycle === "1BAC" || track.code.startsWith("1BAC");
         const is2Bac = track.cycle === "2BAC" || track.code.startsWith("2BAC");
         const officialStd = getOfficialNote14208TrackStandards(track.code);
@@ -13008,6 +13433,9 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
           </div>
         );
       })()}
+        </LazySummaryPreviewSheet>
+        </React.Suspense>
+      )}
       {/* سلم التنقيط التفصيلي المعاير بـ 0.25 ن وجسور الإنقاذ الديداكتيكية عند تفعيله */}
       {bindingAndCropConfig.includeQuarterPointRubric && (
         <PrintableQuarterPointMicroRubricCard

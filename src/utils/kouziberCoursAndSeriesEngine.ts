@@ -11,6 +11,7 @@
 
 import katex from "katex";
 import { printHtmlDocument } from "./planning14208Print";
+import { sanitizeMathHtml } from "./htmlSanitizer";
 import {
   AuthenticCourseAndSeriesChapter,
   AuthenticCourseBlock,
@@ -899,7 +900,7 @@ function formatContentForLatex(raw: string): string {
 export function renderCourseInlineMathHtml(raw: string): string {
   if (!raw) return "";
   const parts = String(raw).split(/\$([^$]+)\$/g);
-  return parts
+  const html = parts
     .map((part, idx) => {
       if (idx % 2 === 1) {
         const normalized = part
@@ -918,6 +919,7 @@ export function renderCourseInlineMathHtml(raw: string): string {
       return escapeXml(part).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     })
     .join("");
+  return sanitizeMathHtml(html);
 }
 
 /**
@@ -957,7 +959,7 @@ export function renderCourseRichMathHtml(raw: string): string {
   };
 
   const displayBlocks = String(raw).split(/\$\$([\s\S]+?)\$\$/g);
-  return displayBlocks
+  const html = displayBlocks
     .map((chunk, idx) => {
       if (idx % 2 === 1) {
         return `<div class="my-1.5 text-center overflow-x-auto">${renderKatexSafe(
@@ -981,6 +983,7 @@ export function renderCourseRichMathHtml(raw: string): string {
         .join("");
     })
     .join("");
+  return sanitizeMathHtml(html);
 }
 
 export interface BuildKouziberCoursSeriesLatexParams {

@@ -3,6 +3,7 @@
  * 1) محرك التعقيم الأمني الموحد لمخرجات HTML و SVG الرياضية (DOMPurify-Grade Whitelist Sanitizer)
  * 2) محرك التخزين عالي السعة عبر IndexedDB مع المزامنة التلقائية وقياس الحصة التخزينية (Storage Quota Diagnostics)
  */
+import { sanitizeHtmlWithDomPurify } from "./htmlSanitizer";
 
 export type PedagogicalStoreName =
   | "custom_fonts"
@@ -68,103 +69,13 @@ const inMemoryStoreMirror: Record<
  * مع الحفاظ الكامل على وسوم KaTeX والجداول والرسوم الهندسية SVG
  */
 export function sanitizeTrustedPedagogicalHtml(rawHtml: string): HtmlSanitizationResult {
-  if (!rawHtml || typeof rawHtml !== "string") {
-    return {
-      sanitizedHtml: "",
-      removedThreatsCount: 0,
-      removedTags: [],
-      removedAttributes: [],
-      isClean: true,
-    };
-  }
-
-  let output = rawHtml;
-  const removedTags: string[] = [];
-  const removedAttributes: string[] = [];
-
-  // 1. إزالة الوسوم الخطيرة بالكامل مع محتواها
-  const dangerousPairedTags = [
-    "script",
-    "iframe",
-    "object",
-    "embed",
-    "applet",
-    "meta",
-    "link",
-    "base",
-    "form",
-    "foreignobject",
-  ];
-
-  for (const tag of dangerousPairedTags) {
-    const pairedRegex = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, "gi");
-    const matches = output.match(pairedRegex);
-    if (matches && matches.length > 0) {
-      removedTags.push(...matches.map(() => `<${tag}>`));
-      output = output.replace(pairedRegex, "");
-    }
-
-    const selfClosingRegex = new RegExp(`<${tag}\\b[^>]*\\/?>`, "gi");
-    const selfMatches = output.match(selfClosingRegex);
-    if (selfMatches && selfMatches.length > 0) {
-      removedTags.push(...selfMatches.map(() => `<${tag}/>`));
-      output = output.replace(selfClosingRegex, "");
-    }
-  }
-
-  // 2. إزالة جميع معالجات الأحداث المضمنة وخاصية srcdoc (حتى عند الفصل بشرطة مائلة مثل <svg/onload=...>)
-  const onEventAttrRegex =
-    /(?:[\s/]+)(on[a-z0-9_-]+|srcdoc)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
-  output = output.replace(onEventAttrRegex, (_fullMatch, attrName: string) => {
-    removedAttributes.push(attrName.toLowerCase());
-    return "";
-  });
-
-  // 3. إزالة بروتوكولات javascript: و vbscript: و data:text/html و data:image/svg+xml (بما في ذلك المحارف المخبأة أو غير المقتبسة)
-  const dangerousProtocolRegex =
-    /(?:[\s/]+)(href|src|xlink:href|action|formaction)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
-  output = output.replace(
-    dangerousProtocolRegex,
-    (fullMatch, attrName: string, qDouble?: string, qSingle?: string, unquoted?: string) => {
-      const rawVal = qDouble ?? qSingle ?? unquoted ?? "";
-      // إزالة المسافات ومحارف التحكم وفك ترميز الكيانات الرقمية البسيطة لفحص البروتوكول بأمان
-      const normalizedVal = rawVal
-        .replace(/&#x([0-9a-f]+);?/gi, (_m, hex) =>
-          String.fromCharCode(parseInt(hex, 16) || 0)
-        )
-        .replace(/&#(\d+);?/g, (_m, dec) =>
-          String.fromCharCode(parseInt(dec, 10) || 0)
-        )
-        .replace(/[\u0000-\u0020]+/g, "")
-        .toLowerCase();
-
-      if (
-        normalizedVal.startsWith("javascript:") ||
-        normalizedVal.startsWith("vbscript:") ||
-        normalizedVal.startsWith("data:text/html") ||
-        normalizedVal.startsWith("data:image/svg+xml")
-      ) {
-        removedAttributes.push(`${attrName.toLowerCase()}:protocol`);
-        return "";
-      }
-      return fullMatch;
-    }
-  );
-
-  // 4. إزالة تعابير CSS الخطيرة مثل expression(...) أو url(javascript:...)
-  const cssExpressionRegex = /expression\s*\([^)]*\)|url\s*\(\s*['"]?\s*javascript:[^)]*\)/gi;
-  if (cssExpressionRegex.test(output)) {
-    removedAttributes.push("style:expression");
-    output = output.replace(cssExpressionRegex, "");
-  }
-
-  const removedThreatsCount = removedTags.length + removedAttributes.length;
+  const result = sanitizeHtmlWithDomPurify(rawHtml);
   return {
-    sanitizedHtml: output,
-    removedThreatsCount,
-    removedTags,
-    removedAttributes,
-    isClean: removedThreatsCount === 0,
+    sanitizedHtml: result.sanitizedHtml,
+    removedThreatsCount: result.removedThreatsCount,
+    removedTags: result.removedTags,
+    removedAttributes: result.removedAttributes,
+    isClean: result.isClean,
   };
 }
 
