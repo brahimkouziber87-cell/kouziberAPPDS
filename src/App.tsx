@@ -8213,6 +8213,10 @@ function AppWorkspace() {
             onChangeYear={setYear}
             onTriggerVectorPdf={() => handlePrint(false)}
             onExportXeLatex={() => handleDownloadFile("LATEX")}
+            onOpenAdvancedTools={() => {
+              setWorkspaceUiMode("ADVANCED");
+              setShowAdvancedToolsDrawer(true);
+            }}
             onSaveToLibrary={() => {
               const mirrorKey = "math_platform_firebase_exams_mirror_v1";
               try {
