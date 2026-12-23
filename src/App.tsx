@@ -2296,6 +2296,123 @@ function AppWorkspace() {
     }
   }, [currentTrack.code, currentTrack.cycle, allTrackLessons.length]);
 
+  // وضع الإشهاد (محاكاة الامتحان الجهوي لـ 1BAC / الوطني لـ 2BAC) قابل للتراجع دون فقدان الإعدادات السابقة
+  const [isDeskCertificationMode, setIsDeskCertificationMode] =
+    useState<boolean>(false);
+  const prevDsCertSnapshotRef = useRef<{
+    dsStructureMode: MoroccanDSStructureMode;
+    customDocTitle: string;
+    customDocSubtitle: string;
+    n1: number;
+    n2: number;
+    n3: number;
+  } | null>(null);
+
+  const deskCertKind: "REGIONAL" | "NATIONAL" | null =
+    currentTrack.system === "MISSION_FRANCAISE"
+      ? null
+      : currentTrack.cycle === "1BAC"
+      ? "REGIONAL"
+      : currentTrack.cycle === "2BAC"
+      ? "NATIONAL"
+      : null;
+
+  const buildCertificationMeta = useCallback(
+    (kind: "REGIONAL" | "NATIONAL", lang: DocLanguage) => {
+      if (kind === "REGIONAL") {
+        return lang === "FR"
+          ? {
+              title: "Examen Régional Blanc (1ère Bac)",
+              subtitle: "Conforme au cadre référentiel officiel · Note 142-08",
+            }
+          : {
+              title: "امتحان جهوي تجريبي موحد — السنة الأولى بكالوريا",
+              subtitle: "وفق الإطار المرجعي للامتحان الجهوي · المذكرة 142-08",
+            };
+      }
+      return lang === "FR"
+        ? {
+            title: "Examen National Blanc (2ème Bac)",
+            subtitle: "Conforme au cadre référentiel officiel · Note 142-08",
+          }
+        : {
+            title: "امتحان وطني تجريبي موحد — السنة الثانية بكالوريا",
+            subtitle: "وفق الإطار المرجعي للامتحان الوطني · المذكرة 142-08",
+          };
+    },
+    []
+  );
+
+  const handleToggleDeskCertificationMode = useCallback(
+    (enabled: boolean) => {
+      if (enabled) {
+        if (!deskCertKind) return;
+        if (!prevDsCertSnapshotRef.current) {
+          prevDsCertSnapshotRef.current = {
+            dsStructureMode,
+            customDocTitle,
+            customDocSubtitle,
+            n1,
+            n2,
+            n3,
+          };
+        }
+        const meta = buildCertificationMeta(deskCertKind, docLang);
+        setDsStructureMode("EXAMEN_BLANC_2BAC");
+        setN1(30);
+        setN2(50);
+        setN3(20);
+        setCustomDocTitle(meta.title);
+        setCustomDocSubtitle(meta.subtitle);
+        setIsDeskCertificationMode(true);
+      } else {
+        setIsDeskCertificationMode(false);
+        const snap = prevDsCertSnapshotRef.current;
+        prevDsCertSnapshotRef.current = null;
+        if (snap) {
+          setDsStructureMode(snap.dsStructureMode);
+          setCustomDocTitle(snap.customDocTitle);
+          setCustomDocSubtitle(snap.customDocSubtitle);
+          setN1(snap.n1);
+          setN2(snap.n2);
+          setN3(snap.n3);
+        }
+      }
+    },
+    [
+      deskCertKind,
+      dsStructureMode,
+      customDocTitle,
+      customDocSubtitle,
+      n1,
+      n2,
+      n3,
+      docLang,
+      buildCertificationMeta,
+    ]
+  );
+
+  useEffect(() => {
+    if (!isDeskCertificationMode) return;
+    if (!deskCertKind) {
+      setIsDeskCertificationMode(false);
+      const snap = prevDsCertSnapshotRef.current;
+      prevDsCertSnapshotRef.current = null;
+      if (snap) {
+        setCustomDocTitle(snap.customDocTitle);
+        setCustomDocSubtitle(snap.customDocSubtitle);
+      }
+      return;
+    }
+    const meta = buildCertificationMeta(deskCertKind, docLang);
+    setDsStructureMode("EXAMEN_BLANC_2BAC");
+    setN1(30);
+    setN2(50);
+    setN3(20);
+    setCustomDocTitle(meta.title);
+    setCustomDocSubtitle(meta.subtitle);
+  }, [isDeskCertificationMode, deskCertKind, docLang, buildCertificationMeta]);
+
   // اعتماد جميع دروس التصنيف المختار مباشرة في الوثيقة مع موازنة الأوزان إلى 100%
   const handleSelectAllFilteredTagLessons = (tagId: string) => {
     const matchingIndices = allTrackLessons
@@ -8211,6 +8328,8 @@ function AppWorkspace() {
               setWorkspaceUiMode("ADVANCED");
               setShowAdvancedToolsDrawer(true);
             }}
+            certificationExamMode={isDeskCertificationMode}
+            onToggleCertificationExamMode={handleToggleDeskCertificationMode}
             onSaveToLibrary={() => {
               const mirrorKey = "math_platform_firebase_exams_mirror_v1";
               try {

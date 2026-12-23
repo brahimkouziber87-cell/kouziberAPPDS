@@ -13,21 +13,24 @@ export interface DeskBundleTabMeta {
   labelAr: string;
   labelFr: string;
   shortAr: string;
+  shortFr: string;
 }
 
 export const DESK_BUNDLE_ORDER: readonly DeskBundleTabMeta[] = [
-  { id: "COURS", labelAr: "درس", labelFr: "Cours", shortAr: "درس" },
-  { id: "SUMMARY", labelAr: "ملخص", labelFr: "Résumé", shortAr: "ملخص" },
-  { id: "FICHE", labelAr: "جذاذة", labelFr: "Fiche", shortAr: "جذاذة" },
-  { id: "SERIE", labelAr: "سلسلة تمارين", labelFr: "Série TD", shortAr: "سلسلة" },
-  { id: "DS", labelAr: "فرض محروس", labelFr: "DS", shortAr: "فرض محروس" },
-  { id: "DM", labelAr: "فرض منزلي", labelFr: "DM", shortAr: "فرض منزلي" },
+  { id: "COURS", labelAr: "درس", labelFr: "Cours", shortAr: "درس", shortFr: "Cours" },
+  { id: "SUMMARY", labelAr: "ملخص", labelFr: "Résumé", shortAr: "ملخص", shortFr: "Rés." },
+  { id: "FICHE", labelAr: "جذاذة", labelFr: "Fiche", shortAr: "جذاذة", shortFr: "Fiche" },
+  { id: "SERIE", labelAr: "سلسلة تمارين", labelFr: "Série TD", shortAr: "سلسلة", shortFr: "TD" },
+  { id: "DS", labelAr: "فرض محروس", labelFr: "Devoir Surveillé", shortAr: "محروس", shortFr: "DS" },
+  { id: "DM", labelAr: "فرض منزلي", labelFr: "Devoir Maison", shortAr: "منزلي", shortFr: "DM" },
 ];
 
 export interface ChapterBundleSlotStatus {
   tabId: DeskDocumentTabId;
   labelAr: string;
   labelFr: string;
+  shortAr: string;
+  shortFr: string;
   count: number;
   latestRecord: SavedExamRecord | null;
 }
@@ -177,6 +180,8 @@ export function computeChapterBundleStatus(
       tabId: meta.id,
       labelAr: meta.labelAr,
       labelFr: meta.labelFr,
+      shortAr: meta.shortAr,
+      shortFr: meta.shortFr,
       count: bucket.length,
       latestRecord: bucket[0] ?? null,
     };

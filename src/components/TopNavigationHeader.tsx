@@ -2,14 +2,17 @@ import React, { useState, useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertTriangle,
+  AreaChart,
   Award,
   BookOpen,
+  Box,
   BrainCircuit,
   Calculator,
   CalendarRange,
   Check,
   CheckCircle2,
   ChevronDown,
+  ClipboardList,
   Cloud,
   Code2,
   Edit3,
@@ -23,7 +26,9 @@ import {
   Highlighter,
   Layers,
   LayoutTemplate,
+  ListChecks,
   LogOut,
+  NotebookPen,
   Plus,
   Printer,
   QrCode,
@@ -34,8 +39,10 @@ import {
   Scale,
   Settings,
   Share2,
+  Sigma,
   Sliders,
   Sparkles,
+  Spline,
   Stethoscope,
   Table2,
   ScanLine,
@@ -542,7 +549,7 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
          ===================================================================== */}
       <header
         ref={menuContainerRef}
-        className="top-navigation-header cool-header-gradient sticky top-0 z-40 no-print text-white px-2.5 xl:px-4 py-1.5 min-h-[48px] flex flex-wrap items-center justify-between gap-2"
+        className="top-navigation-header cool-header-gradient sticky top-0 z-40 print:hidden no-print text-white px-2.5 xl:px-4 py-1.5 min-h-[48px] flex flex-wrap items-center justify-between gap-2"
       >
         {/* المنطقة 1: الهوية المؤسسية + الاختصارات القيادية */}
         <div className="flex items-center gap-2.5 shrink-0 min-w-0">
@@ -550,6 +557,7 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
             <button
               type="button"
               onClick={onOpenLogoStudio}
+              aria-label="تخصيص الهوية البصرية والشعار الأكاديمي للوثائق"
               className={`cursor-pointer w-8 h-8 ${
                 logoVariant === "DOC2APP_MONO" ? "rounded-lg" : "rounded-full"
               } p-0.5 bg-slate-800 ring-1 ring-slate-600/80 hover:ring-teal-400/70 shrink-0 flex items-center justify-center transition`}
@@ -662,6 +670,8 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
             <button
               type="button"
               onClick={() => toggleDropdown("EVAL_EXERCISES")}
+              aria-expanded={openMenu === "EVAL_EXERCISES"}
+              aria-haspopup="menu"
               className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
                 openMenu === "EVAL_EXERCISES" || isEvalGroupActive
                   ? "bg-white text-slate-950 border-white shadow-xs"
@@ -734,7 +744,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                     )}
                   >
                     <div className="flex items-center gap-2.5">
-                      <FileSpreadsheet className="w-4 h-4 text-sky-700 shrink-0" />
+                      <ListChecks
+                        className="w-4 h-4 text-amber-700 shrink-0"
+                        strokeWidth={1.75}
+                      />
                       <div className="text-right">
                         <div>سلاسل التمارين (Séries TD)</div>
                         <div className="text-[11px] text-slate-500 font-normal">
@@ -742,7 +755,7 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                         </div>
                       </div>
                     </div>
-                    <span className="text-[11px] font-mono text-sky-700 font-bold shrink-0">
+                    <span className="text-[11px] font-mono text-amber-700 font-bold shrink-0">
                       TD
                     </span>
                   </button>
@@ -763,7 +776,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                       }}
                       className="flex-1 flex items-center gap-2.5 text-right cursor-pointer py-1 px-1.5"
                     >
-                      <FileText className="w-4 h-4 text-slate-700 shrink-0" />
+                      <NotebookPen
+                        className="w-4 h-4 text-slate-700 shrink-0"
+                        strokeWidth={1.75}
+                      />
                       <div className="text-right">
                         <div className="font-bold flex items-center gap-1.5">
                           <span>الفروض المنزلية (DM)</span>
@@ -823,7 +839,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                               }`}
                             >
                               <div className="flex items-center gap-1.5 truncate">
-                                <FileText className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                <NotebookPen
+                                  className="w-3.5 h-3.5 text-teal-700 shrink-0"
+                                  strokeWidth={2}
+                                />
                                 <span className="truncate">{hwDoc.titleAr}</span>
                               </div>
                               <span className="text-[11px] font-mono text-slate-500 shrink-0">
@@ -949,6 +968,8 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
             <button
               type="button"
               onClick={() => toggleDropdown("PLANNING_DOCS")}
+              aria-expanded={openMenu === "PLANNING_DOCS"}
+              aria-haspopup="menu"
               className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
                 openMenu === "PLANNING_DOCS" || isPlanningGroupActive
                   ? "bg-white text-slate-950 border-white shadow-xs"
@@ -1018,7 +1039,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                     )}
                   >
                     <div className="flex items-center gap-2.5">
-                      <BookOpen className="w-4 h-4 text-sky-700 shrink-0" />
+                      <ClipboardList
+                        className="w-4 h-4 text-indigo-700 shrink-0"
+                        strokeWidth={1.75}
+                      />
                       <div className="text-right">
                         <div>
                           {isMission ? "الجذاذات وأنشطة Python" : "الجذاذات التربوية (OP 2007)"}
@@ -1044,7 +1068,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                     )}
                   >
                     <div className="flex items-center gap-2.5">
-                      <FileText className="w-4 h-4 text-amber-600 shrink-0" />
+                      <FileText
+                        className="w-4 h-4 text-sky-700 shrink-0"
+                        strokeWidth={1.75}
+                      />
                       <div className="text-right">
                         <div>ملخصات الدروس (Résumés)</div>
                         <div className="text-[11px] text-slate-500 font-normal">
@@ -1104,6 +1131,8 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
               <button
                 type="button"
                 onClick={() => toggleDropdown("MATH_SYMBOLS")}
+                aria-expanded={openMenu === "MATH_SYMBOLS"}
+                aria-haspopup="menu"
                 className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
                   openMenu === "MATH_SYMBOLS"
                     ? "bg-white text-slate-950 border-white"
@@ -1111,7 +1140,12 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                 }`}
                 title="لوحة الرموز والعمليات الرياضية السريعة"
               >
-                <span className="font-serif text-sm font-black text-teal-400">∫∑</span>
+                <Sigma
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    openMenu === "MATH_SYMBOLS" ? "text-teal-700" : "text-teal-300"
+                  }`}
+                  strokeWidth={2}
+                />
                 <span>الرموز</span>
                 <ChevronDown
                   className={`w-3 h-3 transition-transform duration-150 ${
@@ -1212,6 +1246,8 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
             <button
               type="button"
               onClick={() => toggleDropdown("LABS")}
+              aria-expanded={openMenu === "LABS"}
+              aria-haspopup="menu"
               className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
                 openMenu === "LABS"
                   ? "bg-white text-slate-950 border-white"
@@ -1267,7 +1303,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                       className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="w-4 text-center font-serif text-teal-700 font-black">C_f</span>
+                        <Spline
+                          className="w-4 h-4 text-teal-700 shrink-0"
+                          strokeWidth={1.75}
+                        />
                         <span>محرر المنحنى البياني (Spline)</span>
                       </div>
                       <span className="text-[11px] font-mono text-slate-500">تفاعلي</span>
@@ -1284,7 +1323,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                       className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="w-4 text-center font-mono text-slate-700 font-black">±||</span>
+                        <Table2
+                          className="w-4 h-4 text-slate-700 shrink-0"
+                          strokeWidth={1.75}
+                        />
                         <span>جدول الإشارة ومجموعة التعريف</span>
                       </div>
                       <span className="text-[11px] font-mono text-slate-500">MathJS</span>
@@ -1301,7 +1343,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                       className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="w-4 text-center font-serif text-teal-700 font-black">∫</span>
+                        <AreaChart
+                          className="w-4 h-4 text-teal-700 shrink-0"
+                          strokeWidth={1.75}
+                        />
                         <span>التكامل والمساحات المظللة</span>
                       </div>
                       <span className="text-[11px] font-mono text-slate-500">Aires</span>
@@ -1318,7 +1363,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                       className={menuItemClass()}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="w-4 text-center font-mono text-sky-700 font-black">3D</span>
+                        <Box
+                          className="w-4 h-4 text-sky-700 shrink-0"
+                          strokeWidth={1.75}
+                        />
                         <span>المجسمات والهندسة الفضائية</span>
                       </div>
                       <span className="text-[11px] font-mono text-slate-500">SVG</span>
@@ -1476,6 +1524,8 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
             <button
               type="button"
               onClick={() => toggleDropdown("OVERLEAF")}
+              aria-expanded={openMenu === "OVERLEAF"}
+              aria-haspopup="menu"
               className={`h-8 px-2.5 rounded-lg text-[12px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border ${
                 openMenu === "OVERLEAF"
                   ? "bg-white text-slate-950 border-white"
@@ -1677,6 +1727,8 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
             <button
               type="button"
               onClick={() => toggleDropdown("PRINT_CENTER")}
+              aria-expanded={openMenu === "PRINT_CENTER"}
+              aria-haspopup="menu"
               className={`h-8 px-3 rounded-lg text-[12px] font-black whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer border shadow-xs ${
                 openMenu === "PRINT_CENTER"
                   ? "bg-teal-400 text-slate-950 border-teal-300"
@@ -1881,7 +1933,7 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
       {/* =====================================================================
           المستوى الثاني: شريط التحكم السياقي الهادئ (صف واحد موحد دون تكرار)
          ===================================================================== */}
-      <div className="bg-white/95 backdrop-blur-sm border-b border-slate-200/90 px-2.5 xl:px-4 py-1.5 no-print">
+      <div className="bg-white/95 backdrop-blur-sm border-b border-slate-200/90 px-2.5 xl:px-4 py-1.5 print:hidden no-print">
         <div className="w-full flex flex-wrap items-center justify-between gap-2">
           {/* اليمين: المنظومة + اللغة + النموذج + صيغة العرض */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1958,6 +2010,7 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                 onChange={(e) =>
                   onChangeBilingualLayout(e.target.value as BilingualLayout)
                 }
+                aria-label="تخطيط العرض المزدوج"
                 className="h-7 border border-teal-200 bg-teal-50/70 text-teal-950 rounded-lg px-2 text-[12px] font-bold"
               >
                 <option value="SIDE_BY_SIDE">عمودان</option>
@@ -2123,7 +2176,10 @@ const TopNavigationHeaderInner: React.FC<TopNavigationHeaderProps> = ({
                     aria-label="تسجيل الخروج من Google Drive"
                     className="text-slate-500 hover:text-rose-600 p-0.5 flex items-center justify-center cursor-pointer"
                   >
-                    <LogOut className="w-3 h-3" />
+                    <LogOut
+                      className="w-3.5 h-3.5 rtl:-scale-x-100"
+                      strokeWidth={2}
+                    />
                   </button>
                 </div>
               )}

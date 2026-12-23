@@ -925,7 +925,7 @@
    إمكانية الوصول والتنقل بلوحة المفاتيح وتقليل الحركة (WCAG AA Accessibility)
    ========================================================================== */
 :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #0f766e;
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -955,7 +955,8 @@ html {
 }
 
 ::selection {
-  background: rgba(37, 99, 235, 0.22);
+  background: rgba(15, 118, 110, 0.2);
+  color: #0f172a;
 }
 
 /* مقروئية الواجهة: حد أدنى 12px لنصوص الواجهة على الشاشة، دون المساس بورقة الوثيقة ولا بالطباعة */

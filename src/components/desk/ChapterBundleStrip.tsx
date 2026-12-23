@@ -5,6 +5,7 @@ import {
   computeChapterBundleStatus,
   type DeskDocumentTabId,
 } from "./deskLibraryTypes";
+import { DESK_ACTION_ICONS, DESK_ICON_STROKE } from "./deskIcons";
 
 export interface ChapterBundleStripProps {
   records: readonly SavedExamRecord[];
@@ -17,9 +18,11 @@ export interface ChapterBundleStripProps {
   onSelectTabToCreate: (tabId: DeskDocumentTabId) => void;
 }
 
+const EditingIcon = DESK_ACTION_ICONS.edit;
+
 /**
  * شريط رفيع من سطر واحد لتتبع «حزمة الدرس المتكاملة» للوثائق الستة للدرس المختار.
- * مرتبط بمصدر الحقيقة الموحد ومعزول تماماً عن الطباعة (`print:hidden no-print`).
+ * يميّز بوضوح بين الحالات الثلاث (منجز / نشط قيد التحرير / غير منجز) مع تسميات مختصرة بالعربية والفرنسية.
  */
 export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
   ({
@@ -49,18 +52,18 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
       <div
         dir={isFr ? "ltr" : "rtl"}
         data-chapter-bundle-strip="true"
-        className="print:hidden no-print bg-white rounded-xl border border-slate-200 px-2.5 py-1.5 flex flex-wrap items-center gap-1.5"
+        className="print:hidden no-print bg-white rounded-xl border border-slate-200/90 shadow-xs px-2.5 py-1.5 flex items-center gap-2 overflow-x-auto"
       >
         {/* مؤشر التقدم المصغر X/6 */}
         <div
-          className="inline-flex items-center gap-1.5 px-1.5 shrink-0"
+          className="inline-flex items-center gap-1.5 shrink-0"
           title={
             isFr
-              ? `${bundle.completedCount} / ${bundle.totalCount} documents prêts`
+              ? `${bundle.completedCount} / ${bundle.totalCount} documents prêts pour ce chapitre`
               : `${bundle.completedCount} / ${bundle.totalCount} وثائق منجزة لهذا الدرس`
           }
         >
-          <span className="text-[10px] font-black text-teal-800 tabular-nums">
+          <span className="text-[11px] font-black text-teal-800 tabular-nums">
             {bundle.completedCount}/{bundle.totalCount}
           </span>
           <div className="w-10 h-1.5 rounded-full bg-slate-200 overflow-hidden">
@@ -71,18 +74,51 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
           </div>
         </div>
 
-        <span className="h-4 w-px bg-slate-200 shrink-0" />
+        <span aria-hidden="true" className="h-4 w-px bg-slate-200 shrink-0" />
 
-        {/* الشارات الستة القابلة للنقر */}
-        <div className="flex flex-wrap items-center gap-1 min-w-0">
+        {/* الشارات الستة في صف واحد رشيق */}
+        <div
+          className="flex items-center gap-1 flex-nowrap min-w-0"
+          role="group"
+          aria-label={isFr ? "Dossier du chapitre" : "حزمة وثائق الدرس"}
+        >
           {bundle.slots.map((slot) => {
             const isDone = slot.count > 0 && slot.latestRecord !== null;
             const isActive = slot.tabId === activeTab;
+            const fullName = isFr ? slot.labelFr : slot.labelAr;
+            const shortName = isFr ? slot.shortFr : slot.shortAr;
+
+            const statusText = isDone
+              ? isFr
+                ? isActive
+                  ? `${fullName} — En cours d'édition · ${slot.count} enregistré(s)`
+                  : `${fullName} — Prêt (${slot.count}) · Cliquer pour ouvrir`
+                : isActive
+                ? `${fullName} — قيد التحرير · ${slot.count} نسخة محفوظة`
+                : `${fullName} — منجز (${slot.count}) · انقر للفتح`
+              : isActive
+              ? isFr
+                ? `${fullName} — En cours de création`
+                : `${fullName} — نشط قيد التحرير`
+              : isFr
+              ? `${fullName} — Non créé · Cliquer pour générer`
+              : `${fullName} — غير منجز · انقر للإنشاء`;
+
+            const stateClass = isActive
+              ? isDone
+                ? "bg-teal-700 text-white border-teal-800 ring-2 ring-emerald-300/70 shadow-2xs"
+                : "bg-teal-700 text-white border-teal-800 ring-2 ring-teal-200 shadow-2xs"
+              : isDone
+              ? "bg-emerald-50/90 text-emerald-900 border-emerald-200 hover:bg-emerald-100/90 hover:border-emerald-300"
+              : "bg-white text-slate-600 border-dashed border-slate-300 hover:border-teal-400 hover:bg-slate-50 hover:text-slate-900";
 
             return (
               <button
                 key={slot.tabId}
                 type="button"
+                aria-current={isActive ? "step" : undefined}
+                aria-label={statusText}
+                title={statusText}
                 onClick={() => {
                   if (isDone && slot.latestRecord) {
                     onOpenSavedRecord(slot.latestRecord);
@@ -90,36 +126,32 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
                     onSelectTabToCreate(slot.tabId);
                   }
                 }}
-                title={
-                  isDone
-                    ? isFr
-                      ? `Ouvrir la dernière version (${slot.count})`
-                      : `فتح أحدث نسخة محفوظة (${slot.count})`
-                    : isFr
-                    ? `Générer ce document`
-                    : `الانتقال لتوليد هذه الوثيقة`
-                }
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold border transition cursor-pointer ${
-                  isDone
-                    ? isActive
-                      ? "bg-emerald-700 text-white border-emerald-800"
-                      : "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
-                    : isActive
-                    ? "bg-teal-700 text-white border-teal-800"
-                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900"
-                }`}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold border whitespace-nowrap shrink-0 transition-all cursor-pointer ${stateClass}`}
               >
                 {isDone ? (
-                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                  <CheckCircle2
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive ? "text-emerald-200" : "text-emerald-600"
+                    }`}
+                    strokeWidth={DESK_ICON_STROKE.CONTROL}
+                  />
+                ) : isActive ? (
+                  <EditingIcon
+                    className="w-3.5 h-3.5 text-teal-100 shrink-0"
+                    strokeWidth={DESK_ICON_STROKE.CONTROL}
+                  />
                 ) : (
-                  <CircleDashed className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                  <CircleDashed
+                    className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                    strokeWidth={DESK_ICON_STROKE.CONTROL}
+                  />
                 )}
-                <span>{isFr ? slot.labelFr : slot.labelAr}</span>
+                <span>{shortName}</span>
                 {slot.count > 1 && (
                   <span
-                    className={`px-1 rounded-full text-[9px] font-black tabular-nums ${
+                    className={`px-1 py-0.2 rounded-md text-[10px] font-mono font-black tabular-nums leading-tight ${
                       isActive
-                        ? "bg-white/25 text-white"
+                        ? "bg-white/20 text-white"
                         : "bg-emerald-200/80 text-emerald-950"
                     }`}
                   >

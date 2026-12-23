@@ -6101,13 +6101,28 @@ try {
   const stripSrc = fsMod.readFileSync("src/components/desk/ChapterBundleStrip.tsx", "utf8");
   const gridSrc = fsMod.readFileSync("src/components/desk/SavedDocumentsCardGrid.tsx", "utf8");
   const typesSrc = fsMod.readFileSync("src/components/desk/deskLibraryTypes.ts", "utf8");
+  const iconsSrc = fsMod.readFileSync("src/components/desk/deskIcons.ts", "utf8");
+  const modalSrc = fsMod.readFileSync("src/components/desk/TrackCurriculumModal.tsx", "utf8");
+  const deskWorkspaceSrc = fsMod.readFileSync("src/components/DeskLibraryWorkspace.tsx", "utf8");
   assert(
     stripSrc.includes("print:hidden no-print") &&
       gridSrc.includes("print:hidden no-print") &&
       !/\bany\b/.test(stripSrc) &&
       !/\bany\b/.test(gridSrc) &&
-      !/\bany\b/.test(typesSrc),
-    "ChapterBundleStrip & SavedDocumentsCardGrid isolate print output with print:hidden no-print and contain zero 'any' types"
+      !/\bany\b/.test(typesSrc) &&
+      !/\bany\b/.test(iconsSrc),
+    "ChapterBundleStrip, SavedDocumentsCardGrid, deskLibraryTypes & deskIcons isolate print output and contain zero 'any' types"
+  );
+  assert(
+    modalSrc.includes("print:hidden no-print") &&
+      modalSrc.includes('role="dialog"') &&
+      modalSrc.includes('aria-modal="true"') &&
+      modalSrc.includes("useMemo") &&
+      !/\bany\b/.test(modalSrc) &&
+      deskWorkspaceSrc.includes("TrackCurriculumModal") &&
+      deskWorkspaceSrc.includes("وضع الإشهاد — محاكاة الامتحان الجهوي") &&
+      deskWorkspaceSrc.includes("وضع الإشهاد — محاكاة الامتحان الوطني"),
+    "TrackCurriculumModal & Certification Exam Mode (1BAC Regional / 2BAC National) are wired cleanly with zero 'any' types and strict print isolation"
   );
 } catch (e: any) {
   assert(false, `Section 70 Desk Bundle & Card Grid test crashed: ${e.message}`);
