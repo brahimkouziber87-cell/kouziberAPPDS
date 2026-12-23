@@ -142,14 +142,14 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
                   />
                 ) : (
                   <CircleDashed
-                    className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                    className="w-3.5 h-3.5 text-slate-500 shrink-0"
                     strokeWidth={DESK_ICON_STROKE.CONTROL}
                   />
                 )}
                 <span>{shortName}</span>
                 {slot.count > 1 && (
                   <span
-                    className={`px-1 py-0.2 rounded-md text-[10px] font-mono font-black tabular-nums leading-tight ${
+                    className={`px-1 py-0.5 rounded-md text-[10px] font-mono font-black tabular-nums leading-tight ${
                       isActive
                         ? "bg-white/20 text-white"
                         : "bg-emerald-200/80 text-emerald-950"

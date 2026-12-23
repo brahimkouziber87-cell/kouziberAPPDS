@@ -2411,7 +2411,13 @@ function AppWorkspace() {
     setN3(20);
     setCustomDocTitle(meta.title);
     setCustomDocSubtitle(meta.subtitle);
-  }, [isDeskCertificationMode, deskCertKind, docLang, buildCertificationMeta]);
+  }, [
+    isDeskCertificationMode,
+    deskCertKind,
+    currentTrack.code,
+    docLang,
+    buildCertificationMeta,
+  ]);
 
   // اعتماد جميع دروس التصنيف المختار مباشرة في الوثيقة مع موازنة الأوزان إلى 100%
   const handleSelectAllFilteredTagLessons = (tagId: string) => {

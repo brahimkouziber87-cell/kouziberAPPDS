@@ -166,7 +166,7 @@ export const AdvancedToolsDrawer: React.FC<AdvancedToolsDrawerProps> = React.mem
           <div className="p-4 border-b border-slate-100 space-y-3 bg-slate-50">
             <div className="relative">
               <Search
-                className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-slate-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 strokeWidth={DESK_ICON_STROKE.CARD}
               />
               <input

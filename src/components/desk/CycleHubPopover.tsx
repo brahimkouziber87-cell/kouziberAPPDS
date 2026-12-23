@@ -232,7 +232,7 @@ export const CycleHubPopover: React.FC<CycleHubPopoverProps> = React.memo(
                             {isFr ? data.labelFr : data.labelAr}
                           </span>
                           <span
-                            className={`px-1.5 py-0.2 rounded border text-[9.5px] font-mono font-black shrink-0 ${getTrackStreamBadgeClass(
+                            className={`px-1.5 py-0.5 rounded border text-[9.5px] font-mono font-black shrink-0 ${getTrackStreamBadgeClass(
                               streamKind,
                               active
                             )}`}

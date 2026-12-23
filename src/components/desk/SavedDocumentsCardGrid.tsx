@@ -257,7 +257,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search
-                  className="w-3.5 h-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-3.5 h-3.5 text-slate-500 absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={DESK_ICON_STROKE.CONTROL}
                 />
                 <input
@@ -346,7 +346,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
           {/* شبكة البطاقات أو حالة الفراغ */}
           {filteredRecords.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300/90 bg-slate-50/70 py-12 px-4 text-center space-y-3">
-              <div className="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center mx-auto text-slate-400">
+              <div className="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center mx-auto text-slate-500">
                 {hasActiveFilters ? (
                   <EmptySearchIcon
                     className="w-5 h-5 text-teal-700"

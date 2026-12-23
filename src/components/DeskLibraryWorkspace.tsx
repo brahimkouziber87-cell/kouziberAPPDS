@@ -895,7 +895,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                             onChangeSemester(rec.semester);
                             onChangeSelectedLessonIdx(rec.lessonIdx);
                           }}
-                          className="w-full text-right rounded-lg bg-slate-50 hover:bg-teal-50/50 border border-slate-100 hover:border-teal-200 px-2.5 py-1.5 transition cursor-pointer"
+                          className="w-full text-start rounded-lg bg-slate-50 hover:bg-teal-50/50 border border-slate-100 hover:border-teal-200 px-2.5 py-1.5 transition cursor-pointer"
                         >
                           <div className="text-[11px] font-bold text-slate-800 line-clamp-1">
                             {rec.lessonTitleAr}
@@ -1181,7 +1181,11 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                           aria-expanded={showExtraSettings}
                           className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 transition cursor-pointer"
                         >
-                          <span>إعدادات إضافية (الترويسة، التمارين، القالب)</span>
+                          <span>
+                            {isFr
+                              ? "Options avancées (En-tête, Exercices, Modèle)"
+                              : "إعدادات إضافية (الترويسة، التمارين، القالب)"}
+                          </span>
                           {showExtraSettings ? (
                             <ChevronUp
                               className="w-3.5 h-3.5 text-slate-500"
@@ -1205,20 +1209,30 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                                     e.target.value as PrintLayoutTemplateId
                                   )
                                 }
-                                aria-label="قالب الفرض المحروس"
+                                aria-label={
+                                  isFr
+                                    ? "Modèle du devoir surveillé"
+                                    : "قالب الفرض المحروس"
+                                }
                                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900"
                               >
                                 <option value="KOUZIBER_PURPLE_MODERN_AB">
-                                  البنفسجي المزدوج A/B
+                                  {isFr
+                                    ? "Violet moderne double A/B"
+                                    : "البنفسجي المزدوج A/B"}
                                 </option>
                                 <option value="KOUZIBER_SARITH20_CIRCUIT">
-                                  Sarith20 المتجهي + المعلم
+                                  {isFr
+                                    ? "Sarith20 vectoriel + Repère"
+                                    : "Sarith20 المتجهي + المعلم"}
                                 </option>
                                 <option value="KOUZIBER_ARABESQUE_RIBBON">
-                                  الشريط الزخرفي (Alpha/Beta)
+                                  {isFr
+                                    ? "Ruban décoratif (Alpha/Beta)"
+                                    : "الشريط الزخرفي (Alpha/Beta)"}
                                 </option>
                                 <option value="STANDARD_ACADEMIC">
-                                  أكاديمي قياسي
+                                  {isFr ? "Académique standard" : "أكاديمي قياسي"}
                                 </option>
                               </select>
                             )}
@@ -1227,7 +1241,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                               activeTab === "COURS") && (
                               <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
                                 <span className="text-[11px] font-bold text-slate-700">
-                                  عدد التمارين
+                                  {isFr ? "Nombre d'exercices" : "عدد التمارين"}
                                 </span>
                                 <input
                                   type="number"
@@ -1254,7 +1268,11 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                                 onChange={(e) =>
                                   onChangeDmDueDate(e.target.value)
                                 }
-                                placeholder="تاريخ إرجاع الفرض المنزلي"
+                                placeholder={
+                                  isFr
+                                    ? "Date de remise du devoir maison"
+                                    : "تاريخ إرجاع الفرض المنزلي"
+                                }
                                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold"
                               />
                             )}
@@ -1264,21 +1282,27 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                                 type="text"
                                 value={prof}
                                 onChange={(e) => onChangeProf(e.target.value)}
-                                placeholder="اسم الأستاذ"
+                                placeholder={
+                                  isFr ? "Nom du professeur" : "اسم الأستاذ"
+                                }
                                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
                               />
                               <input
                                 type="text"
                                 value={year}
                                 onChange={(e) => onChangeYear(e.target.value)}
-                                placeholder="الموسم الدراسي"
+                                placeholder={
+                                  isFr ? "Année scolaire" : "الموسم الدراسي"
+                                }
                                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
                               />
                               <input
                                 type="text"
                                 value={school}
                                 onChange={(e) => onChangeSchool(e.target.value)}
-                                placeholder="اسم المؤسسة"
+                                placeholder={
+                                  isFr ? "Établissement" : "اسم المؤسسة"
+                                }
                                 className="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
                               />
                             </div>
