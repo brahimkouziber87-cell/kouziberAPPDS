@@ -70,22 +70,18 @@ import {
   Star,
   Split,
 } from "lucide-react";
-import { User } from "firebase/auth";
 import {
   BilingualLayout,
   BRANCH_COLOR_THEMES,
   BranchColorGradientMode,
   computeExactExerciseEffectiveWeights,
   CURRICULUM_DB,
-  CycleType,
-  DMSubType,
   DOC_FONT_OPTIONS,
   DocFontFamily,
   DocFontSize,
   DocLanguage,
   DSQuestionDensity,
   EducationSystem,
-  ExamModel,
   ExportFormat,
   normalizeExportFormat,
   GEOGEBRA_PRESET_LIBRARY,
@@ -106,7 +102,6 @@ import {
   LessonItem,
   lessonMatchesTagFilter,
   MISSION_SCHOOLS,
-  ModuleType,
   MOROCCAN_HEADER_SVG_FRAME_OPTIONS,
   MoroccanDSStructureMode,
   MoroccanQCMItem,
@@ -272,7 +267,6 @@ import { PythonAlgorithmPreset } from "./data/pythonAlgorithms";
 import { generateOverleafZipBundle } from "./utils/overleafZipExporter";
 import {
   deleteDriveDocument,
-  DriveFileItem,
   fetchSettingsFromDrive,
   getAccessToken,
   googleSignIn,
@@ -8055,7 +8049,7 @@ function AppWorkspace() {
             ∑
           </span>
           <span className="hidden sm:inline text-slate-100">
-            منصة الأستاذ إبراهيم كوزيبر — الرياضيات
+            منصة الأستاذ إبراهيم قزيبر — الرياضيات
           </span>
         </div>
 
@@ -8104,7 +8098,7 @@ function AppWorkspace() {
             isOpen={showAdvancedToolsDrawer}
             onClose={() => setShowAdvancedToolsDrawer(false)}
             tools={[
-              { id: "templates", labelAr: "قوالب الإخراج والطباعة", descAr: "قوالب كوزيبر الأصيلة والتخطيط الطباعي", category: "DAILY_PROD", onOpen: () => setShowPrintLayoutTemplatesModal(true) },
+              { id: "templates", labelAr: "قوالب الإخراج والطباعة", descAr: "قوالب قزيبر الأصيلة والتخطيط الطباعي", category: "DAILY_PROD", onOpen: () => setShowPrintLayoutTemplatesModal(true) },
               { id: "logo", labelAr: "أستوديو الشعار والهوية", descAr: "تخصيص شعار الأستاذ والعلامة المائية", category: "DAILY_PROD", onOpen: () => setShowLogoStudio(true) },
               { id: "calligraphy", labelAr: "محاكي الخط العربي والزخرفة", descAr: "تنسيق العناوين الرسمية والزخارف المغربية", category: "DAILY_PROD", onOpen: () => setShowCalligraphySimulator(true) },
               { id: "timetable", labelAr: "جدول الحصص الأسبوعي", descAr: "تدبير الحصص والمستويات والأقسام", category: "DAILY_PROD", onOpen: () => setIsWeeklyTimetableOpen(true) },

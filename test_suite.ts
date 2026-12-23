@@ -5816,7 +5816,7 @@ try {
   const gm = await import("./src/services/goldenModelsService.ts");
 
   const m1 = await gm.saveGoldenModel({
-    title: "نموذج فرض 1BAC SE — أسلوب كوزيبر",
+    title: "نموذج فرض 1BAC SE — أسلوب قزيبر",
     docType: "DS",
     trackCode: "1BAC_SE",
     language: "FR",

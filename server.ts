@@ -3,9 +3,8 @@ import http from "http";
 import path from "path";
 import { fileURLToPath } from "url";
 import { createServer as createViteServer } from "vite";
-import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import dotenv from "dotenv";
-import QRCode from "qrcode";
 import {
   securityAndCompressionMiddleware,
   createApiRateLimiter,

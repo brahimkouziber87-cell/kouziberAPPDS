@@ -425,7 +425,7 @@ export interface FichePreviewSheetProps {
 }
 
 /**
- * عارض الجذاذات التربوية (الكوزيبري cours.sty/Fiche Chapitre والرسمية OP 2007)
+ * عارض الجذاذات التربوية (القزيبري cours.sty/Fiche Chapitre والرسمية OP 2007)
  * مستخرج فعلياً ومحمّل كسولياً بـ React.lazy و React.memo.
  */
 export const FichePreviewSheet: React.FC<FichePreviewSheetProps> = React.memo(

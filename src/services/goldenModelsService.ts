@@ -2,7 +2,7 @@
  * خزنة النماذج المرجعية للأستاذ (Golden Models Vault)
  * Golden Models Vault Service — IndexedDB + localStorage/Memory Fallback + JSON Export/Import
  *
- * تحفظ نماذج الأستاذ إبراهيم كوزيبر المرجعية (.tex أو نصوص منظمة) مصنّفة حسب:
+ * تحفظ نماذج الأستاذ إبراهيم قزيبر المرجعية (.tex أو نصوص منظمة) مصنّفة حسب:
  * - نوع الوثيقة من الستة: COURS | FICHE | SERIE | DS | DM | SUMMARY
  * - المسلك/المستوى (trackCode أو ALL)
  * - اللغة (AR | FR | BILINGUAL)

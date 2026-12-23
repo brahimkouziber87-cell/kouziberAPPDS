@@ -114,7 +114,6 @@ export function createGenerateRouter(deps: GenerateRouterDeps): Router {
         dsQuestionDensity,
         modelChoice,
         goldenModelFewShot,
-        goldenModelMeta,
       } = req.body || {};
 
       const { sdkModel: targetModel, displayLabel: modelLabel } =

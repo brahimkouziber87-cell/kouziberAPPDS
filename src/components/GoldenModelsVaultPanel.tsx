@@ -267,7 +267,7 @@ export const GoldenModelsVaultPanel: React.FC<GoldenModelsVaultPanelProps> =
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="عنوان النموذج المرجعي (مثال: فرض 1BAC SE بنية كوزيبر)"
+                placeholder="عنوان النموذج المرجعي (مثال: فرض 1BAC SE بنية قزيبر)"
                 className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold"
               />
               <div className="grid grid-cols-3 gap-1.5">

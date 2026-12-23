@@ -1,5 +1,112 @@
 import type { NextFunction, Request, Response } from "express";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import zlib from "zlib";
+
+const FIREBASE_CERTS_URL =
+  "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
+
+let cachedFirebaseCerts: Record<string, string> | null = null;
+let cachedFirebaseCertsExpiresAt = 0;
+let cachedFirebaseProjectId: string | null | undefined = undefined;
+
+function getFirebaseProjectId(): string | null {
+  if (cachedFirebaseProjectId !== undefined) return cachedFirebaseProjectId;
+  const fromEnv = process.env.FIREBASE_PROJECT_ID?.trim();
+  if (fromEnv) {
+    cachedFirebaseProjectId = fromEnv;
+    return cachedFirebaseProjectId;
+  }
+  try {
+    const cfgPath = path.resolve(process.cwd(), "firebase-applet-config.json");
+    const parsed = JSON.parse(fs.readFileSync(cfgPath, "utf8")) as {
+      projectId?: string;
+    };
+    cachedFirebaseProjectId =
+      typeof parsed?.projectId === "string" && parsed.projectId.trim()
+        ? parsed.projectId.trim()
+        : null;
+  } catch {
+    cachedFirebaseProjectId = null;
+  }
+  return cachedFirebaseProjectId;
+}
+
+async function getFirebasePublicCerts(): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (cachedFirebaseCerts && now < cachedFirebaseCertsExpiresAt) {
+    return cachedFirebaseCerts;
+  }
+  const resp = await fetch(FIREBASE_CERTS_URL);
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch Firebase public keys (${resp.status})`);
+  }
+  const certs = (await resp.json()) as Record<string, string>;
+  const cacheControl = resp.headers.get("cache-control") || "";
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const ttlSec = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) : 3600;
+  cachedFirebaseCerts = certs;
+  cachedFirebaseCertsExpiresAt = now + ttlSec * 1000;
+  return certs;
+}
+
+async function verifyFirebaseIdToken(token: string): Promise<boolean> {
+  const parts = token.split(".");
+  if (parts.length !== 3 || token.length < 40) return false;
+  try {
+    const header = JSON.parse(
+      Buffer.from(parts[0], "base64url").toString("utf8")
+    ) as { alg?: string; kid?: string };
+    const payload = JSON.parse(
+      Buffer.from(parts[1], "base64url").toString("utf8")
+    ) as {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      exp?: number;
+      iat?: number;
+    };
+
+    if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
+      return false;
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (
+      typeof payload.sub !== "string" ||
+      payload.sub.length === 0 ||
+      payload.sub.length > 128 ||
+      typeof payload.exp !== "number" ||
+      payload.exp <= nowSec ||
+      typeof payload.iat !== "number" ||
+      payload.iat > nowSec + 300
+    ) {
+      return false;
+    }
+
+    const projectId = getFirebaseProjectId();
+    if (projectId) {
+      if (
+        payload.aud !== projectId ||
+        payload.iss !== `https://securetoken.google.com/${projectId}`
+      ) {
+        return false;
+      }
+    }
+
+    const certs = await getFirebasePublicCerts();
+    const certPem = certs[header.kid];
+    if (!certPem) return false;
+
+    const verifier = crypto.createVerify("RSA-SHA256");
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    verifier.end();
+    return verifier.verify(certPem, Buffer.from(parts[2], "base64url"));
+  } catch {
+    return false;
+  }
+}
 
 export interface RateLimiterOptions {
   windowMs: number;
@@ -126,7 +233,9 @@ export function securityAndCompressionMiddleware(
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
   const isProd = process.env.NODE_ENV === "production";
-  const frameAncestors = process.env.ALLOWED_FRAME_ANCESTORS?.trim() || (isProd ? "'self'" : "*");
+  const frameAncestors =
+    process.env.ALLOWED_FRAME_ANCESTORS?.trim() ||
+    (isProd ? "'self' https://aistudio.google.com https://*.googleusercontent.com" : "*");
   const scriptSrc = isProd
     ? "script-src 'self' 'unsafe-inline' https:"
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:";
@@ -161,11 +270,11 @@ export function securityAndCompressionMiddleware(
 }
 
 /**
- * وسيط تحقق اختياري عبر Firebase ID Token لمسارات الذكاء الاصطناعي في الإنتاج العمومي.
+ * وسيط تحقق اختياري عبر التوقيع التشفيري لـ Firebase ID Token لمسارات الذكاء الاصطناعي في الإنتاج العمومي.
  * يعمل فقط عند ضبط REQUIRE_FIREBASE_AUTH=true؛ ويبقى الوضع المحلي/التطويري سلساً دون انقطاع.
  */
 export function createOptionalFirebaseAuthMiddleware() {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const requireAuth = process.env.REQUIRE_FIREBASE_AUTH === "true";
     if (!requireAuth) {
       return next();
@@ -178,11 +287,11 @@ export function createOptionalFirebaseAuthMiddleware() {
       });
     }
     const token = authHeader.slice(7).trim();
-    const parts = token.split(".");
-    if (parts.length !== 3 || token.length < 40) {
+    const isValid = await verifyFirebaseIdToken(token);
+    if (!isValid) {
       return res.status(401).json({
         success: false,
-        error: "صيغة رمز Firebase ID Token غير صالحة.",
+        error: "رمز Firebase ID Token غير صالح أو منتهي الصلاحية.",
       });
     }
     return next();

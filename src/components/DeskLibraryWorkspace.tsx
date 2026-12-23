@@ -26,7 +26,6 @@ import {
   ZoomIn,
 } from "lucide-react";
 import {
-  CURRICULUM_DB,
   DMSubType,
   DocLanguage,
   ExamModel,
