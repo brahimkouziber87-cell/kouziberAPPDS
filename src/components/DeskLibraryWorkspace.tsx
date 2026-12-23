@@ -9,7 +9,6 @@ import {
   FileCode2,
   FileSpreadsheet,
   FileText,
-  FolderHeart,
   GraduationCap,
   Layers,
   PanelRightClose,
@@ -19,7 +18,6 @@ import {
   Search,
   Sparkles,
   Star,
-  Trash2,
   ZoomIn,
 } from "lucide-react";
 import {
@@ -42,7 +40,15 @@ import {
   GoldenModelRecord,
   findBestGoldenModel,
 } from "../services/goldenModelsService";
+import {
+  deletePedagogicalRecord,
+  listPedagogicalRecords,
+  savePedagogicalRecord,
+} from "../utils/pedagogicalIndexedDbEngine";
 import GoldenModelsVaultPanel from "./GoldenModelsVaultPanel";
+import ChapterBundleStrip from "./desk/ChapterBundleStrip";
+import SavedDocumentsCardGrid from "./desk/SavedDocumentsCardGrid";
+import { mergeSavedDocumentSources } from "./desk/deskLibraryTypes";
 
 export type DeskTabId =
   | "COURS"
@@ -176,7 +182,6 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
   }) => {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [curriculumSearch, setCurriculumSearch] = useState("");
-    const [libraryQuery, setLibraryQuery] = useState("");
     const [showExtraSettings, setShowExtraSettings] = useState(false);
     const [showVaultPanel, setShowVaultPanel] = useState(false);
     const [zoomMode, setZoomMode] = useState<PreviewZoomMode>("FIT");
@@ -322,19 +327,56 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
         );
     }, [allTrackLessons, curriculumSearch, currentTrack.labelAr, currentTrack.code]);
 
-    const filteredLibrary = useMemo(() => {
-      const q = libraryQuery.trim().toLowerCase();
-      if (!q) return savedItems.slice(0, 8);
-      return savedItems.filter((item) =>
-        `${item.titleAr} ${item.titleFr} ${item.trackCode} ${item.examKey}`
-          .toLowerCase()
-          .includes(q)
-      );
-    }, [savedItems, libraryQuery]);
+    const persistMirrorList = (list: SavedExamRecord[]) => {
+      try {
+        window.localStorage.setItem(LOCAL_MIRROR_KEY, JSON.stringify(list));
+      } catch {
+        // ignore storage quota errors
+      }
+    };
+
+    // مزامنة مصدر الحقيقة الموحد مع IndexedDB (unit_dossiers) عند التحميل
+    useEffect(() => {
+      let alive = true;
+      listPedagogicalRecords<SavedExamRecord>("unit_dossiers")
+        .then((idbList) => {
+          if (!alive) return;
+          const payloads = idbList
+            .map((entry) => entry.payload)
+            .filter((p): p is SavedExamRecord => Boolean(p && p.id && p.trackCode));
+          const merged = mergeSavedDocumentSources(
+            payloads,
+            loadLocalSavedExamsMirror()
+          );
+          setSavedItems(merged);
+        })
+        .catch(() => {
+          // keep local mirror fallback silently
+        });
+      return () => {
+        alive = false;
+      };
+    }, []);
 
     const handleQuickSave = () => {
       onSaveToLibrary();
-      setSavedItems(loadLocalSavedExamsMirror());
+      const latestMirror = loadLocalSavedExamsMirror();
+      const newest = latestMirror[0];
+      const merged = mergeSavedDocumentSources(
+        newest ? [newest] : [],
+        savedItems.length > 0 ? [...latestMirror, ...savedItems] : latestMirror
+      );
+      setSavedItems(merged);
+      if (newest) {
+        void savePedagogicalRecord<SavedExamRecord>({
+          storeName: "unit_dossiers",
+          id: newest.id,
+          titleAr: newest.titleAr,
+          trackCode: newest.trackCode,
+          lessonId: `${newest.trackCode}_S${newest.semester}_${newest.examKey}`,
+          payload: newest,
+        });
+      }
       setSaveFeedback(true);
       setTimeout(() => setSaveFeedback(false), 2200);
     };
@@ -342,12 +384,50 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
     const handleRemoveSaved = (id: string) => {
       const next = savedItems.filter((x) => x.id !== id);
       setSavedItems(next);
-      try {
-        window.localStorage.setItem(LOCAL_MIRROR_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage quota errors
-      }
+      persistMirrorList(next);
+      void deletePedagogicalRecord("unit_dossiers", id);
     };
+
+    const handleDuplicateSaved = (rec: SavedExamRecord) => {
+      const nowIso = new Date().toISOString();
+      const copyRecord: SavedExamRecord = {
+        ...rec,
+        id: `copy_${rec.trackCode}_${Date.now()}`,
+        titleAr: rec.titleAr.startsWith("نسخة - ")
+          ? rec.titleAr
+          : `نسخة - ${rec.titleAr}`,
+        titleFr: rec.titleFr.startsWith("Copie - ")
+          ? rec.titleFr
+          : `Copie - ${rec.titleFr}`,
+        createdAtIso: nowIso,
+        updatedAtIso: nowIso,
+        syncedToCloud: false,
+      };
+      const next = [copyRecord, ...savedItems];
+      setSavedItems(next);
+      persistMirrorList(next);
+      void savePedagogicalRecord<SavedExamRecord>({
+        storeName: "unit_dossiers",
+        id: copyRecord.id,
+        titleAr: copyRecord.titleAr,
+        trackCode: copyRecord.trackCode,
+        lessonId: `${copyRecord.trackCode}_S${copyRecord.semester}_${copyRecord.examKey}`,
+        payload: copyRecord,
+      });
+      setSaveFeedback(true);
+      setTimeout(() => setSaveFeedback(false), 1800);
+    };
+
+    const handlePrintSaved = (rec: SavedExamRecord) => {
+      onLoadSavedExam(rec);
+      window.setTimeout(() => {
+        window.print();
+      }, 280);
+    };
+
+    const currentLessonObj = allTrackLessons[selectedLessonIdx];
+    const currentLessonAr = currentLessonObj?.lessonAr || "";
+    const currentLessonFr = currentLessonObj?.lessonFr || "";
 
     const handleJumpToVault = () => {
       setShowVaultPanel(true);
@@ -517,72 +597,33 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
               </div>
             )}
 
-            {/* مكتبتي المحفوظة */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <div className="flex items-center gap-1.5">
-                  <FolderHeart className="w-4 h-4 text-teal-700" />
-                  <h2 className="text-xs font-black text-slate-900">
-                    مكتبتي
-                  </h2>
-                </div>
-                <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
-                  {savedItems.length}
-                </span>
-              </div>
-
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={libraryQuery}
-                  onChange={(e) => setLibraryQuery(e.target.value)}
-                  placeholder="بحث في وثائقي..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-2.5 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-teal-600"
-                />
-              </div>
-
-              <div className="max-h-[200px] overflow-y-auto space-y-1.5 pl-0.5">
-                {filteredLibrary.length === 0 ? (
-                  <div className="text-center py-4 text-[11px] text-slate-400 font-semibold">
-                    لا توجد وثائق محفوظة بعد.
-                  </div>
-                ) : (
-                  filteredLibrary.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-slate-200 hover:border-teal-400 bg-slate-50/70 hover:bg-teal-50/40 p-2 transition flex items-start justify-between gap-1.5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onLoadSavedExam(item)}
-                        className="text-right flex-1 space-y-0.5 cursor-pointer min-w-0"
-                      >
-                        <div className="text-[11px] font-black text-slate-900 line-clamp-1">
-                          {item.titleAr}
-                        </div>
-                        <div className="text-[10px] text-slate-500 font-semibold">
-                          {item.trackCode} · S{item.semester} · {item.examModel}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSaved(item.id)}
-                        className="p-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer shrink-0"
-                        title="حذف من المكتبة"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+            {/* مكتبتي المحفوظة بنظام البطاقات السريعة */}
+            <SavedDocumentsCardGrid
+              records={savedItems}
+              currentTrackCode={selectedTrackCode}
+              currentLessonAr={currentLessonAr}
+              currentLessonFr={currentLessonFr}
+              docLang={docLang}
+              onOpenRecord={onLoadSavedExam}
+              onPrintRecord={handlePrintSaved}
+              onDuplicateRecord={handleDuplicateSaved}
+              onDeleteRecord={handleRemoveSaved}
+            />
           </aside>
         )}
 
-        {/* العمود الأوسط (30%): 6 تبويبات + 4 إعدادات أساسية ظاهرة + إعدادات إضافية مطوية */}
+        {/* العمود الأوسط (30%): شريط حزمة الدرس + 6 تبويبات + 4 إعدادات أساسية ظاهرة */}
         <section className="space-y-3 min-w-0 print:hidden no-print">
+          <ChapterBundleStrip
+            records={savedItems}
+            trackCode={selectedTrackCode}
+            lessonTitleAr={currentLessonAr}
+            lessonTitleFr={currentLessonFr}
+            activeTab={activeTab}
+            docLang={docLang}
+            onOpenSavedRecord={onLoadSavedExam}
+            onSelectTabToCreate={handleSelectTab}
+          />
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">

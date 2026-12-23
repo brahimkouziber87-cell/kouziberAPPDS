@@ -6020,6 +6020,100 @@ try {
 }
 
 
+// --- 70. Desk Mode Chapter Bundle Strip & Saved Documents Card Grid ---
+console.log("\n--- 70. Testing Desk Mode Chapter Bundle Strip & Saved Documents Card Grid ---");
+try {
+  const fsMod = await import("node:fs");
+  const deskTypes = await import("./src/components/desk/deskLibraryTypes.ts");
+
+  const makeRec = (overrides: Record<string, unknown>) => ({
+    id: "r1",
+    ownerId: "local",
+    ownerEmail: "prof@men.gov.ma",
+    titleAr: "فرض محروس - المتتاليات العددية",
+    titleFr: "DS - Suites numériques",
+    documentType: "DS_142_08",
+    trackCode: "1BAC_SE",
+    trackLabelAr: "الأولى باك علوم تجريبية",
+    semester: 1,
+    examKey: "DS1",
+    examModel: "A",
+    duration: "2h",
+    totalPoints: 20,
+    totalQuestions: 4,
+    totalSubQuestions: 8,
+    n1: 40,
+    n2: 40,
+    n3: 20,
+    school: "Lycée",
+    professor: "Prof",
+    academicYear: "2026/2027",
+    latexSource: "\\section*{التمرين 1}",
+    lessonsJson: JSON.stringify([{ lessonAr: "المتتاليات العددية", lessonFr: "Suites numériques" }]),
+    isFavorite: false,
+    sourceOrigin: "STUDIO_GENERATED",
+    createdAtIso: "2026-12-01T10:00:00.000Z",
+    updatedAtIso: "2026-12-01T10:00:00.000Z",
+    ...overrides,
+  });
+
+  const sampleRecords: any[] = [
+    makeRec({ id: "ds_old", updatedAtIso: "2026-12-01T10:00:00.000Z" }),
+    makeRec({ id: "ds_new", updatedAtIso: "2026-12-10T10:00:00.000Z" }),
+    makeRec({
+      id: "cours_1",
+      documentType: "FICHE_OP2007",
+      titleAr: "درس المتتاليات العددية",
+      titleFr: "Cours Suites",
+      examKey: "COURS",
+    }),
+    makeRec({
+      id: "summary_1",
+      documentType: "FICHE_OP2007",
+      titleAr: "ملخص المتتاليات العددية",
+      titleFr: "Résumé Suites",
+      examKey: "SUMMARY",
+    }),
+  ];
+
+  const merged = deskTypes.mergeSavedDocumentSources(sampleRecords.slice(0, 2), sampleRecords);
+  assert(
+    merged.length === 4 && merged[0].id === "ds_new",
+    "mergeSavedDocumentSources deduplicates by id and sorts newest first"
+  );
+
+  const bundle = deskTypes.computeChapterBundleStatus(
+    sampleRecords,
+    "1BAC_SE",
+    "المتتاليات العددية",
+    "Suites numériques"
+  );
+  const dsSlot = bundle.slots.find((s) => s.tabId === "DS");
+  assert(
+    bundle.totalCount === 6 &&
+      bundle.completedCount === 3 &&
+      bundle.progressPercent === 50 &&
+      dsSlot?.count === 2 &&
+      dsSlot.latestRecord?.id === "ds_new",
+    "computeChapterBundleStatus accurately computes 3/6 (50%), ×2 DS count, and latest record selection"
+  );
+
+  const stripSrc = fsMod.readFileSync("src/components/desk/ChapterBundleStrip.tsx", "utf8");
+  const gridSrc = fsMod.readFileSync("src/components/desk/SavedDocumentsCardGrid.tsx", "utf8");
+  const typesSrc = fsMod.readFileSync("src/components/desk/deskLibraryTypes.ts", "utf8");
+  assert(
+    stripSrc.includes("print:hidden no-print") &&
+      gridSrc.includes("print:hidden no-print") &&
+      !/\bany\b/.test(stripSrc) &&
+      !/\bany\b/.test(gridSrc) &&
+      !/\bany\b/.test(typesSrc),
+    "ChapterBundleStrip & SavedDocumentsCardGrid isolate print output with print:hidden no-print and contain zero 'any' types"
+  );
+} catch (e: any) {
+  assert(false, `Section 70 Desk Bundle & Card Grid test crashed: ${e.message}`);
+}
+
+
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);
 console.log("=================================================");
