@@ -939,22 +939,33 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> = React.m
               )}
             </span>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                title="طباعة متجهية نظيفة عبر المتصفح (Save as PDF) بهوامش A4 وترقيم تلقائي"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>طباعة / PDF متجهي</span>
+              </button>
               <button
                 type="button"
                 onClick={onTriggerVectorPdf}
-                className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-black flex items-center gap-1.5 transition cursor-pointer"
+                title="PDF مصوّر (للأرشفة / QR) عبر jsPDF"
               >
-                <Printer className="w-3.5 h-3.5" />
-                <span>PDF متجهي</span>
+                <FileText className="w-3.5 h-3.5 text-teal-700" />
+                <span>PDF مصوّر (QR)</span>
               </button>
               <button
                 type="button"
                 onClick={onExportXeLatex}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-black flex items-center gap-1.5 transition cursor-pointer"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-black flex items-center gap-1.5 transition cursor-pointer"
+                title="تصدير مشروع XeLaTeX جاهز لـ Overleaf"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
-                <span>XeLaTeX</span>
+                <span>XeLaTeX / Overleaf</span>
               </button>
               <button
                 type="button"
