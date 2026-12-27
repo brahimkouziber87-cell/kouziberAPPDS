@@ -40,6 +40,18 @@ import {
   secureSetItem,
   isEncryptedPayload,
 } from "./cryptoStorage";
+import {
+  listPedagogicalRecords,
+  savePedagogicalRecord,
+} from "./pedagogicalIndexedDbEngine";
+import {
+  listGoldenModels,
+  saveGoldenModel,
+  type GoldenModelDocType,
+  type GoldenModelLanguage,
+  type GoldenModelRecord,
+} from "../services/goldenModelsService";
+import type { SavedExamRecord } from "../services/firebaseExamsService";
 
 export interface ExamConfigBlueprintJSON {
   meta: {
@@ -200,6 +212,8 @@ const PORTABLE_STORAGE_KEYS_PREFIXES = [
   "prof_math_",
   "spec_matrix_2d_",
   "student_eval_",
+  "kouziber_",
+  "math_platform_",
 ];
 
 export function capturePortableLocalStorageSnapshot(): Record<string, string> {
@@ -319,6 +333,9 @@ export async function loadExamArchivesFromIndexedDB(): Promise<
   SavedLocalConfigPreset[]
 > {
   const localList = loadSavedConfigVault();
+  if (typeof window === "undefined" || !window.indexedDB) {
+    return localList;
+  }
   try {
     const db = await openStudioIndexedDB();
     const idbList = await new Promise<SavedLocalConfigPreset[]>(
@@ -368,28 +385,348 @@ export async function deleteExamArchiveFromIndexedDB(
   return deleteConfigFromLocalVault(id);
 }
 
+export interface FullWorkspaceBackupJSON {
+  appIdentifier: "pedagogical-math-studio-lycee";
+  exportType: "FULL_ARCHIVES_BACKUP";
+  schemaVersion: "4.0.0" | "3.0.0";
+  exportedAt: string;
+  totalArchives: number;
+  totalUnitDossiers: number;
+  totalGoldenModels: number;
+  currentWorkspace: ExamConfigBlueprintJSON | null;
+  localStorageSnapshot: Record<string, string>;
+  archives: SavedLocalConfigPreset[];
+  unitDossiers: SavedExamRecord[];
+  goldenModels: GoldenModelRecord[];
+}
+
+export interface FullWorkspaceRestoreSummary {
+  valid: boolean;
+  schemaVersion: string;
+  restoredUnitDossiersCount: number;
+  restoredGoldenModelsCount: number;
+  restoredArchivesCount: number;
+  restoredLocalStorageKeysCount: number;
+  errors: string[];
+}
+
 /**
- * تصدير الأرشيف الكامل لجميع فروض الأستاذ + حالة مساحة العمل الحالية كملف JSON مجمع للنسخ الاحتياطي
+ * تجميع الحمولة الشاملة للنسخ الاحتياطي (الأرشيفات + مكتبة الوثائق unit_dossiers + خزنة النماذج المرجعية golden_models + لقطة localStorage)
+ */
+export async function buildFullWorkspaceBackupPayload(
+  currentWorkspaceBlueprint?: ExamConfigBlueprintJSON
+): Promise<FullWorkspaceBackupJSON> {
+  const [archives, idbDossiers, goldenModels] = await Promise.all([
+    loadExamArchivesFromIndexedDB(),
+    listPedagogicalRecords<SavedExamRecord>("unit_dossiers").catch(() => []),
+    listGoldenModels().catch(() => []),
+  ]);
+
+  const dossierMap = new Map<string, SavedExamRecord>();
+  if (typeof window !== "undefined" && window.localStorage) {
+    try {
+      const rawMirror = window.localStorage.getItem(
+        "math_platform_firebase_exams_mirror_v1"
+      );
+      if (rawMirror) {
+        const parsedMirror: unknown = JSON.parse(rawMirror);
+        if (Array.isArray(parsedMirror)) {
+          for (const rec of parsedMirror) {
+            if (rec && typeof rec === "object" && "id" in rec && "trackCode" in rec) {
+              const typed = rec as SavedExamRecord;
+              if (typed.id && typed.trackCode) {
+                dossierMap.set(typed.id, typed);
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore local mirror read error
+    }
+  }
+
+  for (const entry of idbDossiers) {
+    const payload = entry?.payload;
+    if (payload && payload.id && payload.trackCode) {
+      const prev = dossierMap.get(payload.id);
+      if (
+        !prev ||
+        (payload.updatedAtIso || payload.createdAtIso || "").localeCompare(
+          prev.updatedAtIso || prev.createdAtIso || ""
+        ) >= 0
+      ) {
+        dossierMap.set(payload.id, payload);
+      }
+    }
+  }
+
+  const unitDossiers = Array.from(dossierMap.values()).sort((a, b) =>
+    (b.updatedAtIso || b.createdAtIso || "").localeCompare(
+      a.updatedAtIso || a.createdAtIso || ""
+    )
+  );
+
+  return {
+    appIdentifier: "pedagogical-math-studio-lycee",
+    exportType: "FULL_ARCHIVES_BACKUP",
+    schemaVersion: "4.0.0",
+    exportedAt: new Date().toISOString(),
+    totalArchives: archives.length,
+    totalUnitDossiers: unitDossiers.length,
+    totalGoldenModels: goldenModels.length,
+    currentWorkspace: currentWorkspaceBlueprint || null,
+    localStorageSnapshot: capturePortableLocalStorageSnapshot(),
+    archives,
+    unitDossiers,
+    goldenModels,
+  };
+}
+
+/**
+ * استرجاع شامل ومتوافق خلفياً (يدعم v4.0.0 الشامل وملفات v3.0.0 القديمة وملفات خزنة النماذج المستقلة)
+ */
+export async function restoreFullWorkspaceBackupPayload(
+  rawInput: unknown
+): Promise<FullWorkspaceRestoreSummary> {
+  if (!rawInput || typeof rawInput !== "object") {
+    return {
+      valid: false,
+      schemaVersion: "unknown",
+      restoredUnitDossiersCount: 0,
+      restoredGoldenModelsCount: 0,
+      restoredArchivesCount: 0,
+      restoredLocalStorageKeysCount: 0,
+      errors: ["ملف النسخة الاحتياطية غير صالح أو فارغ."],
+    };
+  }
+
+  const obj = rawInput as Record<string, unknown>;
+  const isFullBackup =
+    obj.exportType === "FULL_ARCHIVES_BACKUP" ||
+    obj.appIdentifier === "pedagogical-math-studio-lycee" ||
+    Array.isArray(obj.unitDossiers) ||
+    Array.isArray(obj.archives);
+  const isStandaloneGoldenVault =
+    obj.schema === "kouziber-golden-models-v1" && Array.isArray(obj.models);
+
+  if (!isFullBackup && !isStandaloneGoldenVault) {
+    return {
+      valid: false,
+      schemaVersion: "unknown",
+      restoredUnitDossiersCount: 0,
+      restoredGoldenModelsCount: 0,
+      restoredArchivesCount: 0,
+      restoredLocalStorageKeysCount: 0,
+      errors: [
+        "هذا الملف لا يطابق صيغة النسخ الاحتياطي الشامل لمنصة الرياضيات.",
+      ],
+    };
+  }
+
+  const schemaVersion =
+    typeof obj.schemaVersion === "string"
+      ? obj.schemaVersion
+      : isStandaloneGoldenVault
+      ? "kouziber-golden-models-v1"
+      : "3.0.0";
+
+  let restoredLocalStorageKeysCount = 0;
+  if (
+    obj.localStorageSnapshot &&
+    typeof obj.localStorageSnapshot === "object"
+  ) {
+    restoredLocalStorageKeysCount = restorePortableLocalStorageSnapshot(
+      obj.localStorageSnapshot as Record<string, string>
+    );
+  }
+
+  let restoredArchivesCount = 0;
+  if (Array.isArray(obj.archives) && obj.archives.length > 0) {
+    const validPresets = obj.archives.filter(
+      (p): p is SavedLocalConfigPreset =>
+        Boolean(p && typeof p === "object" && "id" in p && "blueprint" in p)
+    );
+    if (validPresets.length > 0) {
+      await importArchivesBatchToIndexedDB(validPresets);
+      restoredArchivesCount = validPresets.length;
+    }
+  }
+
+  // استخراج وثائق المكتب المحفوظة (من الحقل الصريح unitDossiers أو من مرآة localStorage في نسخ v3.0.0 القديمة)
+  const incomingDossiers: SavedExamRecord[] = [];
+  if (Array.isArray(obj.unitDossiers)) {
+    for (const item of obj.unitDossiers) {
+      if (!item || typeof item !== "object") continue;
+      const candidate =
+        "payload" in item &&
+        (item as { payload?: unknown }).payload &&
+        typeof (item as { payload?: unknown }).payload === "object"
+          ? ((item as { payload: SavedExamRecord }).payload)
+          : (item as SavedExamRecord);
+      if (
+        typeof candidate.id === "string" &&
+        candidate.id &&
+        typeof candidate.trackCode === "string" &&
+        candidate.trackCode
+      ) {
+        incomingDossiers.push(candidate);
+      }
+    }
+  } else if (
+    obj.localStorageSnapshot &&
+    typeof obj.localStorageSnapshot === "object"
+  ) {
+    const legacyRaw = (obj.localStorageSnapshot as Record<string, unknown>)[
+      "math_platform_firebase_exams_mirror_v1"
+    ];
+    if (typeof legacyRaw === "string") {
+      try {
+        const parsedLegacy: unknown = JSON.parse(legacyRaw);
+        if (Array.isArray(parsedLegacy)) {
+          for (const item of parsedLegacy) {
+            if (
+              item &&
+              typeof item === "object" &&
+              typeof (item as SavedExamRecord).id === "string" &&
+              typeof (item as SavedExamRecord).trackCode === "string"
+            ) {
+              incomingDossiers.push(item as SavedExamRecord);
+            }
+          }
+        }
+      } catch {
+        // ignore malformed legacy mirror
+      }
+    }
+  }
+
+  let restoredUnitDossiersCount = 0;
+  if (incomingDossiers.length > 0) {
+    const mergedById = new Map<string, SavedExamRecord>();
+    if (typeof window !== "undefined" && window.localStorage) {
+      try {
+        const rawExisting = window.localStorage.getItem(
+          "math_platform_firebase_exams_mirror_v1"
+        );
+        if (rawExisting) {
+          const parsedExisting: unknown = JSON.parse(rawExisting);
+          if (Array.isArray(parsedExisting)) {
+            for (const existing of parsedExisting) {
+              if (
+                existing &&
+                typeof existing === "object" &&
+                typeof (existing as SavedExamRecord).id === "string"
+              ) {
+                mergedById.set(
+                  (existing as SavedExamRecord).id,
+                  existing as SavedExamRecord
+                );
+              }
+            }
+          }
+        }
+      } catch {
+        // ignore storage read error
+      }
+    }
+    for (const rec of incomingDossiers) {
+      await savePedagogicalRecord<SavedExamRecord>({
+        storeName: "unit_dossiers",
+        id: rec.id,
+        titleAr: rec.titleAr || "وثيقة مسترجعة",
+        trackCode: rec.trackCode,
+        lessonId: `${rec.trackCode}_S${rec.semester || 1}_${rec.examKey || "DS1"}`,
+        payload: rec,
+      });
+      mergedById.set(rec.id, rec);
+      restoredUnitDossiersCount++;
+    }
+    if (typeof window !== "undefined" && window.localStorage) {
+      try {
+        const mergedMirror = Array.from(mergedById.values()).sort((a, b) =>
+          (b.updatedAtIso || b.createdAtIso || "").localeCompare(
+            a.updatedAtIso || a.createdAtIso || ""
+          )
+        );
+        window.localStorage.setItem(
+          "math_platform_firebase_exams_mirror_v1",
+          JSON.stringify(mergedMirror)
+        );
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  }
+
+  const rawGoldenList = Array.isArray(obj.goldenModels)
+    ? obj.goldenModels
+    : isStandaloneGoldenVault && Array.isArray(obj.models)
+    ? obj.models
+    : [];
+
+  const validDocTypes: readonly GoldenModelDocType[] = [
+    "COURS",
+    "FICHE",
+    "SERIE",
+    "DS",
+    "DM",
+    "SUMMARY",
+  ];
+  const validLangs: readonly GoldenModelLanguage[] = ["AR", "FR", "BILINGUAL"];
+
+  let restoredGoldenModelsCount = 0;
+  for (const rawModel of rawGoldenList) {
+    if (!rawModel || typeof rawModel !== "object") continue;
+    const m = rawModel as Partial<GoldenModelRecord>;
+    if (typeof m.content !== "string" || !m.content.trim()) continue;
+    const safeDocType: GoldenModelDocType =
+      typeof m.docType === "string" &&
+      (validDocTypes as readonly string[]).includes(m.docType)
+        ? (m.docType as GoldenModelDocType)
+        : "DS";
+    const safeLang: GoldenModelLanguage =
+      typeof m.language === "string" &&
+      (validLangs as readonly string[]).includes(m.language)
+        ? (m.language as GoldenModelLanguage)
+        : "FR";
+    await saveGoldenModel({
+      id: typeof m.id === "string" && m.id ? m.id : undefined,
+      title: String(m.title || "نموذج مرجعي مسترجع"),
+      docType: safeDocType,
+      trackCode: String(m.trackCode || "ALL"),
+      language: safeLang,
+      format: m.format === "TEXT" ? "TEXT" : "LATEX",
+      content: m.content,
+      notes: typeof m.notes === "string" ? m.notes : undefined,
+      isFavorite: Boolean(m.isFavorite),
+      isDefault: Boolean(m.isDefault),
+    });
+    restoredGoldenModelsCount++;
+  }
+
+  return {
+    valid: true,
+    schemaVersion,
+    restoredUnitDossiersCount,
+    restoredGoldenModelsCount,
+    restoredArchivesCount,
+    restoredLocalStorageKeysCount,
+    errors: [],
+  };
+}
+
+/**
+ * تصدير الأرشيف الكامل لجميع فروض ووثائق الأستاذ + خزنة النماذج المرجعية + حالة مساحة العمل الحالية كملف JSON مجمع للنسخ الاحتياطي
  */
 export async function exportAllArchivesBackupJSON(
   currentWorkspaceBlueprint?: ExamConfigBlueprintJSON
 ): Promise<void> {
-  const archives = await loadExamArchivesFromIndexedDB();
-  const dateStr = new Date().toISOString().slice(0, 10);
-  const jsonString = JSON.stringify(
-    {
-      appIdentifier: "pedagogical-math-studio-lycee",
-      exportType: "FULL_ARCHIVES_BACKUP",
-      schemaVersion: "3.0.0",
-      exportedAt: new Date().toISOString(),
-      totalArchives: archives.length,
-      currentWorkspace: currentWorkspaceBlueprint || null,
-      localStorageSnapshot: capturePortableLocalStorageSnapshot(),
-      archives,
-    },
-    null,
-    2
+  const payload = await buildFullWorkspaceBackupPayload(
+    currentWorkspaceBlueprint
   );
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const jsonString = JSON.stringify(payload, null, 2);
   const blob = new Blob([jsonString], {
     type: "application/json;charset=utf-8",
   });

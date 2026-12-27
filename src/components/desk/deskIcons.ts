@@ -30,6 +30,7 @@ import {
   Save,
   SearchX,
   Trash2,
+  Upload,
   UserCheck,
   Wrench,
 } from "lucide-react";
@@ -147,6 +148,8 @@ export const DESK_ACTION_ICONS = {
   library: FolderHeart,
   curriculumMap: Map,
   certification: Award,
+  backupExport: Download,
+  backupImport: Upload,
 } as const satisfies Record<string, LucideIcon>;
 
 export function getDeskDocIconSpec(tabId: DeskDocumentTabId): DeskIconSpec {

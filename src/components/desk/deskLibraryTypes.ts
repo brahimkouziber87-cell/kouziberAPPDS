@@ -47,9 +47,35 @@ interface LessonJsonPreview {
   lessonFr?: unknown;
 }
 
+const VALID_DESK_TAB_IDS: readonly DeskDocumentTabId[] = [
+  "COURS",
+  "SUMMARY",
+  "FICHE",
+  "SERIE",
+  "DS",
+  "DM",
+];
+
+export function isValidDeskDocumentTabId(
+  value: unknown
+): value is DeskDocumentTabId {
+  return (
+    typeof value === "string" &&
+    (VALID_DESK_TAB_IDS as readonly string[]).includes(value)
+  );
+}
+
+export function getTabLabelFr(tabId: DeskDocumentTabId): string {
+  const found = DESK_BUNDLE_ORDER.find((t) => t.id === tabId);
+  return found ? found.labelFr : tabId;
+}
+
 export function inferDeskTabFromSavedExam(
   record: SavedExamRecord
 ): DeskDocumentTabId {
+  if (isValidDeskDocumentTabId(record.deskTabId)) {
+    return record.deskTabId;
+  }
   const combined = `${record.titleAr} ${record.titleFr} ${record.examKey}`.toLowerCase();
   if (record.documentType === "DM_SERIE") {
     if (
@@ -73,6 +99,7 @@ export function inferDeskTabFromSavedExam(
       return "SUMMARY";
     }
     if (
+      record.printLayoutTemplateId === "KOUZIBER_COURS_STY" ||
       combined.includes("درس") ||
       combined.includes("كراسة") ||
       combined.includes("cours")
@@ -85,6 +112,8 @@ export function inferDeskTabFromSavedExam(
 }
 
 export function inferSavedDocLang(record: SavedExamRecord): "AR" | "BIOF" {
+  if (record.docLang === "FR") return "BIOF";
+  if (record.docLang === "AR") return "AR";
   const source = `${record.titleAr} ${record.latexSource.slice(0, 800)}`;
   if (
     /biof|french|français|francais|exercice\s+\d|soit\s+\$f/i.test(source) &&
@@ -102,23 +131,48 @@ export function inferSavedDocLang(record: SavedExamRecord): "AR" | "BIOF" {
   return "AR";
 }
 
-export function extractLessonTitlesFromRecord(record: SavedExamRecord): {
-  ar: string;
-  fr: string;
-} {
+export function extractAllLessonTitlesFromRecord(
+  record: SavedExamRecord
+): Array<{ ar: string; fr: string }> {
+  const list: Array<{ ar: string; fr: string }> = [];
+  if (record.lessonTitleAr || record.lessonTitleFr) {
+    list.push({
+      ar: record.lessonTitleAr || "",
+      fr: record.lessonTitleFr || "",
+    });
+  }
   try {
     const parsed: unknown = JSON.parse(record.lessonsJson || "[]");
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      const first = parsed[0] as LessonJsonPreview;
-      return {
-        ar: typeof first.lessonAr === "string" ? first.lessonAr : "",
-        fr: typeof first.lessonFr === "string" ? first.lessonFr : "",
-      };
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        if (item && typeof item === "object") {
+          const entry = item as LessonJsonPreview;
+          const ar = typeof entry.lessonAr === "string" ? entry.lessonAr : "";
+          const fr = typeof entry.lessonFr === "string" ? entry.lessonFr : "";
+          if (ar || fr) {
+            list.push({ ar, fr });
+          }
+        }
+      }
     }
   } catch {
     // ignore malformed json
   }
-  return { ar: "", fr: "" };
+  return list;
+}
+
+export function extractLessonTitlesFromRecord(record: SavedExamRecord): {
+  ar: string;
+  fr: string;
+} {
+  if (record.lessonTitleAr || record.lessonTitleFr) {
+    return {
+      ar: record.lessonTitleAr || "",
+      fr: record.lessonTitleFr || "",
+    };
+  }
+  const all = extractAllLessonTitlesFromRecord(record);
+  return all[0] ?? { ar: "", fr: "" };
 }
 
 function normalizeForMatch(text: string): string {
@@ -144,13 +198,94 @@ export function recordMatchesCurrentLesson(
   const normFr = normalizeForMatch(lessonFr);
   if (!normAr && !normFr) return true;
 
-  const extracted = extractLessonTitlesFromRecord(record);
+  const tabKind = inferDeskTabFromSavedExam(record);
+  const hasExplicitSingleLesson =
+    tabKind !== "DS" &&
+    Boolean(
+      (record.lessonTitleAr && record.lessonTitleAr.trim()) ||
+        (record.lessonTitleFr && record.lessonTitleFr.trim())
+    );
+
+  if (hasExplicitSingleLesson) {
+    const explicitAr = normalizeForMatch(record.lessonTitleAr || "");
+    const explicitFr = normalizeForMatch(record.lessonTitleFr || "");
+    if (normAr && explicitAr && explicitAr === normAr) return true;
+    if (normFr && explicitFr && explicitFr === normFr) return true;
+    if (normAr && normAr.length >= 3 && explicitAr.includes(normAr)) return true;
+    if (normFr && normFr.length >= 3 && explicitFr.includes(normFr)) return true;
+    return false;
+  }
+
+  const allExtracted = extractAllLessonTitlesFromRecord(record);
+  const extractedText = allExtracted
+    .map((item) => `${item.ar} ${item.fr}`)
+    .join(" ");
   const haystack = normalizeForMatch(
-    `${record.titleAr} ${record.titleFr} ${extracted.ar} ${extracted.fr}`
+    `${record.titleAr} ${record.titleFr} ${extractedText}`
   );
   if (normAr && normAr.length >= 3 && haystack.includes(normAr)) return true;
   if (normFr && normFr.length >= 3 && haystack.includes(normFr)) return true;
   return false;
+}
+
+export function resolveSavedRecordLessonIndex(
+  record: SavedExamRecord,
+  allTrackLessons: ReadonlyArray<{ lessonAr: string; lessonFr: string }>
+): number | null {
+  if (allTrackLessons.length === 0) return null;
+
+  if (
+    typeof record.selectedLessonIdx === "number" &&
+    Number.isInteger(record.selectedLessonIdx) &&
+    record.selectedLessonIdx >= 0 &&
+    record.selectedLessonIdx < allTrackLessons.length
+  ) {
+    const candidate = allTrackLessons[record.selectedLessonIdx];
+    if (!record.lessonTitleAr && !record.lessonTitleFr) {
+      return record.selectedLessonIdx;
+    }
+    const candAr = normalizeForMatch(candidate.lessonAr);
+    const candFr = normalizeForMatch(candidate.lessonFr);
+    const recAr = normalizeForMatch(record.lessonTitleAr || "");
+    const recFr = normalizeForMatch(record.lessonTitleFr || "");
+    if (
+      (recAr && candAr === recAr) ||
+      (recFr && candFr === recFr) ||
+      (recAr && candAr.includes(recAr)) ||
+      (recFr && candFr.includes(recFr))
+    ) {
+      return record.selectedLessonIdx;
+    }
+  }
+
+  const extracted = extractLessonTitlesFromRecord(record);
+  const targetAr = normalizeForMatch(extracted.ar);
+  const targetFr = normalizeForMatch(extracted.fr);
+  if (targetAr || targetFr) {
+    const exactIdx = allTrackLessons.findIndex((les) => {
+      const lAr = normalizeForMatch(les.lessonAr);
+      const lFr = normalizeForMatch(les.lessonFr);
+      return (
+        (targetAr.length >= 3 && lAr === targetAr) ||
+        (targetFr.length >= 3 && lFr === targetFr)
+      );
+    });
+    if (exactIdx >= 0) return exactIdx;
+
+    const partialIdx = allTrackLessons.findIndex((les) => {
+      const lAr = normalizeForMatch(les.lessonAr);
+      const lFr = normalizeForMatch(les.lessonFr);
+      return (
+        (targetAr.length >= 3 &&
+          (lAr.includes(targetAr) || targetAr.includes(lAr))) ||
+        (targetFr.length >= 3 &&
+          (lFr.includes(targetFr) || targetFr.includes(lFr)))
+      );
+    });
+    if (partialIdx >= 0) return partialIdx;
+  }
+
+  return null;
 }
 
 export function getTabLabelAr(tabId: DeskDocumentTabId): string {

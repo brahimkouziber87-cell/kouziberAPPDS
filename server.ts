@@ -2783,7 +2783,7 @@ async function startServer() {
 
   const defaultHost =
     process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
-  const resolvedHost = process.env.HOST || defaultHost;
+  const resolvedHost = process.env.HOST?.trim() || defaultHost;
   httpServer.listen(PORT, resolvedHost, () => {
     console.log(`Server running on http://${resolvedHost}:${PORT}`);
   });

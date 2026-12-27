@@ -6128,6 +6128,238 @@ try {
   assert(false, `Section 70 Desk Bundle & Card Grid test crashed: ${e.message}`);
 }
 
+console.log("\n--- 71. Testing Final Closure Batch (Desk 6-Type Save/Restore Fidelity, Unified Backup v4 & Local Hardening) ---");
+try {
+  const fsMod = await import("fs");
+  const deskTypes = await import("./src/components/desk/deskLibraryTypes.ts");
+  const storageMod = await import("./src/utils/examConfigStorage.ts");
+  const idbMod = await import("./src/utils/pedagogicalIndexedDbEngine.ts");
+  const gmMod = await import("./src/services/goldenModelsService.ts");
+  const currMod = await import("./src/data/curriculum.ts");
+
+  const track1BacSe = currMod.CURRICULUM_DB["1BAC_SE"];
+  const flatLessons = [
+    ...Object.values(track1BacSe.semesters.S1 || {}).flat(),
+    ...Object.values(track1BacSe.semesters.S2 || {}).flat(),
+  ];
+  const targetIdx = Math.min(4, flatLessons.length - 1);
+  const targetLesson = flatLessons[targetIdx];
+  const otherLesson = flatLessons[0];
+
+  const baseDeskRec = {
+    ownerId: "local_teacher",
+    ownerEmail: "teacher@men.gov.ma",
+    trackCode: "1BAC_SE",
+    trackLabelAr: track1BacSe.labelAr,
+    semester: 1 as const,
+    examKey: "DS1",
+    examModel: "A" as const,
+    duration: "2h",
+    totalPoints: 20,
+    totalQuestions: 4,
+    totalSubQuestions: 0,
+    n1: 30,
+    n2: 50,
+    n3: 20,
+    school: "Lycée",
+    professor: "Prof",
+    academicYear: "2026/2027",
+    latexSource: "\\section*{Exercice 1}",
+    lessonsJson: JSON.stringify([targetLesson]),
+    isFavorite: false,
+    sourceOrigin: "STUDIO_GENERATED" as const,
+    createdAtIso: "2026-12-27T10:00:00.000Z",
+    updatedAtIso: "2026-12-27T10:00:00.000Z",
+  };
+
+  // 1. دقة تصنيف ومطابقة واسترجاع الأنواع الستة ومؤشر الدرس المختار (COURS & SUMMARY لا تُصنّف خطأً كـ FICHE)
+  const coursRec = {
+    ...baseDeskRec,
+    id: "closure_cours_idx4",
+    titleAr: `درس : ${targetLesson.lessonAr} — ${track1BacSe.labelAr}`,
+    titleFr: `Cours : ${targetLesson.lessonFr} — ${track1BacSe.labelFr}`,
+    documentType: "FICHE_OP2007" as const,
+    deskTabId: "COURS" as const,
+    selectedLessonIdx: targetIdx,
+    lessonTitleAr: targetLesson.lessonAr,
+    lessonTitleFr: targetLesson.lessonFr,
+    docLang: "FR" as const,
+    printLayoutTemplateId: "KOUZIBER_COURS_STY",
+  };
+  const summaryRec = {
+    ...baseDeskRec,
+    id: "closure_summary_idx4",
+    titleAr: `ملخص : ${targetLesson.lessonAr} — ${track1BacSe.labelAr}`,
+    titleFr: `Résumé : ${targetLesson.lessonFr} — ${track1BacSe.labelFr}`,
+    documentType: "FICHE_OP2007" as const,
+    deskTabId: "SUMMARY" as const,
+    selectedLessonIdx: targetIdx,
+    lessonTitleAr: targetLesson.lessonAr,
+    lessonTitleFr: targetLesson.lessonFr,
+    docLang: "AR" as const,
+    printLayoutTemplateId: "STANDARD_ACADEMIC",
+  };
+  const ficheRec = {
+    ...baseDeskRec,
+    id: "closure_fiche_idx4",
+    titleAr: `جذاذة : ${targetLesson.lessonAr}`,
+    titleFr: `Fiche : ${targetLesson.lessonFr}`,
+    documentType: "FICHE_OP2007" as const,
+    deskTabId: "FICHE" as const,
+    selectedLessonIdx: targetIdx,
+    lessonTitleAr: targetLesson.lessonAr,
+    lessonTitleFr: targetLesson.lessonFr,
+  };
+  const dmRec = {
+    ...baseDeskRec,
+    id: "closure_dm_idx4",
+    titleAr: `الفرض المنزلي N° 1 : ${targetLesson.lessonAr}`,
+    titleFr: `Devoir Maison N° 1 : ${targetLesson.lessonFr}`,
+    documentType: "DM_SERIE" as const,
+    deskTabId: "DM" as const,
+    selectedLessonIdx: targetIdx,
+    lessonTitleAr: targetLesson.lessonAr,
+    lessonTitleFr: targetLesson.lessonFr,
+  };
+  const legacyRecWithoutIdx = {
+    ...baseDeskRec,
+    id: "closure_legacy_no_idx",
+    titleAr: `سلسلة التمارين — ${track1BacSe.labelAr}`,
+    titleFr: `Série TD — ${track1BacSe.labelFr}`,
+    documentType: "DM_SERIE" as const,
+  };
+
+  assert(
+    deskTypes.inferDeskTabFromSavedExam(coursRec) === "COURS" &&
+      deskTypes.inferDeskTabFromSavedExam(summaryRec) === "SUMMARY" &&
+      deskTypes.inferDeskTabFromSavedExam(ficheRec) === "FICHE" &&
+      deskTypes.inferDeskTabFromSavedExam(dmRec) === "DM" &&
+      deskTypes.inferDeskTabFromSavedExam(legacyRecWithoutIdx) === "SERIE" &&
+      deskTypes.inferSavedDocLang(coursRec) === "BIOF" &&
+      deskTypes.inferSavedDocLang(summaryRec) === "AR",
+    "inferDeskTabFromSavedExam & inferSavedDocLang distinguish COURS, SUMMARY, FICHE, DM, and SERIE accurately"
+  );
+
+  const bundleTarget = deskTypes.computeChapterBundleStatus(
+    [coursRec, summaryRec, ficheRec, dmRec, legacyRecWithoutIdx],
+    "1BAC_SE",
+    targetLesson.lessonAr,
+    targetLesson.lessonFr
+  );
+  const bundleOther = deskTypes.computeChapterBundleStatus(
+    [coursRec, summaryRec, ficheRec, dmRec],
+    "1BAC_SE",
+    otherLesson.lessonAr,
+    otherLesson.lessonFr
+  );
+  const expectedLegacyIdx = flatLessons.findIndex(
+    (l) =>
+      l.lessonAr === targetLesson.lessonAr &&
+      l.lessonFr === targetLesson.lessonFr
+  );
+  const resolvedCoursIdx = deskTypes.resolveSavedRecordLessonIndex(
+    coursRec,
+    flatLessons
+  );
+  const resolvedLegacyIdx = deskTypes.resolveSavedRecordLessonIndex(
+    legacyRecWithoutIdx,
+    flatLessons
+  );
+  assert(
+    bundleTarget.completedCount === 5 &&
+      bundleOther.completedCount === 0 &&
+      resolvedCoursIdx === targetIdx &&
+      resolvedLegacyIdx === expectedLegacyIdx,
+    `Chapter bundle (${bundleTarget.completedCount}/5, other=${bundleOther.completedCount}) & resolveSavedRecordLessonIndex (exact=${resolvedCoursIdx}/${targetIdx}, legacy=${resolvedLegacyIdx}/${expectedLegacyIdx}) bind single-chapter records strictly to selectedLessonIdx`
+  );
+
+  // 2. النسخ الاحتياطي الشامل v4.0.0 (unit_dossiers + golden_models) والتوافق الخلفي مع v3.0.0
+  await idbMod.savePedagogicalRecord({
+    storeName: "unit_dossiers",
+    id: coursRec.id,
+    titleAr: coursRec.titleAr,
+    trackCode: coursRec.trackCode,
+    lessonId: "1BAC_SE_S1_DS1",
+    payload: coursRec,
+  });
+  const savedGm = await gmMod.saveGoldenModel({
+    id: "gm_closure_backup_test",
+    title: "نموذج مرجعي للاختبار الاحتياطي",
+    docType: "COURS",
+    trackCode: "1BAC_SE",
+    language: "FR",
+    content: "\\section*{Cours de référence}",
+    isDefault: false,
+  });
+
+  const fullBackup = await storageMod.buildFullWorkspaceBackupPayload();
+  assert(
+    fullBackup.schemaVersion === "4.0.0" &&
+      fullBackup.unitDossiers.some((r) => r.id === coursRec.id) &&
+      fullBackup.goldenModels.some((m) => m.id === savedGm.id),
+    "buildFullWorkspaceBackupPayload (v4.0.0) captures both unit_dossiers and golden_models stores"
+  );
+
+  await idbMod.deletePedagogicalRecord("unit_dossiers", coursRec.id);
+  await gmMod.deleteGoldenModel(savedGm.id);
+
+  const restoreRes = await storageMod.restoreFullWorkspaceBackupPayload(fullBackup);
+  const restoredDossier = await idbMod.getPedagogicalRecord("unit_dossiers", coursRec.id);
+  const restoredModels = await gmMod.listGoldenModels();
+  assert(
+    restoreRes.valid &&
+      restoreRes.restoredUnitDossiersCount >= 1 &&
+      restoreRes.restoredGoldenModelsCount >= 1 &&
+      Boolean(restoredDossier) &&
+      restoredModels.some((m) => m.id === savedGm.id),
+    "restoreFullWorkspaceBackupPayload restores unit_dossiers and golden_models back into local stores"
+  );
+
+  const legacyV3Res = await storageMod.restoreFullWorkspaceBackupPayload({
+    appIdentifier: "pedagogical-math-studio-lycee",
+    exportType: "FULL_ARCHIVES_BACKUP",
+    schemaVersion: "3.0.0",
+    exportedAt: "2026-11-01T00:00:00.000Z",
+    archives: [],
+    localStorageSnapshot: {},
+  });
+  assert(
+    legacyV3Res.valid &&
+      legacyV3Res.schemaVersion === "3.0.0" &&
+      legacyV3Res.errors.length === 0,
+    "restoreFullWorkspaceBackupPayload preserves full backward compatibility with legacy v3.0.0 backups"
+  );
+
+  // 3. فحص نظافة المستودع، سكربت التشغيل المحلي، وعزل الطباعة والأنواع في مكونات المكتب
+  const batSrc = fsMod.readFileSync("تشغيل_التطبيق_Kouziber.bat", "utf8");
+  const pkgJson = JSON.parse(fsMod.readFileSync("package.json", "utf8"));
+  const indexHtmlSrc = fsMod.readFileSync("index.html", "utf8");
+  const viteCfgSrc = fsMod.readFileSync("vite.config.ts", "utf8");
+  const gridUpdatedSrc = fsMod.readFileSync("src/components/desk/SavedDocumentsCardGrid.tsx", "utf8");
+  const deskUpdatedSrc = fsMod.readFileSync("src/components/DeskLibraryWorkspace.tsx", "utf8");
+
+  assert(
+    batSrc.includes("git rev-parse HEAD") &&
+      batSrc.includes(".build_commit") &&
+      batSrc.includes("HOST=127.0.0.1") &&
+      batSrc.includes("server.ts") &&
+      !fsMod.existsSync("bun.lock") &&
+      Boolean(pkgJson.devDependencies["@tailwindcss/vite"]) &&
+      Boolean(pkgJson.devDependencies["@vitejs/plugin-react"]) &&
+      !pkgJson.dependencies["@tailwindcss/vite"] &&
+      !pkgJson.dependencies["@vitejs/plugin-react"] &&
+      !indexHtmlSrc.includes('rel="manifest"') &&
+      viteCfgSrc.includes("DmSeriePreviewSheet-") &&
+      viteCfgSrc.includes("CoursSeriePreviewSheet-") &&
+      viteCfgSrc.includes("TrackCurriculumModal-") &&
+      !/\bany\b/.test(gridUpdatedSrc) &&
+      !/\bany\b/.test(deskUpdatedSrc),
+    "Local launcher script, devDependencies, single PWA manifest, workbox patterns, and zero-'any' desk modules verified"
+  );
+} catch (e: any) {
+  assert(false, `Section 71 Final Closure Batch test crashed: ${e.message}`);
+}
+
 
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);

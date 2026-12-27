@@ -315,6 +315,14 @@ import {
   isKouziberCoursSeriesTemplate,
   type KouziberCoursSeriesThemeId,
 } from "./utils/kouziberCoursAndSeriesEngine";
+import { isArtsAndHumanitiesTrack } from "./utils/kouziberLettresWorkbookEngine";
+import {
+  getTabLabelAr,
+  getTabLabelFr,
+  inferDeskTabFromSavedExam,
+  resolveSavedRecordLessonIndex,
+  type DeskDocumentTabId,
+} from "./components/desk/deskLibraryTypes";
 
 const MathTeacherInspectorStudioModal = React.lazy(
   () => import("./components/MathTeacherInspectorStudioModal")
@@ -2300,6 +2308,7 @@ function AppWorkspace() {
   const [isDeskCertificationMode, setIsDeskCertificationMode] =
     useState<boolean>(false);
   const prevDsCertSnapshotRef = useRef<{
+    trackCode: string;
     dsStructureMode: MoroccanDSStructureMode;
     customDocTitle: string;
     customDocSubtitle: string;
@@ -2349,6 +2358,7 @@ function AppWorkspace() {
         if (!deskCertKind) return;
         if (!prevDsCertSnapshotRef.current) {
           prevDsCertSnapshotRef.current = {
+            trackCode: currentTrack.code,
             dsStructureMode,
             customDocTitle,
             customDocSubtitle,
@@ -2370,17 +2380,29 @@ function AppWorkspace() {
         const snap = prevDsCertSnapshotRef.current;
         prevDsCertSnapshotRef.current = null;
         if (snap) {
-          setDsStructureMode(snap.dsStructureMode);
+          const sameTrack = snap.trackCode === currentTrack.code;
+          const trackStd = getOfficialNote14208TrackStandards(currentTrack.code);
+          setDsStructureMode(
+            sameTrack
+              ? snap.dsStructureMode
+              : currentTrack.cycle === "2BAC" &&
+                currentTrack.system !== "MISSION_FRANCAISE"
+              ? snap.dsStructureMode
+              : "STANDARD_142_08"
+          );
           setCustomDocTitle(snap.customDocTitle);
           setCustomDocSubtitle(snap.customDocSubtitle);
-          setN1(snap.n1);
-          setN2(snap.n2);
-          setN3(snap.n3);
+          setN1(sameTrack ? snap.n1 : trackStd.recommendedN1);
+          setN2(sameTrack ? snap.n2 : trackStd.recommendedN2);
+          setN3(sameTrack ? snap.n3 : trackStd.recommendedN3);
         }
       }
     },
     [
       deskCertKind,
+      currentTrack.code,
+      currentTrack.cycle,
+      currentTrack.system,
       dsStructureMode,
       customDocTitle,
       customDocSubtitle,
@@ -2395,9 +2417,14 @@ function AppWorkspace() {
   useEffect(() => {
     if (!isDeskCertificationMode) return;
     if (!deskCertKind) {
+      const trackStd = getOfficialNote14208TrackStandards(currentTrack.code);
       setIsDeskCertificationMode(false);
       const snap = prevDsCertSnapshotRef.current;
       prevDsCertSnapshotRef.current = null;
+      setDsStructureMode("STANDARD_142_08");
+      setN1(trackStd.recommendedN1);
+      setN2(trackStd.recommendedN2);
+      setN3(trackStd.recommendedN3);
       if (snap) {
         setCustomDocTitle(snap.customDocTitle);
         setCustomDocSubtitle(snap.customDocSubtitle);
@@ -6836,7 +6863,12 @@ function AppWorkspace() {
         ? "سلسلة التمارين"
         : `الفرض المنزلي ${dmNumber}`
       : activeModule === "FICHE_OP2007"
-      ? "الجذاذة"
+      ? ficheContentDetailLevel === "SYNTHETIC_OFFICIAL"
+        ? "ملخص الدرس"
+        : printLayoutTemplateId === "KOUZIBER_COURS_STY" ||
+          printLayoutTemplateId === "KOUZIBER_LETTRES_WORKBOOK"
+        ? "درس متكامل"
+        : "الجذاذة التربوية"
       : activeModule === "DIAGNOSTIC"
       ? "الرائز التشخيصي"
       : "التوزيع السنوي";
@@ -8162,58 +8194,50 @@ function AppWorkspace() {
         </div>
       )}
 
-      {/* شريط التبديل الواضح بين الوضع المكتبي الافتراضي والوضع المتقدم */}
-      <div
-        dir="rtl"
-        className="no-print sticky top-0 z-50 bg-slate-950 text-white border-b border-slate-800 px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2"
-      >
-        <div className="flex items-center gap-2 text-xs font-black">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/40 font-serif">
-            ∑
-          </span>
-          <span className="hidden sm:inline text-slate-100">
-            منصة الأستاذ إبراهيم قزيبر — الرياضيات
-          </span>
-        </div>
-
+      {/* شريط التبديل في الوضع المتقدم (يُخفى في الوضع المكتبي لمنع تراكب الشريطين المثبّتين sticky top-0) */}
+      {workspaceUiMode === "ADVANCED" && (
         <div
-          className="inline-flex items-center rounded-xl bg-slate-900 border border-slate-700 p-0.5 gap-0.5"
-          role="group"
-          aria-label="وضع واجهة التطبيق"
+          dir="rtl"
+          className="print:hidden no-print sticky top-0 z-50 bg-slate-950 text-white border-b border-slate-800 px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2"
         >
-          <button
-            type="button"
-            onClick={() => setWorkspaceUiMode("DESK")}
-            className={`px-3 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
-              workspaceUiMode === "DESK"
-                ? "bg-teal-600 text-white shadow-sm"
-                : "text-slate-300 hover:text-white"
-            }`}
+          <div className="flex items-center gap-2 text-xs font-black">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/40 font-serif">
+              ∑
+            </span>
+            <span className="hidden sm:inline text-slate-100">
+              منصة الأستاذ إبراهيم قزيبر — الرياضيات
+            </span>
+          </div>
+
+          <div
+            className="inline-flex items-center rounded-xl bg-slate-900 border border-slate-700 p-0.5 gap-0.5"
+            role="group"
+            aria-label="وضع واجهة التطبيق"
           >
-            📚 الوضع المكتبي (افتراضي)
-          </button>
-          <button
-            type="button"
-            onClick={() => setWorkspaceUiMode("ADVANCED")}
-            className={`px-3 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
-              workspaceUiMode === "ADVANCED"
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            ⚙️ الوضع المتقدم
-          </button>
-          {workspaceUiMode === "ADVANCED" && (
+            <button
+              type="button"
+              onClick={() => setWorkspaceUiMode("DESK")}
+              className="px-3 py-1 rounded-lg text-[11px] font-black text-slate-300 hover:text-white hover:bg-teal-700/80 transition cursor-pointer"
+            >
+              الوضع المكتبي (افتراضي)
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkspaceUiMode("ADVANCED")}
+              className="px-3 py-1 rounded-lg text-[11px] font-black bg-teal-700 text-white shadow-sm transition cursor-pointer"
+            >
+              الوضع المتقدم
+            </button>
             <button
               type="button"
               onClick={() => setShowAdvancedToolsDrawer(true)}
               className="px-3 py-1 rounded-lg text-[11px] font-black bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm transition cursor-pointer"
             >
-              🗂️ الأدوات (5 فئات)
+              الأدوات (5 فئات)
             </button>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {workspaceUiMode === "ADVANCED" && showAdvancedToolsDrawer && (
         <React.Suspense fallback={null}>
@@ -8347,12 +8371,58 @@ function AppWorkspace() {
                     : activeModule === "FICHE_OP2007"
                     ? "FICHE_OP2007"
                     : "DS_142_08";
+                const resolvedDeskTabId: DeskDocumentTabId =
+                  activeModule === "DS_142_08"
+                    ? "DS"
+                    : activeModule === "DM_SERIE"
+                    ? dmSubType === "DEVOIR_MAISON"
+                      ? "DM"
+                      : "SERIE"
+                    : ficheContentDetailLevel === "SYNTHETIC_OFFICIAL"
+                    ? "SUMMARY"
+                    : printLayoutTemplateId === "KOUZIBER_COURS_STY" ||
+                      printLayoutTemplateId === "KOUZIBER_LETTRES_WORKBOOK"
+                    ? "COURS"
+                    : "FICHE";
+
+                const selectedLesson = allTrackLessons[selectedLessonIdx];
+                const lessonAr = selectedLesson?.lessonAr || "";
+                const lessonFr = selectedLesson?.lessonFr || "";
+                const tabTitleAr =
+                  resolvedDeskTabId === "DS"
+                    ? documentLabelAr
+                    : resolvedDeskTabId === "DM"
+                    ? `الفرض المنزلي ${dmNumber}`
+                    : getTabLabelAr(resolvedDeskTabId);
+                const tabTitleFr =
+                  resolvedDeskTabId === "DS"
+                    ? `Devoir Surveillé ${dsKey.replace(/\D/g, "")} · ${semester}`
+                    : resolvedDeskTabId === "DM"
+                    ? `Devoir Maison ${dmNumber}`
+                    : getTabLabelFr(resolvedDeskTabId);
+
+                const resolvedTitleAr =
+                  resolvedDeskTabId === "DS"
+                    ? `${tabTitleAr} — ${currentTrack.labelAr}`
+                    : `${tabTitleAr}${lessonAr ? ` : ${lessonAr}` : ""} — ${currentTrack.labelAr}`;
+                const resolvedTitleFr =
+                  resolvedDeskTabId === "DS"
+                    ? `${tabTitleFr} — ${currentTrack.labelFr}`
+                    : `${tabTitleFr}${lessonFr ? ` : ${lessonFr}` : ""} — ${currentTrack.labelFr}`;
+
+                const persistedLessons =
+                  resolvedDeskTabId === "DS"
+                    ? activeCustomLessons || []
+                    : selectedLesson
+                    ? [selectedLesson]
+                    : activeCustomLessons || [];
+
                 const record = {
-                  id: `desk_${currentTrack.code}_${activeModule}_${Date.now()}`,
+                  id: `desk_${currentTrack.code}_${resolvedDeskTabId}_${Date.now()}`,
                   ownerId: "local_teacher",
                   ownerEmail: "teacher@men.gov.ma",
-                  titleAr: `${documentLabelAr} — ${currentTrack.labelAr}`,
-                  titleFr: `${activeModule} — ${currentTrack.labelFr}`,
+                  titleAr: resolvedTitleAr,
+                  titleFr: resolvedTitleFr,
                   documentType: docType,
                   trackCode: currentTrack.code,
                   trackLabelAr: currentTrack.labelAr,
@@ -8370,12 +8440,18 @@ function AppWorkspace() {
                   professor: prof,
                   academicYear: year,
                   latexSource: buildSourceCodeForFormat("LATEX"),
-                  lessonsJson: JSON.stringify(activeCustomLessons || []),
+                  lessonsJson: JSON.stringify(persistedLessons),
                   isFavorite: false,
-                  sourceOrigin: "STUDIO_GENERATED",
+                  sourceOrigin: "STUDIO_GENERATED" as const,
                   createdAtIso: new Date().toISOString(),
                   updatedAtIso: new Date().toISOString(),
                   syncedToCloud: false,
+                  deskTabId: resolvedDeskTabId,
+                  selectedLessonIdx,
+                  lessonTitleAr: lessonAr,
+                  lessonTitleFr: lessonFr,
+                  docLang,
+                  printLayoutTemplateId,
                 };
                 window.localStorage.setItem(
                   mirrorKey,
@@ -8394,9 +8470,25 @@ function AppWorkspace() {
             }}
             onLoadSavedExam={(exam) => {
               skipTrackResetRef.current = true;
+              const targetTrack = CURRICULUM_DB[exam.trackCode];
+              if (targetTrack) {
+                setEducationSystem(
+                  targetTrack.system === "MISSION_FRANCAISE"
+                    ? "MISSION_FRANCAISE"
+                    : "MAROC_NATIONAL"
+                );
+              }
               setSelectedTrackCode(exam.trackCode);
               setSemester(exam.semester === 2 ? "S2" : "S1");
-              setDsKey(exam.examKey);
+              if (
+                targetTrack &&
+                Object.prototype.hasOwnProperty.call(
+                  targetTrack.semesters[exam.semester === 2 ? "S2" : "S1"] || {},
+                  exam.examKey
+                )
+              ) {
+                setDsKey(exam.examKey);
+              }
               setExamModel(
                 exam.examModel === "BOTH"
                   ? "BOTH"
@@ -8404,13 +8496,76 @@ function AppWorkspace() {
                   ? "B"
                   : "A"
               );
-              setActiveModule(
-                exam.documentType === "DM_SERIE"
-                  ? "DM_SERIE"
-                  : exam.documentType === "FICHE_OP2007"
-                  ? "FICHE_OP2007"
-                  : "DS_142_08"
-              );
+              if (
+                exam.docLang === "AR" ||
+                exam.docLang === "FR" ||
+                exam.docLang === "BILINGUAL"
+              ) {
+                setDocLang(exam.docLang);
+              } else if (targetTrack?.system === "MISSION_FRANCAISE") {
+                setDocLang("FR");
+              }
+
+              if (targetTrack) {
+                const targetAllLessons: LessonItem[] = [
+                  ...Object.values(targetTrack.semesters.S1 || {}).flat(),
+                  ...Object.values(targetTrack.semesters.S2 || {}).flat(),
+                ];
+                const resolvedIdx = resolveSavedRecordLessonIndex(
+                  exam,
+                  targetAllLessons
+                );
+                if (resolvedIdx !== null) {
+                  setSelectedLessonIdx(resolvedIdx);
+                }
+              }
+
+              const resolvedTab = inferDeskTabFromSavedExam(exam);
+              const isTargetLettres = isArtsAndHumanitiesTrack(exam.trackCode);
+              const savedTpl = exam.printLayoutTemplateId as
+                | PrintLayoutTemplateId
+                | undefined;
+
+              if (resolvedTab === "COURS") {
+                setActiveModule("FICHE_OP2007");
+                setFicheContentDetailLevel("FULL_WITH_PROOFS");
+                setPrintLayoutTemplateId(
+                  savedTpl ||
+                    (isTargetLettres
+                      ? "KOUZIBER_LETTRES_WORKBOOK"
+                      : "KOUZIBER_COURS_STY")
+                );
+              } else if (resolvedTab === "SUMMARY") {
+                setActiveModule("FICHE_OP2007");
+                setFicheContentDetailLevel("SYNTHETIC_OFFICIAL");
+                setPrintLayoutTemplateId(savedTpl || "STANDARD_ACADEMIC");
+              } else if (resolvedTab === "FICHE") {
+                setActiveModule("FICHE_OP2007");
+                setFicheContentDetailLevel("FULL_WITH_PROOFS");
+                setPrintLayoutTemplateId(
+                  savedTpl ||
+                    (isTargetLettres
+                      ? "KOUZIBER_LETTRES_WORKBOOK"
+                      : "KOUZIBER_FICHE_CHAPITRE_RIBBON")
+                );
+              } else if (resolvedTab === "SERIE") {
+                setActiveModule("DM_SERIE");
+                setDmSubType("SERIE_TD");
+                setPrintLayoutTemplateId(
+                  savedTpl ||
+                    (isTargetLettres
+                      ? "KOUZIBER_LETTRES_WORKBOOK"
+                      : "KOUZIBER_COURS_STY")
+                );
+              } else if (resolvedTab === "DM") {
+                setActiveModule("DM_SERIE");
+                setDmSubType("DEVOIR_MAISON");
+                if (savedTpl) setPrintLayoutTemplateId(savedTpl);
+              } else {
+                setActiveModule("DS_142_08");
+                if (savedTpl) setPrintLayoutTemplateId(savedTpl);
+              }
+
               setStatusMessage({
                 type: "success",
                 text: `تم فتح الوثيقة «${exam.titleAr}» في المعاينة.`,

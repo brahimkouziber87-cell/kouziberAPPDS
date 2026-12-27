@@ -71,14 +71,17 @@ export default defineConfig(() => {
             'assets/*Viewer-*.js',
             'assets/*Panel-*.js',
             'assets/DSPreviewSheet-*.js',
+            'assets/DmSeriePreviewSheet-*.js',
+            'assets/CoursSeriePreviewSheet-*.js',
             'assets/FichePreviewSheet-*.js',
             'assets/DiagnosticPreviewSheet-*.js',
             'assets/SummaryPreviewSheet-*.js',
+            'assets/TrackCurriculumModal-*.js',
             'assets/spec-matrix-card-*.js',
           ],
           runtimeCaching: [
             {
-              urlPattern: /\/assets\/(db-|cours-workbooks-db-|engine-doc-generators-|engine-exporters-|DSPreviewSheet-|FichePreviewSheet-|DiagnosticPreviewSheet-|SummaryPreviewSheet-|spec-matrix-card-).+\.js$/i,
+              urlPattern: /\/assets\/(db-|cours-workbooks-db-|engine-doc-generators-|engine-exporters-|DSPreviewSheet-|DmSeriePreviewSheet-|CoursSeriePreviewSheet-|FichePreviewSheet-|DiagnosticPreviewSheet-|SummaryPreviewSheet-|TrackCurriculumModal-|spec-matrix-card-).+\.js$/i,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'kouziber-data-and-engines-cache',

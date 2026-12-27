@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   BookOpen,
   Check,
   FileText,
@@ -38,6 +39,14 @@ export interface SavedDocumentsCardGridProps {
   onPrintRecord: (record: SavedExamRecord) => void;
   onDuplicateRecord: (record: SavedExamRecord) => void;
   onDeleteRecord: (id: string) => void;
+  onExportFullBackup?: () => Promise<void> | void;
+  onImportFullBackupText?: (jsonText: string) => Promise<{
+    valid: boolean;
+    restoredUnitDossiersCount: number;
+    restoredGoldenModelsCount: number;
+    restoredArchivesCount: number;
+    errors: string[];
+  }>;
 }
 
 type DocTypeFilter = "ALL" | DeskDocumentTabId;
@@ -49,6 +58,8 @@ const CopyIcon = DESK_ACTION_ICONS.duplicate;
 const DeleteIcon = DESK_ACTION_ICONS.delete;
 const MoreIcon = DESK_ACTION_ICONS.more;
 const EmptySearchIcon = DESK_ACTION_ICONS.emptySearch;
+const BackupExportIcon = DESK_ACTION_ICONS.backupExport;
+const BackupImportIcon = DESK_ACTION_ICONS.backupImport;
 
 /**
  * شبكة بطاقات «مكتبتي المحفوظة» بتشريح بطاقة موحّد، إجراءات منظّمة وقائمة ⋯ محمية،
@@ -68,6 +79,8 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
       onPrintRecord,
       onDuplicateRecord,
       onDeleteRecord,
+      onExportFullBackup,
+      onImportFullBackupText,
     }) => {
       const isFr = docLang === "FR";
       const isFullPane = layoutMode === "FULL_PANE";
@@ -79,6 +92,67 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
       const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(
         null
       );
+      const [backupNotice, setBackupNotice] = useState<{
+        tone: "success" | "error";
+        message: string;
+      } | null>(null);
+      const backupFileInputRef = useRef<HTMLInputElement | null>(null);
+
+      const handleTriggerExportBackup = async () => {
+        if (!onExportFullBackup) return;
+        try {
+          await onExportFullBackup();
+          setBackupNotice({
+            tone: "success",
+            message: isFr
+              ? "Sauvegarde complète exportée avec succès (Documents + Modèles de référence)."
+              : "تم تصدير النسخة الاحتياطية الشاملة بنجاح (وثائق المكتبة + خزنة النماذج المرجعية).",
+          });
+        } catch {
+          setBackupNotice({
+            tone: "error",
+            message: isFr
+              ? "Échec de l'exportation de la sauvegarde."
+              : "تعذّر تصدير النسخة الاحتياطية الشاملة.",
+          });
+        }
+      };
+
+      const handleBackupFileSelected = async (
+        ev: React.ChangeEvent<HTMLInputElement>
+      ) => {
+        const file = ev.target.files?.[0];
+        ev.target.value = "";
+        if (!file || !onImportFullBackupText) return;
+        try {
+          const text = await file.text();
+          const summary = await onImportFullBackupText(text);
+          if (!summary.valid) {
+            setBackupNotice({
+              tone: "error",
+              message:
+                summary.errors[0] ||
+                (isFr
+                  ? "Fichier de sauvegarde JSON invalide."
+                  : "ملف النسخة الاحتياطية JSON غير صالح."),
+            });
+            return;
+          }
+          setBackupNotice({
+            tone: "success",
+            message: isFr
+              ? `Restauration réussie : ${summary.restoredUnitDossiersCount} document(s), ${summary.restoredGoldenModelsCount} modèle(s) de référence, ${summary.restoredArchivesCount} archive(s).`
+              : `تم الاسترجاع بنجاح: ${summary.restoredUnitDossiersCount} وثيقة محفوظة، ${summary.restoredGoldenModelsCount} نموذج مرجعي، و${summary.restoredArchivesCount} أرشيف.`,
+          });
+        } catch {
+          setBackupNotice({
+            tone: "error",
+            message: isFr
+              ? "Impossible de lire le fichier JSON sélectionné."
+              : "تعذّرت قراءة ملف النسخة الاحتياطية JSON المختار.",
+          });
+        }
+      };
 
       // إغلاق قائمة ⋯ تلقائياً عند النقر خارجها أو الضغط على Escape
       useEffect(() => {
@@ -239,9 +313,9 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
             </div>
           )}
 
-          {/* الرأس وأدوات البحث والتصفية */}
+          {/* الرأس وأدوات البحث والتصفية والنسخ الاحتياطي الشامل */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <LibraryIcon
                 className="w-4 h-4 text-teal-700 shrink-0"
                 strokeWidth={DESK_ICON_STROKE.CARD}
@@ -252,6 +326,66 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
               <span className="text-[10.5px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md border border-slate-200/80 tabular-nums">
                 {filteredRecords.length} / {records.length}
               </span>
+
+              {(onExportFullBackup || onImportFullBackupText) && (
+                <div className="print:hidden no-print inline-flex items-center gap-1.5 ms-1">
+                  {onExportFullBackup && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleTriggerExportBackup();
+                      }}
+                      title={
+                        isFr
+                          ? "Exporter une sauvegarde complète JSON (Documents + Modèles)"
+                          : "تصدير نسخة احتياطية شاملة JSON (الوثائق + النماذج المرجعية)"
+                      }
+                      className="print:hidden no-print inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-900 border border-slate-200 hover:border-teal-300 px-2.5 py-1 text-[11px] font-bold transition cursor-pointer"
+                    >
+                      <BackupExportIcon
+                        className="w-3.5 h-3.5 text-teal-700 shrink-0"
+                        strokeWidth={DESK_ICON_STROKE.CONTROL}
+                      />
+                      <span>{isFr ? "Sauvegarder" : "نسخة احتياطية"}</span>
+                    </button>
+                  )}
+
+                  {onImportFullBackupText && (
+                    <>
+                      <input
+                        ref={backupFileInputRef}
+                        type="file"
+                        accept=".json,application/json"
+                        onChange={(ev) => {
+                          void handleBackupFileSelected(ev);
+                        }}
+                        className="hidden"
+                        aria-label={
+                          isFr
+                            ? "Importer un fichier de sauvegarde JSON"
+                            : "استيراد ملف نسخة احتياطية JSON"
+                        }
+                      />
+                      <button
+                        type="button"
+                        onClick={() => backupFileInputRef.current?.click()}
+                        title={
+                          isFr
+                            ? "Restaurer une sauvegarde JSON complète"
+                            : "استرجاع نسخة احتياطية شاملة من ملف JSON"
+                        }
+                        className="print:hidden no-print inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200 hover:border-slate-300 px-2.5 py-1 text-[11px] font-bold transition cursor-pointer"
+                      >
+                        <BackupImportIcon
+                          className="w-3.5 h-3.5 text-slate-600 shrink-0"
+                          strokeWidth={DESK_ICON_STROKE.CONTROL}
+                        />
+                        <span>{isFr ? "Restaurer" : "استرجاع"}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -342,6 +476,40 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
               )}
             </div>
           </div>
+
+          {backupNotice && (
+            <div
+              role="status"
+              className={`print:hidden no-print rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold ${
+                backupNotice.tone === "success"
+                  ? "bg-emerald-50/90 border-emerald-200 text-emerald-900"
+                  : "bg-rose-50/90 border-rose-200 text-rose-900"
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {backupNotice.tone === "success" ? (
+                  <Check
+                    className="w-4 h-4 text-emerald-700 shrink-0"
+                    strokeWidth={DESK_ICON_STROKE.CARD}
+                  />
+                ) : (
+                  <AlertCircle
+                    className="w-4 h-4 text-rose-700 shrink-0"
+                    strokeWidth={DESK_ICON_STROKE.CARD}
+                  />
+                )}
+                <span>{backupNotice.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBackupNotice(null)}
+                aria-label={isFr ? "Fermer la notification" : "إغلاق التنبيه"}
+                className="p-1 rounded-lg hover:bg-black/5 transition cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={DESK_ICON_STROKE.CONTROL} />
+              </button>
+            </div>
+          )}
 
           {/* شبكة البطاقات أو حالة الفراغ */}
           {filteredRecords.length === 0 ? (

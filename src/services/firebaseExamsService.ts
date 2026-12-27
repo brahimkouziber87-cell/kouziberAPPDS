@@ -146,6 +146,12 @@ export interface SavedExamRecord {
   createdAtIso: string;
   updatedAtIso: string;
   syncedToCloud?: boolean;
+  deskTabId?: "COURS" | "SUMMARY" | "FICHE" | "SERIE" | "DS" | "DM";
+  selectedLessonIdx?: number;
+  lessonTitleAr?: string;
+  lessonTitleFr?: string;
+  docLang?: "AR" | "FR" | "BILINGUAL";
+  printLayoutTemplateId?: string;
 }
 
 const LOCAL_MIRROR_KEY = "math_platform_firebase_exams_mirror_v1";
