@@ -176,6 +176,7 @@ import {
   LessonHeaderIconSvg,
   PrintablePreview,
   resolveAutoDocViewMarginModel,
+  type DeskStageMetrics,
 } from "./components/PrintablePreview";
 import type { GenerationDiagnosticEntry } from "./components/AiGenerationDiagnosticsModal";
 import { TouchPreviewCanvas } from "./components/TouchPreviewCanvas";
@@ -2307,6 +2308,11 @@ function AppWorkspace() {
   // وضع الإشهاد (محاكاة الامتحان الجهوي لـ 1BAC / الوطني لـ 2BAC) قابل للتراجع دون فقدان الإعدادات السابقة
   const [isDeskCertificationMode, setIsDeskCertificationMode] =
     useState<boolean>(false);
+  const [deskStageMetrics, setDeskStageMetrics] =
+    useState<DeskStageMetrics | null>(null);
+  const [deskCoordGridOverride, setDeskCoordGridOverride] = useState<
+    boolean | null
+  >(null);
   const prevDsCertSnapshotRef = useRef<{
     trackCode: string;
     dsStructureMode: MoroccanDSStructureMode;
@@ -4479,11 +4485,7 @@ function AppWorkspace() {
         setIsConfigDeckCollapsed((v) => !v);
       } else if (keyLower === "k") {
         e.preventDefault();
-        if (workspaceUiMode === "ADVANCED") {
-          setShowAdvancedToolsDrawer((v) => !v);
-        } else {
-          setShowCommandPalette((v) => !v);
-        }
+        setShowAdvancedToolsDrawer((v) => !v);
       }
     };
 
@@ -8239,11 +8241,17 @@ function AppWorkspace() {
         </div>
       )}
 
-      {workspaceUiMode === "ADVANCED" && showAdvancedToolsDrawer && (
+      {showAdvancedToolsDrawer && (
         <React.Suspense fallback={null}>
           <AdvancedToolsDrawer
             isOpen={showAdvancedToolsDrawer}
             onClose={() => setShowAdvancedToolsDrawer(false)}
+            docLang={docLang}
+            onSwitchToClassicAdvanced={
+              workspaceUiMode === "DESK"
+                ? () => setWorkspaceUiMode("ADVANCED")
+                : undefined
+            }
             tools={[
               { id: "templates", labelAr: "قوالب الإخراج والطباعة", descAr: "قوالب قزيبر الأصيلة والتخطيط الطباعي", category: "DAILY_PROD", onOpen: () => setShowPrintLayoutTemplatesModal(true) },
               { id: "logo", labelAr: "أستوديو الشعار والهوية", descAr: "تخصيص شعار الأستاذ والعلامة المائية", category: "DAILY_PROD", onOpen: () => setShowLogoStudio(true) },
@@ -8355,11 +8363,80 @@ function AppWorkspace() {
             onTriggerVectorPdf={() => handlePrint(false)}
             onExportXeLatex={() => handleDownloadFile("LATEX")}
             onOpenAdvancedTools={() => {
-              setWorkspaceUiMode("ADVANCED");
               setShowAdvancedToolsDrawer(true);
             }}
             certificationExamMode={isDeskCertificationMode}
             onToggleCertificationExamMode={handleToggleDeskCertificationMode}
+            stageMetrics={deskStageMetrics}
+            showA4PageBreaks={showA4LivePageBreaks}
+            onToggleA4PageBreaks={() =>
+              setShowA4LivePageBreaks((prev) => !prev)
+            }
+            isCustomLessonMode={isCustomLessonMode}
+            selectedLessonIndices={selectedLessonIndices}
+            customWeightsMap={customWeightsMap}
+            onToggleDsLessonIndex={(lessonIdx) => {
+              setIsCustomLessonMode(true);
+              setSelectedLessonIndices((prev) => {
+                if (prev.includes(lessonIdx)) {
+                  return prev.length > 1
+                    ? prev.filter((i) => i !== lessonIdx)
+                    : prev;
+                }
+                return [...prev, lessonIdx].sort((a, b) => a - b);
+              });
+            }}
+            onEqualizeDsWeights={() => {
+              const indices =
+                isCustomLessonMode && selectedLessonIndices.length > 0
+                  ? selectedLessonIndices
+                  : defaultDSLessons
+                      .map((l) =>
+                        allTrackLessons.findIndex(
+                          (x) =>
+                            x.lessonFr === l.lessonFr &&
+                            x.lessonAr === l.lessonAr
+                        )
+                      )
+                      .filter((i) => i >= 0);
+              if (indices.length === 0) return;
+              const share = Math.floor(100 / indices.length);
+              const remainder = 100 - share * indices.length;
+              const nextMap: Record<string, number> = { ...customWeightsMap };
+              indices.forEach((idx, pos) => {
+                const les = allTrackLessons[idx];
+                if (!les) return;
+                nextMap[`${currentTrack.code}_${les.lessonFr}`] =
+                  share + (pos === 0 ? remainder : 0);
+              });
+              setIsCustomLessonMode(true);
+              setSelectedLessonIndices(indices);
+              setCustomWeightsMap(nextMap);
+            }}
+            onResetDsLessonsToDefault={() => {
+              setIsCustomLessonMode(false);
+              setCustomWeightsMap({});
+              setDeskCoordGridOverride(null);
+            }}
+            onChangeDsLessonWeight={(lessonIdx, weight) => {
+              const les = allTrackLessons[lessonIdx];
+              if (!les) return;
+              setIsCustomLessonMode(true);
+              setCustomWeightsMap((prev) => ({
+                ...prev,
+                [`${currentTrack.code}_${les.lessonFr}`]: weight,
+              }));
+            }}
+            variationSeed={examVariationSeed}
+            onRegenerateVariant={() => {
+              setExamVariationSeed((prev) => prev + 1);
+            }}
+            isInlineEditable={isInlineEditable}
+            onToggleInlineEditable={() => setIsInlineEditable((prev) => !prev)}
+            onToggleStudentCoordinateGrid={() => {
+              const current = Boolean(deskStageMetrics?.showCoordinateGrid);
+              setDeskCoordGridOverride(!current);
+            }}
             onSaveToLibrary={() => {
               const mirrorKey = "math_platform_firebase_exams_mirror_v1";
               try {
@@ -8638,6 +8715,19 @@ function AppWorkspace() {
                 activeHomeworkDocId={activeHomeworkDocId}
                 sheetViewMode={sheetViewMode}
                 readingModeConfig={readingModeConfig}
+                showAdvancedTools={false}
+                hideStudioChromeInDesk={true}
+                onDeskStageMetricsChange={setDeskStageMetrics}
+                isInlineEditable={isInlineEditable}
+                studentCoordinateGridOverride={deskCoordGridOverride}
+                onToggleStudentCoordinateGrid={() => {
+                  const current = Boolean(deskStageMetrics?.showCoordinateGrid);
+                  setDeskCoordGridOverride(!current);
+                }}
+                showA4LivePageBreaks={showA4LivePageBreaks}
+                onToggleA4LivePageBreaks={() =>
+                  setShowA4LivePageBreaks((prev) => !prev)
+                }
               />
             }
           />

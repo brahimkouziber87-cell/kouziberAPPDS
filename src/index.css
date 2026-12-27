@@ -959,16 +959,16 @@ html {
   color: #0f172a;
 }
 
-/* مقروئية الواجهة: حد أدنى 12px لنصوص الواجهة على الشاشة، دون المساس بورقة الوثيقة ولا بالطباعة */
+/* مقروئية الواجهة: حد أدنى 12px لنصوص الواجهة على الشاشة، دون المساس بورقة الوثيقة ولا بالطباعة ولا بالشارات المصغّرة و<kbd> */
 @media screen {
-  .text-\[8px\]:not(#printable-document-sheet *):not(.print-sheet *),
-  .text-\[8\.5px\]:not(#printable-document-sheet *):not(.print-sheet *),
-  .text-\[9px\]:not(#printable-document-sheet *):not(.print-sheet *),
-  .text-\[9\.5px\]:not(#printable-document-sheet *):not(.print-sheet *),
-  .text-\[10px\]:not(#printable-document-sheet *):not(.print-sheet *),
-  .text-\[10\.5px\]:not(#printable-document-sheet *):not(.print-sheet *),
-  .text-\[11px\]:not(#printable-document-sheet *):not(.print-sheet *),
-  .text-\[11\.5px\]:not(#printable-document-sheet *):not(.print-sheet *) {
+  .text-\[8px\]:not(#printable-document-sheet *):not(.print-sheet *):not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono),
+  .text-\[8\.5px\]:not(#printable-document-sheet *):not(.print-sheet *):not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono),
+  .text-\[9px\]:not(#printable-document-sheet *):not(.print-sheet *):not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono),
+  .text-\[9\.5px\]:not(#printable-document-sheet *):not(.print-sheet *):not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono),
+  .text-\[10px\]:not(#printable-document-sheet *):not(.print-sheet *):not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono),
+  .text-\[10\.5px\]:not(#printable-document-sheet *):not(.print-sheet *):not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono),
+  .text-\[11px\]:not(#printable-document-sheet *):not(.print-sheet *):not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono),
+  .text-\[11\.5px\]:not(#printable-document-sheet *):not(.print-sheet *):not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono) {
     font-size: 12px;
   }
 }

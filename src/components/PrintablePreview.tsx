@@ -246,6 +246,17 @@ import type {
   LongitudinalCohortTrackerConfig,
 } from "../utils/mathjsValidator";
 
+export interface DeskStageMetrics {
+  pageCount: number;
+  teacherMinutes: number;
+  estimatedStudentMinutes: number;
+  officialMinutes: number;
+  timeStatus: "OPTIMAL" | "DENSE" | "OVERLOAD" | "SHORT";
+  isExamModule: boolean;
+  needsCoordinateGrid?: boolean;
+  showCoordinateGrid?: boolean;
+}
+
 interface PrintablePreviewProps {
   track: TrackData;
   sem: SemesterType;
@@ -292,6 +303,13 @@ interface PrintablePreviewProps {
   watermarkText?: string;
   /** الوضع المتقدم: شريط نماذج الهوامش وحزم LaTeX والأدوات المبتكرة فوق الورقة */
   showAdvancedTools?: boolean;
+  /** وضع الورقة النقية داخل الوضع المكتبي: إخفاء الأشرطة التحكمية المتسربة داخل إطار A4 */
+  hideStudioChromeInDesk?: boolean;
+  /** إشعار شريط المعاينة الرشيق في الوضع المكتبي بعدد الصفحات الفعلي والتوازن الزمني للفرض */
+  onDeskStageMetricsChange?: (metrics: DeskStageMetrics) => void;
+  /** تحكم خارجي اختياري في إظهار شبكة المعلم (O,i,j) للتلميذ */
+  studentCoordinateGridOverride?: boolean | null;
+  onToggleStudentCoordinateGrid?: () => void;
   customLogoUrl?: string | null;
   customDocTitle?: string;
   customDocSubtitle?: string;
@@ -949,6 +967,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
   evalGridCustomConfig,
   readingModeConfig = DEFAULT_READING_MODE_CONFIG,
   showAdvancedTools = true,
+  hideStudioChromeInDesk = false,
+  onDeskStageMetricsChange,
+  studentCoordinateGridOverride: controlledCoordGridOverride,
+  onToggleStudentCoordinateGrid,
   subQuestionDecompositionMode = "STRUCTURED_ABC_ALL",
   onChangeSubQuestionDecompositionMode,
   customDiagnosticPaper = null,
@@ -1039,9 +1061,13 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
     isKouziberLettresWorkbookTemplate(printLayoutTemplateId);
   const effectiveLettresProfEdition =
     lettresProfModeOverride ?? Boolean(includeDetailedSolutions || showAnswerKey);
+  const effectiveCoordGridOverride =
+    controlledCoordGridOverride !== undefined
+      ? controlledCoordGridOverride
+      : studentCoordinateGridOverride;
   const showStudentCoordinateGrid =
-    studentCoordinateGridOverride !== null
-      ? studentCoordinateGridOverride
+    effectiveCoordGridOverride !== null
+      ? effectiveCoordGridOverride
       : printLayoutTemplateId === "KOUZIBER_SARITH20_CIRCUIT" ||
         autoNeedsCoordinateGrid;
 
@@ -1660,6 +1686,30 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
   const [showCommonStudentErrorsCard, setShowCommonStudentErrorsCard] =
     React.useState<boolean>(true);
+
+  React.useEffect(() => {
+    if (!onDeskStageMetricsChange) return;
+    onDeskStageMetricsChange({
+      pageCount: Math.max(1, a4LayoutReport.rawPageCount || 1),
+      teacherMinutes: examTimeBalance.teacherMinutes,
+      estimatedStudentMinutes: examTimeBalance.estimatedStudentMinutes,
+      officialMinutes: examTimeBalance.officialMinutes,
+      timeStatus: examTimeBalance.status,
+      isExamModule: activeModule === "DS_142_08",
+      needsCoordinateGrid: autoNeedsCoordinateGrid,
+      showCoordinateGrid: showStudentCoordinateGrid,
+    });
+  }, [
+    onDeskStageMetricsChange,
+    a4LayoutReport.rawPageCount,
+    examTimeBalance.teacherMinutes,
+    examTimeBalance.estimatedStudentMinutes,
+    examTimeBalance.officialMinutes,
+    examTimeBalance.status,
+    activeModule,
+    autoNeedsCoordinateGrid,
+    showStudentCoordinateGrid,
+  ]);
 
   const isHandwrittenFontActive = Boolean(
     DOC_FONT_OPTIONS.find((f) => f.id === docFontFamily)?.isHandwritten
@@ -3797,7 +3847,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
   return (
     <div className="w-full space-y-3">
       {/* شريط الورقة المختصر الهادئ في الوضع اليومي السلس (Essential Mode) */}
-      {!readingModeConfig.enabled && !showAdvancedTools && (
+      {!readingModeConfig.enabled && !showAdvancedTools && !hideStudioChromeInDesk && (
         <div className="no-print bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-2xl px-3 py-2 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-[12px]">
           <div className="flex flex-wrap items-center gap-1.5">
             {onOpenPrintLayoutTemplatesModal && (
@@ -3960,8 +4010,8 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
         </div>
       )}
 
-      {/* شريط تجويد المعاينة الحية وحزم LaTeX الاحترافية + مختبر WolframAlpha (يُخفى تلقائياً في وضع القراءة وفي الوضع السلس) */}
-      {!readingModeConfig.enabled && showAdvancedTools && (
+      {/* شريط تجويد المعاينة الحية وحزم LaTeX الاحترافية + مختبر WolframAlpha (يُخفى تلقائياً في وضع القراءة وفي الوضع السلس والوضع المكتبي النقي) */}
+      {!readingModeConfig.enabled && showAdvancedTools && !hideStudioChromeInDesk && (
       <div className="no-print bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3 shadow-xs space-y-2.5">
         {/* شريط التبديل الفوري بين نماذج عرض الوثيقة والضبط التلقائي للهوامش (نموذج الفرض المحروس مقابل نموذج سلسلة التمارين وغيرها) */}
         <div className="bg-gradient-to-l from-indigo-50/90 via-slate-50 to-emerald-50/70 border border-indigo-200/80 rounded-xl p-2.5 space-y-2">
@@ -5069,9 +5119,13 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
               <>
                 <button
                   type="button"
-                  onClick={() =>
-                    setStudentCoordinateGridOverride(!showStudentCoordinateGrid)
-                  }
+                  onClick={() => {
+                    if (onToggleStudentCoordinateGrid) {
+                      onToggleStudentCoordinateGrid();
+                    } else {
+                      setStudentCoordinateGridOverride(!showStudentCoordinateGrid);
+                    }
+                  }}
                   className={`h-8 px-2.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer border ${
                     showStudentCoordinateGrid
                       ? "bg-slate-900 text-white border-slate-900"
@@ -5388,6 +5442,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
 
       {/* شريط تخطيط الطباعة الفوري (Print Layout & @page Real-Time Inspector) عند تفعيله */}
       {!readingModeConfig.enabled &&
+        !hideStudioChromeInDesk &&
         (isPrintLayoutActive ||
           simulatePrintMediaQuery ||
           printPageSizePreset !== "A4" ||
@@ -5571,6 +5626,10 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
         data-reading-scale={readingModeConfig.exerciseScalePercent}
         data-reading-spread={readingModeConfig.spreadLayoutMode || "SINGLE_PAGE"}
         className={`print-sheet printable-document-sheet ${
+          hideStudioChromeInDesk
+            ? "max-w-[210mm] min-h-[297mm] mx-auto w-full border-0 shadow-none rounded-none"
+            : "border border-slate-300 rounded-2xl shadow-md"
+        } ${
           smartPageBreakConfig.enabled ? "smart-page-guard-active" : ""
         } ${fontClass} ${scaleClass} ${orientationClass} ${
           activePrintTemplate.hasOfficialBorder || activePrintTemplate.hasAccentRibbon
@@ -5598,7 +5657,7 @@ export const PrintablePreview: React.FC<PrintablePreviewProps> = React.memo(({
             : ""
         } ${
           isInlineEditable ? "editable-sheet ring-2 ring-indigo-500/40" : ""
-        } relative overflow-hidden text-slate-900 border border-slate-300 rounded-2xl shadow-md transition-all duration-200 ${
+        } relative overflow-hidden text-slate-900 transition-all duration-200 ${
           autoFitCompactionScale < 1
             ? a4LayoutReport.recommendedVerticalGapClass
             : activeMarginModelSpec.verticalSpaceClass

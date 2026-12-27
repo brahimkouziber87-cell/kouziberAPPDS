@@ -9,12 +9,17 @@ import {
   FileText,
   FolderHeart,
   GraduationCap,
+  Grid2x2,
+  Layers,
   Maximize2,
   Minimize2,
   PanelRightClose,
   PanelRightOpen,
+  PenLine,
   Printer,
+  RefreshCw,
   Save,
+  Scale,
   Search,
   Wrench,
   X,
@@ -65,6 +70,17 @@ const TrackCurriculumModal = React.lazy(
 
 export type DeskTabId = DeskDocumentTabId;
 
+export interface DeskStageMetricsSnapshot {
+  pageCount: number;
+  teacherMinutes: number;
+  estimatedStudentMinutes: number;
+  officialMinutes: number;
+  timeStatus: "OPTIMAL" | "DENSE" | "OVERLOAD" | "SHORT";
+  isExamModule: boolean;
+  needsCoordinateGrid?: boolean;
+  showCoordinateGrid?: boolean;
+}
+
 export interface DeskLibraryWorkspaceProps {
   currentTrack: TrackData;
   selectedTrackCode: string;
@@ -106,6 +122,21 @@ export interface DeskLibraryWorkspaceProps {
   onOpenAdvancedTools?: () => void;
   certificationExamMode?: boolean;
   onToggleCertificationExamMode?: (enabled: boolean) => void;
+  stageMetrics?: DeskStageMetricsSnapshot | null;
+  showA4PageBreaks?: boolean;
+  onToggleA4PageBreaks?: () => void;
+  isCustomLessonMode?: boolean;
+  selectedLessonIndices?: number[];
+  customWeightsMap?: Record<string, number>;
+  onToggleDsLessonIndex?: (lessonIdx: number) => void;
+  onEqualizeDsWeights?: () => void;
+  onResetDsLessonsToDefault?: () => void;
+  onChangeDsLessonWeight?: (lessonIdx: number, weight: number) => void;
+  variationSeed?: number;
+  onRegenerateVariant?: () => void;
+  isInlineEditable?: boolean;
+  onToggleInlineEditable?: () => void;
+  onToggleStudentCoordinateGrid?: () => void;
   previewNode: React.ReactNode;
 }
 
@@ -199,6 +230,21 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
       onOpenAdvancedTools,
       certificationExamMode = false,
       onToggleCertificationExamMode,
+      stageMetrics = null,
+      showA4PageBreaks = false,
+      onToggleA4PageBreaks,
+      isCustomLessonMode = false,
+      selectedLessonIndices = [],
+      customWeightsMap = {},
+      onToggleDsLessonIndex,
+      onEqualizeDsWeights,
+      onResetDsLessonsToDefault,
+      onChangeDsLessonWeight,
+      variationSeed = 0,
+      onRegenerateVariant,
+      isInlineEditable = false,
+      onToggleInlineEditable,
+      onToggleStudentCoordinateGrid,
       previewNode,
     }) => {
       const [deskView, setDeskView] = useState<DeskViewMode>("EDITOR");
@@ -678,10 +724,10 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
       return (
         <div
           dir={isFr ? "ltr" : "rtl"}
-          className="print-desk-root w-full max-w-[1920px] mx-auto px-3 sm:px-4 py-3 space-y-3"
+          className="print-desk-root w-full max-w-[1920px] mx-auto px-3 sm:px-4 py-2.5 space-y-2.5 lg:h-[calc(100vh-0.25rem)] lg:overflow-hidden lg:flex lg:flex-col"
         >
           {/* شريط علوي موحّد ورشيق (h-12) بتوازن بصري هادئ */}
-          <header className="print:hidden no-print sticky top-0 z-30 h-12 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-3 shadow-2xs flex items-center justify-between gap-2">
+          <header className="print:hidden no-print shrink-0 z-30 h-12 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-3 shadow-2xs flex items-center justify-between gap-2">
             {/* 1. زر المسلك والدرس النشط + زر خريطة المسلك */}
             <div className="flex items-center gap-1.5 min-w-0 max-w-[44%]">
               <button
@@ -830,7 +876,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
 
           {/* شاشة «مكتبتي المحفوظة» المستقلة الواسعة */}
           {deskView === "LIBRARY" && (
-            <div className="print:hidden no-print">
+            <div className="print:hidden no-print lg:flex-1 lg:min-h-0 lg:overflow-y-auto studio-scroll">
               <SavedDocumentsCardGrid
                 records={savedItems}
                 currentTrackCode={selectedTrackCode}
@@ -849,12 +895,12 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
             </div>
           )}
 
-          {/* شاشة «المحرر» الهادئة */}
+          {/* شاشة «المحرر» الهادئة بتمرير مستقل لكل عمود على الشاشات الكبيرة */}
           {deskView === "EDITOR" && (
-            <div className={`grid grid-cols-1 gap-3 items-start ${gridColsClass}`}>
+            <div className={`grid grid-cols-1 gap-3 items-start lg:items-stretch lg:flex-1 lg:min-h-0 lg:overflow-hidden ${gridColsClass}`}>
               {/* العمود الأيمن: شجرة الدروس المضغوطة (قابلة للطي) */}
               {!focusMode && !sidebarCollapsed && (
-                <aside className="space-y-3 min-w-0 print:hidden no-print">
+                <aside className="space-y-3 min-w-0 print:hidden no-print lg:h-full lg:overflow-y-auto studio-scroll pe-0.5">
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-3 space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                       <span className="text-[13px] font-black text-slate-900">
@@ -940,13 +986,131 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                       </select>
                     </div>
 
-                    <div className="max-h-[46vh] overflow-y-auto space-y-1 pe-0.5">
+                    {activeTab === "DS" && onToggleDsLessonIndex && (
+                      <div className="print:hidden no-print flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-teal-50/70 border border-teal-200/80 px-2.5 py-1.5">
+                        <span className="text-[10.5px] font-black text-teal-900 tabular-nums">
+                          {isFr
+                            ? `${selectedLessonIndices.length} chap. DS`
+                            : `${selectedLessonIndices.length} دروس بالفرض`}
+                        </span>
+                        <div className="inline-flex items-center gap-1">
+                          {onEqualizeDsWeights && (
+                            <button
+                              type="button"
+                              onClick={onEqualizeDsWeights}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white hover:bg-teal-100/70 border border-teal-200 text-[10px] font-bold text-teal-900 transition cursor-pointer"
+                              title={
+                                isFr
+                                  ? "Répartir les poids équitablement (100%)"
+                                  : "توزيع الأوزان النسبية بالتساوي (100%)"
+                              }
+                            >
+                              <Scale
+                                className="w-3 h-3 shrink-0"
+                                strokeWidth={DESK_ICON_STROKE.CONTROL}
+                              />
+                              <span>{isFr ? "Égal" : "متساوٍ"}</span>
+                            </button>
+                          )}
+                          {onResetDsLessonsToDefault && isCustomLessonMode && (
+                            <button
+                              type="button"
+                              onClick={onResetDsLessonsToDefault}
+                              className="px-1.5 py-0.5 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 transition cursor-pointer"
+                              title={
+                                isFr
+                                  ? "Revenir aux chapitres par défaut du devoir"
+                                  : "العودة لدروس الفرض الافتراضية"
+                              }
+                            >
+                              {isFr ? "Défaut" : "افتراضي"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="max-h-[46vh] overflow-y-auto space-y-1 pe-0.5 studio-scroll">
                       {filteredLessons.length === 0 ? (
                         <div className="text-center py-4 text-[11px] text-slate-600 font-semibold">
                           {isFr
                             ? "Aucun chapitre correspondant."
                             : "لا توجد دروس مطابقة."}
                         </div>
+                      ) : activeTab === "DS" && onToggleDsLessonIndex ? (
+                        filteredLessons.map(({ les, idx }) => {
+                          const checked = selectedLessonIndices.includes(idx);
+                          const displayLesson = isFr
+                            ? les.lessonFr || les.lessonAr
+                            : les.lessonAr;
+                          const weightKey = `${selectedTrackCode}_${les.lessonFr}`;
+                          const fallbackShare =
+                            checked && selectedLessonIndices.length > 0
+                              ? Math.round(100 / selectedLessonIndices.length)
+                              : les.weight || 0;
+                          const displayWeight =
+                            customWeightsMap[weightKey] !== undefined
+                              ? customWeightsMap[weightKey]
+                              : fallbackShare;
+
+                          return (
+                            <div
+                              key={`${les.lessonFr}_${idx}`}
+                              className={`w-full rounded-lg px-2 py-1.5 border transition flex items-center justify-between gap-1.5 ${
+                                checked
+                                  ? "bg-teal-50/90 border-teal-300 text-teal-950"
+                                  : "bg-white border-transparent hover:bg-slate-100 text-slate-700"
+                              }`}
+                            >
+                              <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => onToggleDsLessonIndex(idx)}
+                                  className="rounded border-slate-300 text-teal-700 focus:ring-teal-600 w-3.5 h-3.5 accent-teal-700 shrink-0"
+                                />
+                                <span
+                                  className="text-[11px] font-bold truncate"
+                                  title={displayLesson}
+                                >
+                                  {idx + 1}. {displayLesson}
+                                </span>
+                              </label>
+                              {checked &&
+                                (onChangeDsLessonWeight ? (
+                                  <input
+                                    type="number"
+                                    min={5}
+                                    max={100}
+                                    step={5}
+                                    value={displayWeight}
+                                    onChange={(e) =>
+                                      onChangeDsLessonWeight(
+                                        idx,
+                                        Math.max(
+                                          5,
+                                          Math.min(
+                                            100,
+                                            Number(e.target.value) || 0
+                                          )
+                                        )
+                                      )
+                                    }
+                                    aria-label={
+                                      isFr
+                                        ? `Poids du chapitre ${idx + 1}`
+                                        : `وزن الدرس ${idx + 1}`
+                                    }
+                                    className="w-12 rounded border border-teal-200 bg-white px-1 py-0.5 text-center font-mono text-[10px] font-black text-teal-900 tabular-nums shrink-0"
+                                  />
+                                ) : (
+                                  <span className="px-1.5 py-0.5 rounded bg-teal-700 text-white font-mono text-[10px] font-black tabular-nums shrink-0">
+                                    {displayWeight}%
+                                  </span>
+                                ))}
+                            </div>
+                          );
+                        })
                       ) : (
                         filteredLessons.map(({ les, idx }) => {
                           const active = idx === selectedLessonIdx;
@@ -1008,7 +1172,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
 
               {/* العمود الأوسط: شريط الحزمة الرفيع + Segment Control + 4 إعدادات أساسية */}
               {!focusMode && (
-                <section className="space-y-3 min-w-0 print:hidden no-print">
+                <section className="space-y-3 min-w-0 print:hidden no-print lg:h-full lg:overflow-y-auto studio-scroll pe-0.5">
                   <ChapterBundleStrip
                     records={savedItems}
                     trackCode={selectedTrackCode}
@@ -1423,12 +1587,169 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                 </section>
               )}
 
-              {/* العمود الأيسر: مسرح ورقة A4 الهادئ */}
-              <main className="space-y-3 min-w-0">
-                {/* شريط الإجراءات الموحّد: زر رئيسي واحد بارز + أزرار ثانوية هادئة */}
-                <div className="print:hidden no-print bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-3 py-2 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-2 text-xs font-black text-slate-800">
+              {/* العمود الأيسر: مسرح ورقة A4 النقي الهادئ */}
+              <main className="space-y-2.5 min-w-0 lg:h-full lg:min-h-0 lg:flex lg:flex-col">
+                {/* شريط المعاينة والإجراءات الموحّد: مؤشرات A4 + التوازن الزمني + فواصل الصفحات + أزرار الإخراج */}
+                <div className="print:hidden no-print shrink-0 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-3 py-2 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex flex-wrap items-center gap-1.5 text-xs font-black text-slate-800">
                     <span>{isFr ? "Aperçu A4" : "معاينة A4"}</span>
+
+                    {stageMetrics && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 text-slate-700 px-2 py-0.5 text-[10.5px] font-mono font-bold tabular-nums"
+                        title={
+                          isFr
+                            ? "Nombre estimé de pages A4"
+                            : "عدد صفحات A4 الفعلي"
+                        }
+                      >
+                        {stageMetrics.pageCount} {isFr ? "p. A4" : "ص A4"}
+                      </span>
+                    )}
+
+                    {stageMetrics?.isExamModule && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
+                          stageMetrics.timeStatus === "OPTIMAL"
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                            : stageMetrics.timeStatus === "DENSE"
+                            ? "bg-amber-50 border-amber-200 text-amber-800"
+                            : stageMetrics.timeStatus === "OVERLOAD"
+                            ? "bg-rose-50 border-rose-200 text-rose-800"
+                            : "bg-sky-50 border-sky-200 text-sky-800"
+                        }`}
+                        title={
+                          isFr
+                            ? `Temps élève estimé : ${stageMetrics.estimatedStudentMinutes} min / Durée officielle : ${stageMetrics.officialMinutes} min`
+                            : `زمن التلميذ المتوقع: ${stageMetrics.estimatedStudentMinutes} د / الحصيص الرسمي: ${stageMetrics.officialMinutes} د`
+                        }
+                      >
+                        <Clock
+                          className="w-3 h-3 shrink-0"
+                          strokeWidth={DESK_ICON_STROKE.CONTROL}
+                        />
+                        <span>
+                          {stageMetrics.estimatedStudentMinutes}
+                          {isFr ? " min" : " د"} ·{" "}
+                          {stageMetrics.timeStatus === "OPTIMAL"
+                            ? isFr
+                              ? "Équilibré"
+                              : "متوازن"
+                            : stageMetrics.timeStatus === "DENSE"
+                            ? isFr
+                              ? "Dense"
+                              : "مكثف"
+                            : stageMetrics.timeStatus === "OVERLOAD"
+                            ? isFr
+                              ? "Surchargé"
+                              : "متجاوز"
+                            : isFr
+                            ? "Léger"
+                            : "خفيف"}
+                        </span>
+                      </span>
+                    )}
+
+                    {onToggleA4PageBreaks && (
+                      <button
+                        type="button"
+                        aria-pressed={showA4PageBreaks}
+                        onClick={onToggleA4PageBreaks}
+                        className={`print:hidden no-print inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
+                          showA4PageBreaks
+                            ? "bg-teal-700 text-white border-teal-800"
+                            : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                        }`}
+                        title={
+                          isFr
+                            ? "Afficher ou masquer les lignes de saut de page A4"
+                            : "إظهار أو إخفاء خطوط فواصل صفحات A4 المنقطة"
+                        }
+                      >
+                        <Layers
+                          className="w-3 h-3 shrink-0"
+                          strokeWidth={DESK_ICON_STROKE.CONTROL}
+                        />
+                        <span>{isFr ? "Repères A4" : "فواصل A4"}</span>
+                      </button>
+                    )}
+
+                    {/* أدوات الورقة الفورية الثلاث: تنويع المعطيات | تحرير مباشر | شبكة المعلم (O,i,j) */}
+                    {onRegenerateVariant && (
+                      <button
+                        type="button"
+                        onClick={onRegenerateVariant}
+                        className="print:hidden no-print inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 hover:text-teal-900 px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer"
+                        title={
+                          isFr
+                            ? "Générer une variante numérique parallèle"
+                            : "تنويع المعطيات والأرقام وتوليد صيغة موازية جديدة"
+                        }
+                      >
+                        <RefreshCw
+                          className="w-3 h-3 shrink-0"
+                          strokeWidth={DESK_ICON_STROKE.CONTROL}
+                        />
+                        <span>{isFr ? "Variante" : "تنويع"}</span>
+                        {variationSeed > 0 && (
+                          <span className="font-mono text-[9.5px] font-black text-teal-800 tabular-nums">
+                            #{variationSeed}
+                          </span>
+                        )}
+                      </button>
+                    )}
+
+                    {onToggleInlineEditable && (
+                      <button
+                        type="button"
+                        aria-pressed={isInlineEditable}
+                        onClick={onToggleInlineEditable}
+                        className={`print:hidden no-print inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
+                          isInlineEditable
+                            ? "bg-teal-700 text-white border-teal-800"
+                            : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                        }`}
+                        title={
+                          isFr
+                            ? "Activer l'édition directe du texte sur la feuille A4"
+                            : "تفعيل التحرير المباشر للنص والأسئلة على ورقة A4"
+                        }
+                      >
+                        <PenLine
+                          className="w-3 h-3 shrink-0"
+                          strokeWidth={DESK_ICON_STROKE.CONTROL}
+                        />
+                        <span>{isFr ? "Éditer" : "تحرير"}</span>
+                      </button>
+                    )}
+
+                    {activeTab === "DS" &&
+                      onToggleStudentCoordinateGrid &&
+                      (stageMetrics?.needsCoordinateGrid ||
+                        stageMetrics?.showCoordinateGrid) && (
+                        <button
+                          type="button"
+                          aria-pressed={Boolean(stageMetrics?.showCoordinateGrid)}
+                          onClick={onToggleStudentCoordinateGrid}
+                          className={`print:hidden no-print inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
+                            stageMetrics?.showCoordinateGrid
+                              ? "bg-slate-800 text-white border-slate-800"
+                              : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                          }`}
+                          title={
+                            isFr
+                              ? "Afficher ou masquer le repère élève (O,i,j)"
+                              : "إظهار أو إخفاء شبكة المعلم المتعامد الممنظم (O,i,j) للتلميذ"
+                          }
+                        >
+                          <Grid2x2
+                            className="w-3 h-3 shrink-0"
+                            strokeWidth={DESK_ICON_STROKE.CONTROL}
+                          />
+                          <span className="font-mono">(O,i,j)</span>
+                        </button>
+                      )}
+
                     {saveFeedback && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 px-2 py-0.5 text-[10px] font-black">
                         <Check
@@ -1568,15 +1889,17 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                   </div>
                 </div>
 
-                {/* حاوية ورقة A4 */}
-                <div className="print-desk-frame relative rounded-2xl border border-slate-200 bg-slate-100 overflow-hidden">
+                {/* حاوية ورقة A4 النقية */}
+                <div className="print-desk-frame relative rounded-2xl border border-slate-200 bg-slate-100 overflow-hidden lg:flex-1 lg:min-h-0 lg:flex lg:flex-col">
                   <div
                     ref={previewScrollRef}
                     dir={isFr ? "ltr" : "rtl"}
-                    className="print-desk-scroll max-h-[calc(100vh-145px)] overflow-auto p-3 sm:p-5 flex justify-center"
+                    className="print-desk-scroll studio-scroll max-h-[calc(100vh-145px)] lg:max-h-none lg:flex-1 lg:min-h-0 overflow-auto p-3 sm:p-5 flex justify-center items-start"
                   >
                     <div
-                      className={`print-zoom-wrapper bg-white shadow-lg ring-1 ring-slate-200/80 rounded-lg transition-transform duration-200 ${zoomScaleClass}`}
+                      className={`print-zoom-wrapper bg-white shadow-lg ring-1 ring-slate-200/80 rounded-lg transition-transform duration-200 ${zoomScaleClass} ${
+                        zoomMode === "FIT" ? "max-w-[210mm]" : "w-[210mm] max-w-none shrink-0"
+                      }`}
                     >
                       {previewNode}
                     </div>
@@ -1585,7 +1908,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                   {/* الشريط العائم: تكبير + تبديل النسخة + وضع التركيز */}
                   <div
                     dir={isFr ? "ltr" : "rtl"}
-                    className="print:hidden no-print sticky bottom-2 mx-auto mb-2 w-fit max-w-[96%] z-10 flex flex-wrap items-center gap-2 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200 shadow-md px-3 py-1.5"
+                    className="print:hidden no-print shrink-0 sticky bottom-2 mx-auto mb-2 w-fit max-w-[96%] z-10 flex flex-wrap items-center gap-2 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200 shadow-md px-3 py-1.5"
                   >
                     <div className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600">
                       <ZoomIn className="w-3.5 h-3.5 text-slate-500" />

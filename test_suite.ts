@@ -6360,6 +6360,51 @@ try {
   assert(false, `Section 71 Final Closure Batch test crashed: ${e.message}`);
 }
 
+console.log("\n--- 72. Testing Waves 1-3 Calm Paper-First Studio Guards (Pure A4 Stage, DS Multi-Chapter, Overlay Tools & Unified Vault) ---");
+try {
+  const fsMod = await import("fs");
+  const ppSrc = fsMod.readFileSync("src/components/PrintablePreview.tsx", "utf8");
+  const deskSrc = fsMod.readFileSync("src/components/DeskLibraryWorkspace.tsx", "utf8");
+  const drawerSrc = fsMod.readFileSync("src/components/AdvancedToolsDrawer.tsx", "utf8");
+  const vaultSrc = fsMod.readFileSync("src/components/GoldenModelsVaultPanel.tsx", "utf8");
+  const cssSrc = fsMod.readFileSync("src/index.css", "utf8");
+  const appSrc = fsMod.readFileSync("src/App.tsx", "utf8");
+
+  assert(
+    ppSrc.includes("hideStudioChromeInDesk?: boolean") &&
+      ppSrc.includes("onDeskStageMetricsChange?:") &&
+      ppSrc.includes("max-w-[210mm] min-h-[297mm]") &&
+      appSrc.includes("hideStudioChromeInDesk={true}") &&
+      deskSrc.includes("lg:overflow-hidden lg:flex lg:flex-col") &&
+      deskSrc.includes("studio-scroll"),
+    "Wave 1: Pure A4 Paper Stage (hideStudioChromeInDesk) and independent App-Shell column scrolling are wired cleanly"
+  );
+
+  assert(
+    deskSrc.includes("onToggleDsLessonIndex") &&
+      deskSrc.includes("onEqualizeDsWeights") &&
+      deskSrc.includes("onRegenerateVariant") &&
+      deskSrc.includes("onToggleInlineEditable") &&
+      deskSrc.includes("onToggleStudentCoordinateGrid") &&
+      deskSrc.includes("(O,i,j)") &&
+      !/\bany\b/.test(deskSrc),
+    "Wave 2: DS multi-chapter selector, Regenerate Variant, Inline Edit & (O,i,j) quick bar controls verified with zero 'any'"
+  );
+
+  assert(
+    drawerSrc.includes("onSwitchToClassicAdvanced") &&
+      drawerSrc.includes("print:hidden no-print") &&
+      vaultSrc.includes("DESK_ACTION_ICONS") &&
+      vaultSrc.includes("print:hidden no-print") &&
+      vaultSrc.includes("Modèles de référence") &&
+      !/\bany\b/.test(vaultSrc) &&
+      cssSrc.includes(":not([data-chapter-bundle-strip] *):not(kbd):not(.font-mono)"),
+    "Wave 3: Overlay AdvancedToolsDrawer, unified GoldenModelsVaultPanel (teal/slate, AR/FR, zero 'any'), and index.css badge/kbd guard verified"
+  );
+} catch (e: any) {
+  assert(false, `Section 72 Waves 1-3 Studio Guards test crashed: ${e.message}`);
+}
+
 
 console.log("\n=================================================");
 console.log(`=== TEST SUMMARY: ${passCount} PASSED, ${failCount} FAILED ===`);

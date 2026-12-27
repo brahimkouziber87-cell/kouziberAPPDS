@@ -34,6 +34,8 @@ export interface AdvancedToolsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   tools: AdvancedToolItem[];
+  onSwitchToClassicAdvanced?: () => void;
+  docLang?: "AR" | "FR" | "BILINGUAL";
 }
 
 const CATEGORIES: ReadonlyArray<{
@@ -85,7 +87,8 @@ const CATEGORIES: ReadonlyArray<{
  * معزول تماماً عن الطباعة (`print:hidden no-print`).
  */
 export const AdvancedToolsDrawer: React.FC<AdvancedToolsDrawerProps> = React.memo(
-  ({ isOpen, onClose, tools }) => {
+  ({ isOpen, onClose, tools, onSwitchToClassicAdvanced, docLang = "AR" }) => {
+    const isFr = docLang === "FR";
     const [activeCategory, setActiveCategory] = useState<
       "ALL" | AdvancedToolCategoryId
     >("ALL");
@@ -295,24 +298,46 @@ export const AdvancedToolsDrawer: React.FC<AdvancedToolsDrawerProps> = React.mem
             )}
           </div>
 
-          {/* الشريط السفلي مع إبراز الاختصارات */}
+          {/* الشريط السفلي مع زر الانتقال الاختياري للوضع المتقدم الكامل وإبراز الاختصارات */}
           <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold">
-              <Wrench
-                className="w-3.5 h-3.5 text-teal-700 shrink-0"
-                strokeWidth={DESK_ICON_STROKE.CONTROL}
-              />
-              <span>وصول سريع مصنّف لجميع أدوات المنصة</span>
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <Wrench
+                  className="w-3.5 h-3.5 text-teal-700 shrink-0"
+                  strokeWidth={DESK_ICON_STROKE.CONTROL}
+                />
+                <span>
+                  {isFr
+                    ? "Accès rapide classé (sans quitter le bureau)"
+                    : "وصول سريع مصنّف (فوق الوضع المكتبي)"}
+                </span>
+              </span>
+              {onSwitchToClassicAdvanced && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onSwitchToClassicAdvanced();
+                  }}
+                  className="print:hidden no-print inline-flex items-center gap-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-2.5 py-1 text-[10.5px] font-black transition cursor-pointer"
+                >
+                  <span>
+                    {isFr
+                      ? "Interface avancée complète"
+                      : "الوضع المتقدم الكامل"}
+                  </span>
+                </button>
+              )}
+            </div>
             <div className="inline-flex items-center gap-2.5 text-[10.5px] font-semibold text-slate-500">
               <span className="inline-flex items-center gap-1">
-                <span>فتح الدرج</span>
+                <span>{isFr ? "Ouvrir" : "فتح الدرج"}</span>
                 <kbd className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white border border-slate-300 text-slate-700 shadow-2xs">
                   Ctrl+K
                 </kbd>
               </span>
               <span className="inline-flex items-center gap-1">
-                <span>إغلاق</span>
+                <span>{isFr ? "Fermer" : "إغلاق"}</span>
                 <kbd className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white border border-slate-300 text-slate-700 shadow-2xs">
                   Esc
                 </kbd>
