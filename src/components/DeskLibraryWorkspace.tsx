@@ -166,8 +166,8 @@ const DESK_TABS: ReadonlyArray<{
   { id: "SUMMARY", labelAr: "ملخص", labelFr: "Résumé" },
   { id: "FICHE", labelAr: "جذاذة", labelFr: "Fiche" },
   { id: "SERIE", labelAr: "سلسلة", labelFr: "Série TD" },
-  { id: "DS", labelAr: "فرض محروس", labelFr: "Devoir (DS)" },
-  { id: "DM", labelAr: "فرض منزلي", labelFr: "Devoir (DM)" },
+  { id: "DS", labelAr: "فرض محروس", labelFr: "DS" },
+  { id: "DM", labelAr: "فرض منزلي", labelFr: "DM" },
 ];
 
 const LOCAL_MIRROR_KEY = "math_platform_firebase_exams_mirror_v1";
@@ -700,6 +700,16 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
 
       const isLettres = isArtsAndHumanitiesTrack(selectedTrackCode);
       const isFr = docLang === "FR";
+
+      // مزامنة اتجاه وسم <html> الجذري مع لغة الواجهة المكتبية (RTL للعربية / LTR للفرنسية BIOF)
+      useEffect(() => {
+        if (typeof document === "undefined") return;
+        const prevDir = document.documentElement.dir || "rtl";
+        document.documentElement.dir = isFr ? "ltr" : "rtl";
+        return () => {
+          document.documentElement.dir = prevDir;
+        };
+      }, [isFr]);
       const certificationKind: "REGIONAL" | "NATIONAL" | null =
         currentTrack.system === "MISSION_FRANCAISE"
           ? null
@@ -1122,7 +1132,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                               key={`${les.lessonFr}_${idx}`}
                               type="button"
                               onClick={() => onChangeSelectedLessonIdx(idx)}
-                              className={`w-full text-start rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer line-clamp-1 ${
+                              className={`w-full text-start rounded-lg px-2.5 py-1.5 text-[11px] leading-snug font-bold transition cursor-pointer block truncate ${
                                 active
                                   ? "bg-teal-700 text-white"
                                   : "text-slate-700 hover:bg-slate-100"

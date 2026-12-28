@@ -93,7 +93,7 @@ export const RichTextMathToolbar: React.FC<RichTextMathToolbarProps> = ({
 }) => {
   const [showMathSymbols, setShowMathSymbols] = useState<boolean>(true);
   const [showBaremeMenu, setShowBaremeMenu] = useState<boolean>(false);
-  const [showVoiceDictation, setShowVoiceDictation] = useState<boolean>(true);
+  const [showVoiceDictation, setShowVoiceDictation] = useState<boolean>(false);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -52,7 +52,7 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
       <div
         dir={isFr ? "ltr" : "rtl"}
         data-chapter-bundle-strip="true"
-        className="print:hidden no-print bg-white rounded-xl border border-slate-200/90 shadow-xs px-2.5 py-1.5 flex items-center gap-2 overflow-x-auto"
+        className="print:hidden no-print bg-white rounded-xl border border-slate-200/90 shadow-xs px-2.5 py-2 flex flex-wrap items-center gap-x-2 gap-y-1.5"
       >
         {/* مؤشر التقدم المصغر X/6 */}
         <div
@@ -76,9 +76,9 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
 
         <span aria-hidden="true" className="h-4 w-px bg-slate-200 shrink-0" />
 
-        {/* الشارات الستة في صف واحد رشيق */}
+        {/* الشارات الستة تلتف بسلاسة دون تمرير أفقي */}
         <div
-          className="flex items-center gap-1 flex-nowrap min-w-0"
+          className="flex items-center gap-1 flex-wrap min-w-0 flex-1"
           role="group"
           aria-label={isFr ? "Dossier du chapitre" : "حزمة وثائق الدرس"}
         >
