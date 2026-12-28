@@ -54,6 +54,8 @@ import GoldenModelsVaultPanel from "./GoldenModelsVaultPanel";
 import ChapterBundleStrip from "./desk/ChapterBundleStrip";
 import SavedDocumentsCardGrid from "./desk/SavedDocumentsCardGrid";
 import CycleHubPopover from "./desk/CycleHubPopover";
+import DsTagCoverageBadge from "./desk/DsTagCoverageBadge";
+import DsContextualActionBar from "./desk/DsContextualActionBar";
 import {
   mergeSavedDocumentSources,
   type DeskDocumentTabId,
@@ -156,6 +158,7 @@ type DeskViewMode = "EDITOR" | "LIBRARY";
 const VaultIcon = DESK_ACTION_ICONS.vault;
 const MapIcon = DESK_ACTION_ICONS.curriculumMap;
 const CertIcon = DESK_ACTION_ICONS.certification;
+const ResumeIcon = DESK_ACTION_ICONS.resume;
 
 const DESK_TABS: ReadonlyArray<{
   id: DeskTabId;
@@ -268,6 +271,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
         useState<GoldenModelRecord | null>(null);
       const [goldenModelsCount, setGoldenModelsCount] = useState(0);
       const [pendingPrint, setPendingPrint] = useState(false);
+      const [dismissedBarSig, setDismissedBarSig] = useState<string>("");
 
       const exportMenuRef = useRef<HTMLDivElement | null>(null);
       const previewScrollRef = useRef<HTMLDivElement | null>(null);
@@ -681,6 +685,70 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
 
       const dsKeysForSem = Object.keys(currentTrack.semesters[semester] || {});
 
+      const expectedDsStationLessons: LessonItem[] = useMemo(
+        () => currentTrack.semesters[semester]?.[dsKey] || [],
+        [currentTrack, semester, dsKey]
+      );
+
+      const activeDsSelectedLessons: LessonItem[] = useMemo(() => {
+        if (isCustomLessonMode && selectedLessonIndices.length > 0) {
+          return selectedLessonIndices
+            .map((idx) => allTrackLessons[idx])
+            .filter((les): les is LessonItem => Boolean(les));
+        }
+        return expectedDsStationLessons.length > 0
+          ? expectedDsStationLessons
+          : allTrackLessons.slice(0, 1);
+      }, [
+        isCustomLessonMode,
+        selectedLessonIndices,
+        allTrackLessons,
+        expectedDsStationLessons,
+      ]);
+
+      const activeDsTotalWeight = useMemo(() => {
+        if (activeDsSelectedLessons.length === 0) return 0;
+        const equalShare = Math.round(100 / activeDsSelectedLessons.length);
+        return activeDsSelectedLessons.reduce((sum, les) => {
+          const weightKey = `${selectedTrackCode}_${les.lessonFr}`;
+          const w =
+            customWeightsMap[weightKey] !== undefined
+              ? customWeightsMap[weightKey]
+              : isCustomLessonMode
+              ? equalShare
+              : les.weight || equalShare;
+          return sum + w;
+        }, 0);
+      }, [
+        activeDsSelectedLessons,
+        selectedTrackCode,
+        customWeightsMap,
+        isCustomLessonMode,
+      ]);
+
+      const dsSelectionSignature = useMemo(
+        () =>
+          `${selectedTrackCode}_${semester}_${dsKey}_${selectedLessonIndices.join(",")}`,
+        [selectedTrackCode, semester, dsKey, selectedLessonIndices]
+      );
+
+      const latestSavedRecord = savedItems[0] ?? null;
+
+      const handleResumeLastSession = useCallback(() => {
+        if (!latestSavedRecord) return;
+        handleOpenFromLibrary(latestSavedRecord);
+      }, [latestSavedRecord, handleOpenFromLibrary]);
+
+      const handleOpenPreviewFromContextualBar = useCallback(() => {
+        setFocusMode(true);
+        window.requestAnimationFrame(() => {
+          previewScrollRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        });
+      }, []);
+
       const filteredLessons = useMemo(() => {
         const q = curriculumSearch.trim().toLowerCase();
         if (!q) return allTrackLessons.map((les, idx) => ({ les, idx }));
@@ -833,8 +901,30 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
               </button>
             </div>
 
-            {/* 3 + 4. شارة النموذج المرجعي المصغّرة + زر الأدوات (Ctrl+K) */}
+            {/* 3 + 4. اختصار متابعة آخر حصة + شارة النموذج المرجعي المصغّرة + زر الأدوات (Ctrl+K) */}
             <div className="flex items-center gap-1.5 shrink-0">
+              {latestSavedRecord && deskView === "EDITOR" && (
+                <button
+                  type="button"
+                  onClick={handleResumeLastSession}
+                  data-header-resume-btn="true"
+                  className="print:hidden no-print hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-teal-50 hover:border-teal-300 text-slate-700 hover:text-teal-900 px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer max-w-[165px]"
+                  title={
+                    isFr
+                      ? `Reprendre : ${latestSavedRecord.titleFr || latestSavedRecord.titleAr}`
+                      : `متابعة آخر حصة: ${latestSavedRecord.titleAr}`
+                  }
+                >
+                  <ResumeIcon
+                    className="w-3.5 h-3.5 text-teal-700 shrink-0"
+                    strokeWidth={DESK_ICON_STROKE.CONTROL}
+                  />
+                  <span className="truncate">
+                    {isFr ? "Reprendre" : "متابعة آخر حصة"}
+                  </span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => setIsVaultDrawerOpen(true)}
@@ -1282,6 +1372,12 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
 
                       {activeTab === "DS" ? (
                         <div className="space-y-2.5">
+                          <DsTagCoverageBadge
+                            selectedLessons={activeDsSelectedLessons}
+                            expectedStationLessons={expectedDsStationLessons}
+                            docLang={docLang}
+                          />
+
                           <div className="space-y-1.5">
                             <label className="text-xs font-bold text-slate-700">
                               {isFr ? "Modèle" : "نموذج الفرض"}
@@ -2014,6 +2110,24 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
               </main>
             </div>
           )}
+
+          {/* شريط الإجراءات السياقي عند اختيار أكثر من درس في DS */}
+          <DsContextualActionBar
+            visible={
+              deskView === "EDITOR" &&
+              activeTab === "DS" &&
+              !focusMode &&
+              selectedLessonIndices.length > 1 &&
+              dismissedBarSig !== dsSelectionSignature
+            }
+            selectedCount={selectedLessonIndices.length}
+            totalWeightPercent={activeDsTotalWeight}
+            docLang={docLang}
+            onEqualizeWeights={onEqualizeDsWeights}
+            onRegenerateVariant={onRegenerateVariant}
+            onOpenPreview={handleOpenPreviewFromContextualBar}
+            onDismiss={() => setDismissedBarSig(dsSelectionSignature)}
+          />
 
           {/* بوابة الأسلاك السريعة */}
           <CycleHubPopover

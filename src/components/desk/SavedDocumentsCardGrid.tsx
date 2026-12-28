@@ -60,6 +60,7 @@ const MoreIcon = DESK_ACTION_ICONS.more;
 const EmptySearchIcon = DESK_ACTION_ICONS.emptySearch;
 const BackupExportIcon = DESK_ACTION_ICONS.backupExport;
 const BackupImportIcon = DESK_ACTION_ICONS.backupImport;
+const ResumeIcon = DESK_ACTION_ICONS.resume;
 
 /**
  * شبكة بطاقات «مكتبتي المحفوظة» بتشريح بطاقة موحّد، إجراءات منظّمة وقائمة ⋯ محمية،
@@ -281,6 +282,82 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
             isFullPane ? "p-5" : "p-3.5"
           }`}
         >
+          {/* بطاقة «متابعة آخر حصة» (Today / Resume View) من نفس مصدر الحقيقة IndexedDB */}
+          {isFullPane && records.length > 0 && (() => {
+            const latest = records[0];
+            const latestKind = inferDeskTabFromSavedExam(latest);
+            const latestDocSpec = getDeskDocIconSpec(latestKind);
+            const LatestDocIcon = latestDocSpec.icon;
+            const latestTypeLabel = isFr
+              ? DESK_BUNDLE_ORDER.find((t) => t.id === latestKind)?.labelFr ||
+                latestKind
+              : getTabLabelAr(latestKind);
+            const latestTitle = isFr
+              ? latest.titleFr || latest.titleAr
+              : latest.titleAr;
+            const latestDate = formatShortDate(
+              latest.updatedAtIso || latest.createdAtIso,
+              isFr
+            );
+            return (
+              <div
+                data-resume-last-session="true"
+                className="print:hidden no-print rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
+                    <ResumeIcon
+                      className="w-[18px] h-[18px]"
+                      strokeWidth={DESK_ICON_STROKE.STAT}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold text-teal-900">
+                      <span>
+                        {isFr ? "Reprendre la dernière séance" : "متابعة آخر حصة"}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-black ${latestDocSpec.badgeClass}`}
+                      >
+                        <LatestDocIcon
+                          className="w-3 h-3 shrink-0"
+                          strokeWidth={DESK_ICON_STROKE.CONTROL}
+                        />
+                        <span>{latestTypeLabel}</span>
+                      </span>
+                      <span className="font-mono text-slate-600">
+                        {latest.trackCode.replace(/_/g, " ")}
+                      </span>
+                      {latestDate && (
+                        <span className="font-mono text-slate-500 tabular-nums">
+                          · {latestDate}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      title={latestTitle}
+                      className="text-xs font-black text-slate-900 truncate mt-0.5"
+                    >
+                      {latestTitle}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onOpenRecord(latest)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 text-xs font-black transition cursor-pointer shrink-0 shadow-2xs"
+                >
+                  <FolderOpen
+                    className="w-3.5 h-3.5 shrink-0"
+                    strokeWidth={DESK_ICON_STROKE.CONTROL}
+                  />
+                  <span>{isFr ? "Reprendre" : "متابعة الآن"}</span>
+                </button>
+              </div>
+            );
+          })()}
+
           {/* بطاقات الإحصائيات المصغرة داخل شاشة مكتبتي */}
           {isFullPane && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

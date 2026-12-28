@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  AlertTriangle,
   Award,
   BookmarkCheck,
   BookOpen,
@@ -8,12 +9,14 @@ import {
   Compass,
   Copy,
   Download,
+  Eye,
   FileCheck2,
   FileCode2,
   FileText,
   FolderHeart,
   Globe,
   GraduationCap,
+  History,
   Languages,
   Layers,
   ListChecks,
@@ -27,8 +30,11 @@ import {
   PanelRightOpen,
   PenLine,
   Printer,
+  RefreshCw,
   Save,
+  Scale,
   SearchX,
+  Target,
   Trash2,
   Upload,
   UserCheck,
@@ -150,6 +156,12 @@ export const DESK_ACTION_ICONS = {
   certification: Award,
   backupExport: Download,
   backupImport: Upload,
+  resume: History,
+  coverage: Target,
+  warning: AlertTriangle,
+  equalize: Scale,
+  variant: RefreshCw,
+  preview: Eye,
 } as const satisfies Record<string, LucideIcon>;
 
 export function getDeskDocIconSpec(tabId: DeskDocumentTabId): DeskIconSpec {
