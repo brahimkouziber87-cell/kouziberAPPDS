@@ -1,16 +1,22 @@
-import React, { useEffect, useMemo } from "react";
-import { Check, GraduationCap, X } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { GraduationCap } from "lucide-react";
 import { CURRICULUM_DB, type TrackData } from "../../data/curriculum";
 import {
+  DESK_ACTION_ICONS,
   DESK_CYCLE_ICON_MAP,
   DESK_ICON_STROKE,
   type DeskCycleId,
 } from "./deskIcons";
 
+const CheckIcon = DESK_ACTION_ICONS.saved;
+const CloseIcon = DESK_ACTION_ICONS.close;
+const SearchIcon = DESK_ACTION_ICONS.search;
+
 export interface CycleHubPopoverProps {
   isOpen: boolean;
   selectedTrackCode: string;
   docLang: "AR" | "FR" | "BILINGUAL";
+  savedCountsByTrack?: Readonly<Record<string, number>>;
   onSelectTrack: (trackCode: string) => void;
   onClose: () => void;
 }
@@ -51,8 +57,20 @@ function getTrackStreamBadgeClass(
  * بأيقونات الأسلاك الموحّدة وشارات التمييز بين المسلك العام (AR) والدولي (BIOF / AEFE).
  */
 export const CycleHubPopover: React.FC<CycleHubPopoverProps> = React.memo(
-  ({ isOpen, selectedTrackCode, docLang, onSelectTrack, onClose }) => {
+  ({
+    isOpen,
+    selectedTrackCode,
+    docLang,
+    savedCountsByTrack,
+    onSelectTrack,
+    onClose,
+  }) => {
     const isFr = docLang === "FR";
+    const [searchQuery, setSearchQuery] = useState("");
+
+    useEffect(() => {
+      if (!isOpen) setSearchQuery("");
+    }, [isOpen]);
 
     const groups = useMemo<CycleGroup[]>(() => {
       const entries = Object.entries(CURRICULUM_DB).map(([code, data]) => ({
@@ -102,6 +120,21 @@ export const CycleHubPopover: React.FC<CycleHubPopoverProps> = React.memo(
 
       return list.filter((g) => g.tracks.length > 0);
     }, []);
+
+    const filteredGroups = useMemo<CycleGroup[]>(() => {
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return groups;
+      return groups
+        .map((group) => ({
+          ...group,
+          tracks: group.tracks.filter(({ code, data }) =>
+            `${code} ${data.labelAr} ${data.labelFr}`
+              .toLowerCase()
+              .includes(q)
+          ),
+        }))
+        .filter((g) => g.tracks.length > 0);
+    }, [groups, searchQuery]);
 
     useEffect(() => {
       if (!isOpen) return;
@@ -161,13 +194,42 @@ export const CycleHubPopover: React.FC<CycleHubPopoverProps> = React.memo(
                 className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition cursor-pointer"
                 aria-label={isFr ? "Fermer" : "إغلاق"}
               >
-                <X className="w-4 h-4" strokeWidth={DESK_ICON_STROKE.CARD} />
+                <CloseIcon className="w-4 h-4" strokeWidth={DESK_ICON_STROKE.CARD} />
               </button>
             </div>
           </div>
 
-          <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-[72vh] overflow-y-auto items-stretch">
-            {groups.map((group) => {
+          {/* شريط البحث السريع داخل المسالك الـ 19 */}
+          <div className="px-4 py-2.5 border-b border-slate-100 bg-white">
+            <div className="relative">
+              <SearchIcon
+                className="w-3.5 h-3.5 text-slate-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={DESK_ICON_STROKE.CONTROL}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  isFr
+                    ? "Rechercher une filière (ex: 2BAC, PC, SM, AEFE)..."
+                    : "ابحث عن مسلك (مثال: الثانية باك، علوم فيزيائية، BIOF)..."
+                }
+                aria-label={isFr ? "Filtrer les filières" : "تصفية المسالك"}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 ps-8 pe-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white transition"
+              />
+            </div>
+          </div>
+
+          <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-[65vh] overflow-y-auto items-stretch">
+            {filteredGroups.length === 0 ? (
+              <div className="md:col-span-2 py-8 text-center text-xs font-bold text-slate-500">
+                {isFr
+                  ? "Aucune filière ne correspond à votre recherche."
+                  : "لا يوجد مسلك مطابق لعبارة البحث."}
+              </div>
+            ) : (
+              filteredGroups.map((group) => {
               const cycleSpec = DESK_CYCLE_ICON_MAP[group.id];
               const CycleIcon = cycleSpec.icon;
               const hasActiveTrack = group.tracks.some(
@@ -206,6 +268,7 @@ export const CycleHubPopover: React.FC<CycleHubPopoverProps> = React.memo(
                     {group.tracks.map(({ code, data }) => {
                       const active = code === selectedTrackCode;
                       const streamKind = getTrackStreamKind(code, data);
+                      const savedCount = savedCountsByTrack?.[code] ?? 0;
 
                       return (
                         <button
@@ -223,7 +286,7 @@ export const CycleHubPopover: React.FC<CycleHubPopoverProps> = React.memo(
                           }`}
                         >
                           {active && (
-                            <Check
+                            <CheckIcon
                               className="w-3.5 h-3.5 shrink-0"
                               strokeWidth={2.5}
                             />
@@ -239,13 +302,30 @@ export const CycleHubPopover: React.FC<CycleHubPopoverProps> = React.memo(
                           >
                             {streamKind}
                           </span>
+                          {savedCount > 0 && (
+                            <span
+                              title={
+                                isFr
+                                  ? `${savedCount} document(s) enregistré(s)`
+                                  : `${savedCount} وثيقة محفوظة`
+                              }
+                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono font-black tabular-nums shrink-0 ${
+                                active
+                                  ? "bg-white/25 text-white"
+                                  : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                              }`}
+                            >
+                              {savedCount}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
                 </section>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       </div>

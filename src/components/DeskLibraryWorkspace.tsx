@@ -685,6 +685,16 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
 
       const dsKeysForSem = Object.keys(currentTrack.semesters[semester] || {});
 
+      const savedCountsByTrack = useMemo<Record<string, number>>(() => {
+        const counts: Record<string, number> = {};
+        for (const rec of savedItems) {
+          if (rec.trackCode) {
+            counts[rec.trackCode] = (counts[rec.trackCode] || 0) + 1;
+          }
+        }
+        return counts;
+      }, [savedItems]);
+
       const expectedDsStationLessons: LessonItem[] = useMemo(
         () => currentTrack.semesters[semester]?.[dsKey] || [],
         [currentTrack, semester, dsKey]
@@ -989,6 +999,8 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
                 onPrintRecord={handlePrintSaved}
                 onDuplicateRecord={handleDuplicateSaved}
                 onDeleteRecord={handleRemoveSaved}
+                onOpenGoldenVault={() => setIsVaultDrawerOpen(true)}
+                onReturnToEditor={() => setDeskView("EDITOR")}
                 onExportFullBackup={handleExportFullBackup}
                 onImportFullBackupText={handleImportFullBackupText}
               />
@@ -2134,6 +2146,7 @@ export const DeskLibraryWorkspace: React.FC<DeskLibraryWorkspaceProps> =
             isOpen={isCycleHubOpen}
             selectedTrackCode={selectedTrackCode}
             docLang={docLang}
+            savedCountsByTrack={savedCountsByTrack}
             onSelectTrack={(code) => {
               onSelectTrackCode(code);
               setDeskView("EDITOR");

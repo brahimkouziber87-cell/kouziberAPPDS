@@ -1,10 +1,13 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  AlertCircle,
   AlertTriangle,
   Award,
   BookmarkCheck,
   BookOpen,
   Check,
+  CheckCircle2,
+  CircleDashed,
   ClipboardList,
   Compass,
   Copy,
@@ -13,12 +16,16 @@ import {
   FileCheck2,
   FileCode2,
   FileText,
+  Filter,
   FolderHeart,
+  FolderOpen,
   Globe,
   GraduationCap,
   History,
   Languages,
   Layers,
+  LayoutGrid,
+  List,
   ListChecks,
   LogOut,
   Map,
@@ -31,14 +38,17 @@ import {
   PenLine,
   Printer,
   RefreshCw,
+  RotateCcw,
   Save,
   Scale,
+  Search,
   SearchX,
   Target,
   Trash2,
   Upload,
   UserCheck,
   Wrench,
+  X,
 } from "lucide-react";
 import type { DeskDocumentTabId } from "./deskLibraryTypes";
 
@@ -48,6 +58,7 @@ export interface DeskIconSpec {
   icon: LucideIcon;
   badgeClass: string;
   iconClass: string;
+  accentBorderClass: string;
 }
 
 /**
@@ -74,31 +85,37 @@ export const DESK_DOC_ICON_MAP: Record<DeskDocumentTabId, DeskIconSpec> = {
     icon: BookOpen,
     badgeClass: "bg-teal-50 text-teal-800 border-teal-200",
     iconClass: "text-teal-700",
+    accentBorderClass: "border-s-teal-600",
   },
   SUMMARY: {
     icon: FileText,
     badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
     iconClass: "text-sky-700",
+    accentBorderClass: "border-s-sky-500",
   },
   FICHE: {
     icon: ClipboardList,
     badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200",
     iconClass: "text-indigo-700",
+    accentBorderClass: "border-s-indigo-500",
   },
   SERIE: {
     icon: ListChecks,
     badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
     iconClass: "text-amber-700",
+    accentBorderClass: "border-s-amber-500",
   },
   DS: {
     icon: FileCheck2,
-    badgeClass: "bg-teal-50 text-teal-900 border-teal-300",
-    iconClass: "text-teal-800",
+    badgeClass: "bg-rose-50 text-rose-900 border-rose-200",
+    iconClass: "text-rose-700",
+    accentBorderClass: "border-s-rose-500",
   },
   DM: {
     icon: NotebookPen,
     badgeClass: "bg-slate-100 text-slate-800 border-slate-200",
     iconClass: "text-slate-700",
+    accentBorderClass: "border-s-slate-400",
   },
 };
 
@@ -110,21 +127,25 @@ export const DESK_CYCLE_ICON_MAP: Record<DeskCycleId, DeskIconSpec> = {
     icon: Compass,
     badgeClass: "bg-teal-50 text-teal-800 border-teal-200",
     iconClass: "text-teal-700",
+    accentBorderClass: "border-s-teal-600",
   },
   "1BAC": {
     icon: Layers,
     badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
     iconClass: "text-sky-700",
+    accentBorderClass: "border-s-sky-500",
   },
   "2BAC": {
     icon: GraduationCap,
     badgeClass: "bg-slate-100 text-slate-800 border-slate-300",
     iconClass: "text-slate-800",
+    accentBorderClass: "border-s-slate-600",
   },
   AEFE: {
     icon: Globe,
     badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200",
     iconClass: "text-indigo-700",
+    accentBorderClass: "border-s-indigo-500",
   },
 };
 
@@ -162,6 +183,16 @@ export const DESK_ACTION_ICONS = {
   equalize: Scale,
   variant: RefreshCw,
   preview: Eye,
+  search: Search,
+  filter: Filter,
+  reset: RotateCcw,
+  open: FolderOpen,
+  close: X,
+  checkCircle: CheckCircle2,
+  circleDashed: CircleDashed,
+  alertCircle: AlertCircle,
+  viewGrid: LayoutGrid,
+  viewList: List,
 } as const satisfies Record<string, LucideIcon>;
 
 export function getDeskDocIconSpec(tabId: DeskDocumentTabId): DeskIconSpec {

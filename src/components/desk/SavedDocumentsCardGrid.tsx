@@ -1,15 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertCircle,
-  BookOpen,
-  Check,
-  FileText,
-  Filter,
-  FolderOpen,
-  RotateCcw,
-  Search,
-  X,
-} from "lucide-react";
+import { BookOpen, FileText } from "lucide-react";
 import type { SavedExamRecord } from "../../services/firebaseExamsService";
 import {
   DESK_BUNDLE_ORDER,
@@ -39,6 +29,8 @@ export interface SavedDocumentsCardGridProps {
   onPrintRecord: (record: SavedExamRecord) => void;
   onDuplicateRecord: (record: SavedExamRecord) => void;
   onDeleteRecord: (id: string) => void;
+  onOpenGoldenVault?: () => void;
+  onReturnToEditor?: () => void;
   onExportFullBackup?: () => Promise<void> | void;
   onImportFullBackupText?: (jsonText: string) => Promise<{
     valid: boolean;
@@ -61,6 +53,15 @@ const EmptySearchIcon = DESK_ACTION_ICONS.emptySearch;
 const BackupExportIcon = DESK_ACTION_ICONS.backupExport;
 const BackupImportIcon = DESK_ACTION_ICONS.backupImport;
 const ResumeIcon = DESK_ACTION_ICONS.resume;
+const SearchIcon = DESK_ACTION_ICONS.search;
+const FilterIcon = DESK_ACTION_ICONS.filter;
+const ResetIcon = DESK_ACTION_ICONS.reset;
+const OpenIcon = DESK_ACTION_ICONS.open;
+const CloseIcon = DESK_ACTION_ICONS.close;
+const CheckIcon = DESK_ACTION_ICONS.saved;
+const AlertCircleIcon = DESK_ACTION_ICONS.alertCircle;
+const ViewGridIcon = DESK_ACTION_ICONS.viewGrid;
+const ViewListIcon = DESK_ACTION_ICONS.viewList;
 
 /**
  * شبكة بطاقات «مكتبتي المحفوظة» بتشريح بطاقة موحّد، إجراءات منظّمة وقائمة ⋯ محمية،
@@ -80,6 +81,8 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
       onPrintRecord,
       onDuplicateRecord,
       onDeleteRecord,
+      onOpenGoldenVault,
+      onReturnToEditor,
       onExportFullBackup,
       onImportFullBackupText,
     }) => {
@@ -89,6 +92,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
       const [typeFilter, setTypeFilter] = useState<DocTypeFilter>("ALL");
       const [trackFilter, setTrackFilter] = useState<string>("ALL");
       const [onlyCurrentLesson, setOnlyCurrentLesson] = useState(false);
+      const [viewMode, setViewMode] = useState<"GRID" | "LIST">("GRID");
       const [openMenuId, setOpenMenuId] = useState<string | null>(null);
       const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(
         null
@@ -197,6 +201,34 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
         return unique.size;
       }, [records]);
 
+      const countsByType = useMemo<Record<DeskDocumentTabId, number>>(() => {
+        const counts: Record<DeskDocumentTabId, number> = {
+          COURS: 0,
+          SUMMARY: 0,
+          FICHE: 0,
+          SERIE: 0,
+          DS: 0,
+          DM: 0,
+        };
+        for (const rec of records) {
+          if (trackFilter !== "ALL" && rec.trackCode !== trackFilter) continue;
+          if (
+            onlyCurrentLesson &&
+            !recordMatchesCurrentLesson(
+              rec,
+              currentTrackCode,
+              currentLessonAr,
+              currentLessonFr
+            )
+          ) {
+            continue;
+          }
+          const tab = inferDeskTabFromSavedExam(rec);
+          counts[tab] += 1;
+        }
+        return counts;
+      }, [records, trackFilter, onlyCurrentLesson, currentTrackCode, currentLessonAr, currentLessonFr]);
+
       const filteredRecords = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return records.filter((rec) => {
@@ -255,22 +287,36 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
           id: "docs",
           value: records.length,
           label: isFr ? "Documents enregistrés" : "الوثائق المحفوظة",
+          hint: isFr ? "Afficher tout" : "عرض الكل",
           icon: FileText,
           iconWrapClass: "bg-teal-50 text-teal-700 border-teal-100",
+          onClick: handleResetFilters,
         },
         {
           id: "golden",
           value: goldenModelsCount,
           label: isFr ? "Modèles de référence" : "النماذج المرجعية",
+          hint: isFr ? "Ouvrir le coffre" : "فتح الخزنة",
           icon: VaultIcon,
           iconWrapClass: "bg-sky-50 text-sky-700 border-sky-100",
+          onClick: onOpenGoldenVault,
         },
         {
           id: "lessons",
           value: coveredLessonsCount,
           label: isFr ? "Chapitres couverts" : "الدروس المغطاة",
+          hint: onlyCurrentLesson
+            ? isFr
+              ? "Filtre actif"
+              : "تصفية مفعّلة"
+            : isFr
+            ? "Filtrer chapitre actuel"
+            : "الدرس الحالي",
           icon: BookOpen,
-          iconWrapClass: "bg-slate-100 text-slate-700 border-slate-200",
+          iconWrapClass: onlyCurrentLesson
+            ? "bg-teal-700 text-white border-teal-800"
+            : "bg-slate-100 text-slate-700 border-slate-200",
+          onClick: () => setOnlyCurrentLesson((v) => !v),
         },
       ] as const;
 
@@ -348,7 +394,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                   onClick={() => onOpenRecord(latest)}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 text-xs font-black transition cursor-pointer shrink-0 shadow-2xs"
                 >
-                  <FolderOpen
+                  <OpenIcon
                     className="w-3.5 h-3.5 shrink-0"
                     strokeWidth={DESK_ICON_STROKE.CONTROL}
                   />
@@ -358,33 +404,48 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
             );
           })()}
 
-          {/* بطاقات الإحصائيات المصغرة داخل شاشة مكتبتي */}
+          {/* بطاقات الإحصائيات التفاعلية المصغرة داخل شاشة مكتبتي */}
           {isFullPane && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {statCards.map((stat) => {
                 const StatIcon = stat.icon;
+                const clickable = typeof stat.onClick === "function";
                 return (
-                  <div
+                  <button
                     key={stat.id}
-                    className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 py-3 flex items-center gap-3 transition-colors hover:border-slate-300"
+                    type="button"
+                    disabled={!clickable}
+                    onClick={stat.onClick}
+                    className={`w-full text-start rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 py-3 flex items-center justify-between gap-3 transition-all ${
+                      clickable
+                        ? "hover:border-teal-300 hover:bg-white hover:shadow-xs cursor-pointer"
+                        : "cursor-default"
+                    }`}
                   >
-                    <div
-                      className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${stat.iconWrapClass}`}
-                    >
-                      <StatIcon
-                        className="w-[18px] h-[18px]"
-                        strokeWidth={DESK_ICON_STROKE.STAT}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-lg font-black text-slate-900 leading-none tabular-nums">
-                        {stat.value}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${stat.iconWrapClass}`}
+                      >
+                        <StatIcon
+                          className="w-[18px] h-[18px]"
+                          strokeWidth={DESK_ICON_STROKE.STAT}
+                        />
                       </div>
-                      <div className="text-[11px] font-semibold text-slate-600 mt-1 truncate">
-                        {stat.label}
+                      <div className="min-w-0">
+                        <div className="text-lg font-black text-slate-900 leading-none tabular-nums">
+                          {stat.value}
+                        </div>
+                        <div className="text-[11px] font-semibold text-slate-600 mt-1 truncate">
+                          {stat.label}
+                        </div>
                       </div>
                     </div>
-                  </div>
+                    {clickable && (
+                      <span className="text-[10px] font-bold text-slate-500 shrink-0 hidden sm:inline">
+                        {stat.hint}
+                      </span>
+                    )}
+                  </button>
                 );
               })}
             </div>
@@ -467,7 +528,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search
+                <SearchIcon
                   className="w-3.5 h-3.5 text-slate-500 absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={DESK_ICON_STROKE.CONTROL}
                 />
@@ -488,22 +549,6 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                   className="w-56 rounded-xl border border-slate-200 bg-slate-50 ps-8 pe-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white transition"
                 />
               </div>
-
-              <select
-                value={typeFilter}
-                onChange={(e) =>
-                  setTypeFilter(e.target.value as DocTypeFilter)
-                }
-                aria-label={isFr ? "Filtrer par type" : "تصفية حسب نوع الوثيقة"}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              >
-                <option value="ALL">{isFr ? "Tous types" : "كل الأنواع"}</option>
-                {DESK_BUNDLE_ORDER.map((meta) => (
-                  <option key={meta.id} value={meta.id}>
-                    {isFr ? meta.labelFr : meta.labelAr}
-                  </option>
-                ))}
-              </select>
 
               <select
                 value={trackFilter}
@@ -531,12 +576,55 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                 }`}
               >
-                <Filter
+                <FilterIcon
                   className="w-3.5 h-3.5 shrink-0"
                   strokeWidth={DESK_ICON_STROKE.CONTROL}
                 />
                 <span>{isFr ? "Chapitre actuel" : "الدرس الحالي فقط"}</span>
               </button>
+
+              {isFullPane && (
+                <div
+                  role="group"
+                  aria-label={isFr ? "Mode d'affichage" : "نمط العرض"}
+                  className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === "GRID"}
+                    onClick={() => setViewMode("GRID")}
+                    title={isFr ? "Vue grille" : "عرض شبكي"}
+                    aria-label={isFr ? "Vue grille" : "عرض شبكي"}
+                    className={`p-1.5 rounded-lg transition cursor-pointer ${
+                      viewMode === "GRID"
+                        ? "bg-white text-teal-800 shadow-2xs"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <ViewGridIcon
+                      className="w-3.5 h-3.5"
+                      strokeWidth={DESK_ICON_STROKE.CONTROL}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === "LIST"}
+                    onClick={() => setViewMode("LIST")}
+                    title={isFr ? "Vue liste compacte" : "عرض قائمة مضغوطة"}
+                    aria-label={isFr ? "Vue liste compacte" : "عرض قائمة مضغوطة"}
+                    className={`p-1.5 rounded-lg transition cursor-pointer ${
+                      viewMode === "LIST"
+                        ? "bg-white text-teal-800 shadow-2xs"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <ViewListIcon
+                      className="w-3.5 h-3.5"
+                      strokeWidth={DESK_ICON_STROKE.CONTROL}
+                    />
+                  </button>
+                </div>
+              )}
 
               {hasActiveFilters && (
                 <button
@@ -544,7 +632,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                   onClick={handleResetFilters}
                   className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-900 cursor-pointer"
                 >
-                  <RotateCcw
+                  <ResetIcon
                     className="w-3.5 h-3.5"
                     strokeWidth={DESK_ICON_STROKE.CONTROL}
                   />
@@ -552,6 +640,70 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                 </button>
               )}
             </div>
+          </div>
+
+          {/* شارات التصفية السريعة حسب نوع الوثيقة مع العدادات الحية */}
+          <div
+            role="group"
+            aria-label={isFr ? "Filtrer par type de document" : "تصفية سريعة حسب نوع الوثيقة"}
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <button
+              type="button"
+              aria-pressed={typeFilter === "ALL"}
+              onClick={() => setTypeFilter("ALL")}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                typeFilter === "ALL"
+                  ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                  : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+              }`}
+            >
+              <span>{isFr ? "Tous" : "الكل"}</span>
+              <span
+                className={`px-1 py-0.5 rounded text-[10px] font-mono font-black tabular-nums leading-none ${
+                  typeFilter === "ALL"
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-200/80 text-slate-700"
+                }`}
+              >
+                {Object.values(countsByType).reduce((a, b) => a + b, 0)}
+              </span>
+            </button>
+
+            {DESK_BUNDLE_ORDER.map((meta) => {
+              const active = typeFilter === meta.id;
+              const spec = getDeskDocIconSpec(meta.id);
+              const Icon = spec.icon;
+              const count = countsByType[meta.id];
+              return (
+                <button
+                  key={meta.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTypeFilter(meta.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                    active
+                      ? `${spec.badgeClass} ring-2 ring-teal-200/80 shadow-2xs`
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 shrink-0 ${spec.iconClass}`}
+                    strokeWidth={DESK_ICON_STROKE.CONTROL}
+                  />
+                  <span>{isFr ? meta.shortFr : meta.shortAr}</span>
+                  <span
+                    className={`px-1 py-0.5 rounded text-[10px] font-mono font-black tabular-nums leading-none ${
+                      active
+                        ? "bg-white/70 text-slate-900"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {backupNotice && (
@@ -565,12 +717,12 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
             >
               <div className="flex items-center gap-2 min-w-0">
                 {backupNotice.tone === "success" ? (
-                  <Check
+                  <CheckIcon
                     className="w-4 h-4 text-emerald-700 shrink-0"
                     strokeWidth={DESK_ICON_STROKE.CARD}
                   />
                 ) : (
-                  <AlertCircle
+                  <AlertCircleIcon
                     className="w-4 h-4 text-rose-700 shrink-0"
                     strokeWidth={DESK_ICON_STROKE.CARD}
                   />
@@ -583,7 +735,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                 aria-label={isFr ? "Fermer la notification" : "إغلاق التنبيه"}
                 className="p-1 rounded-lg hover:bg-black/5 transition cursor-pointer shrink-0"
               >
-                <X className="w-3.5 h-3.5" strokeWidth={DESK_ICON_STROKE.CONTROL} />
+                <CloseIcon className="w-3.5 h-3.5" strokeWidth={DESK_ICON_STROKE.CONTROL} />
               </button>
             </div>
           )}
@@ -624,29 +776,49 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                     : "احفظ دروسك أو سلاسل التمارين أو الفروض من المحرر (Ctrl+S) لتظهر هنا تلقائياً."}
                 </p>
               </div>
-              {hasActiveFilters && (
+              {hasActiveFilters ? (
                 <button
                   type="button"
                   onClick={handleResetFilters}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 px-3 py-1.5 text-xs font-black text-teal-800 transition cursor-pointer shadow-2xs"
                 >
-                  <RotateCcw
+                  <ResetIcon
                     className="w-3.5 h-3.5"
                     strokeWidth={DESK_ICON_STROKE.CONTROL}
                   />
                   <span>{isFr ? "Effacer les filtres" : "مسح التصفية"}</span>
                 </button>
+              ) : (
+                onReturnToEditor && (
+                  <button
+                    type="button"
+                    onClick={onReturnToEditor}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 px-3 py-1.5 text-xs font-black text-white transition cursor-pointer shadow-2xs"
+                  >
+                    <OpenIcon
+                      className="w-3.5 h-3.5"
+                      strokeWidth={DESK_ICON_STROKE.CONTROL}
+                    />
+                    <span>
+                      {isFr
+                        ? "Retourner à l'éditeur"
+                        : "العودة للمحرر لإنشاء أول وثيقة"}
+                    </span>
+                  </button>
+                )
               )}
             </div>
           ) : (
             <div
               className={
                 isFullPane
-                  ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 items-stretch"
+                  ? viewMode === "LIST"
+                    ? "flex flex-col gap-2"
+                    : "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 items-stretch"
                   : "space-y-2.5 max-h-[340px] overflow-y-auto"
               }
             >
-              {filteredRecords.map((rec) => {
+              {filteredRecords.map((rec, idx) => {
                 const kind = inferDeskTabFromSavedExam(rec);
                 const docSpec = getDeskDocIconSpec(kind);
                 const DocIcon = docSpec.icon;
@@ -668,18 +840,29 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                 );
                 const isMenuOpen = openMenuId === rec.id;
                 const isConfirming = confirmDeleteId === rec.id;
+                const openMenuDown = isFullPane && (viewMode === "LIST" ? idx < 2 : idx < 3);
 
                 return (
                   <article
                     key={rec.id}
-                    className={`rounded-xl border border-slate-200/90 bg-white shadow-xs transition-all hover:border-teal-300 hover:shadow-sm p-3.5 h-full flex flex-col justify-between gap-3 relative ${
+                    className={`rounded-xl border border-slate-200/90 border-s-4 ${docSpec.accentBorderClass} bg-white shadow-xs transition-all hover:border-teal-300 hover:shadow-sm ${
+                      isFullPane && viewMode === "LIST"
+                        ? "px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
+                        : "p-3.5 h-full flex flex-col justify-between gap-3"
+                    } relative ${
                       isMenuOpen ? "z-20 border-teal-300 shadow-sm" : "z-0"
                     }`}
                   >
                     {/* الرأس والمحتوى */}
-                    <div className="space-y-2.5">
+                    <div
+                      className={
+                        isFullPane && viewMode === "LIST"
+                          ? "flex items-center gap-3 min-w-0 flex-1"
+                          : "space-y-2.5"
+                      }
+                    >
                       {/* صف البيانات الوصفية المخفف */}
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2 shrink-0">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10.5px] font-black shrink-0 ${docSpec.badgeClass}`}
                         >
@@ -690,37 +873,47 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                           <span>{typeLabel}</span>
                         </span>
 
-                        <div className="flex items-center gap-1.5 min-w-0 text-[10.5px] font-mono text-slate-600">
-                          <span className="font-bold truncate">
-                            {rec.trackCode.replace(/_/g, " ")}
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className="text-slate-300 shrink-0"
-                          >
-                            ·
-                          </span>
-                          <span
-                            className={`font-black shrink-0 ${
-                              langBadge === "BIOF"
-                                ? "text-sky-700"
-                                : "text-slate-500"
-                            }`}
-                          >
-                            {langBadge}
-                          </span>
-                        </div>
+                        {!(isFullPane && viewMode === "LIST") && (
+                          <div className="flex items-center gap-1.5 min-w-0 text-[10.5px] font-mono text-slate-600">
+                            <span className="font-bold truncate">
+                              {rec.trackCode.replace(/_/g, " ")}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="text-slate-300 shrink-0"
+                            >
+                              ·
+                            </span>
+                            <span
+                              className={`font-black shrink-0 ${
+                                langBadge === "BIOF"
+                                  ? "text-sky-700"
+                                  : "text-slate-500"
+                              }`}
+                            >
+                              {langBadge}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* العنوان والدرس */}
                       <button
                         type="button"
                         onClick={() => onOpenRecord(rec)}
-                        className="w-full text-start cursor-pointer space-y-1 group"
+                        className={`text-start cursor-pointer group ${
+                          isFullPane && viewMode === "LIST"
+                            ? "min-w-0 flex-1"
+                            : "w-full space-y-1"
+                        }`}
                       >
                         <h3
                           title={fullTitle}
-                          className="text-[13px] font-black text-slate-900 group-hover:text-teal-800 transition-colors leading-snug line-clamp-2 min-h-[2.35rem]"
+                          className={`text-[13px] font-black text-slate-900 group-hover:text-teal-800 transition-colors leading-snug ${
+                            isFullPane && viewMode === "LIST"
+                              ? "truncate"
+                              : "line-clamp-2 min-h-[2.35rem]"
+                          }`}
                         >
                           {fullTitle}
                         </h3>
@@ -729,14 +922,22 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                             title={lessonDisplay}
                             className="text-[11px] font-semibold text-slate-600 line-clamp-1"
                           >
-                            {lessonDisplay}
+                            {isFullPane && viewMode === "LIST"
+                              ? `${rec.trackCode.replace(/_/g, " ")} · ${langBadge} · ${lessonDisplay}`
+                              : lessonDisplay}
                           </p>
                         )}
                       </button>
                     </div>
 
                     {/* شريط الإجراءات السفلي النظيف: فتح + طباعة + قائمة ⋯ */}
-                    <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div
+                      className={
+                        isFullPane && viewMode === "LIST"
+                          ? "flex items-center gap-2 shrink-0"
+                          : "pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2"
+                      }
+                    >
                       <span className="text-[10.5px] font-mono text-slate-500 tabular-nums shrink-0">
                         {dateLabel}
                       </span>
@@ -748,7 +949,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-black transition cursor-pointer shadow-2xs"
                           title={isFr ? "Ouvrir dans l'éditeur" : "فتح في المحرر"}
                         >
-                          <FolderOpen
+                          <OpenIcon
                             className="w-3.5 h-3.5 shrink-0"
                             strokeWidth={DESK_ICON_STROKE.CONTROL}
                           />
@@ -804,7 +1005,9 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                           {isMenuOpen && (
                             <div
                               role="menu"
-                              className="print:hidden no-print absolute end-0 bottom-full mb-1.5 w-48 rounded-xl border border-slate-200 bg-white shadow-xl p-1.5 z-30 space-y-1"
+                              className={`print:hidden no-print absolute end-0 ${
+                                openMenuDown ? "top-full mt-1.5" : "bottom-full mb-1.5"
+                              } w-48 rounded-xl border border-slate-200 bg-white shadow-xl p-1.5 z-30 space-y-1`}
                             >
                               <button
                                 type="button"
@@ -843,7 +1046,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                                         }}
                                         className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black transition cursor-pointer"
                                       >
-                                        <Check
+                                        <CheckIcon
                                           className="w-3.5 h-3.5"
                                           strokeWidth={DESK_ICON_STROKE.CONTROL}
                                         />
@@ -855,7 +1058,7 @@ export const SavedDocumentsCardGrid: React.FC<SavedDocumentsCardGridProps> =
                                         aria-label={isFr ? "Annuler" : "إلغاء"}
                                         className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer inline-flex items-center justify-center"
                                       >
-                                        <X
+                                        <CloseIcon
                                           className="w-3.5 h-3.5"
                                           strokeWidth={DESK_ICON_STROKE.CONTROL}
                                         />

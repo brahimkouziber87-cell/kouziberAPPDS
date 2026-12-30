@@ -1,11 +1,14 @@
 import React, { useMemo } from "react";
-import { CheckCircle2, CircleDashed } from "lucide-react";
 import type { SavedExamRecord } from "../../services/firebaseExamsService";
 import {
   computeChapterBundleStatus,
   type DeskDocumentTabId,
 } from "./deskLibraryTypes";
-import { DESK_ACTION_ICONS, DESK_ICON_STROKE } from "./deskIcons";
+import {
+  DESK_ACTION_ICONS,
+  DESK_ICON_STROKE,
+  getDeskDocIconSpec,
+} from "./deskIcons";
 
 export interface ChapterBundleStripProps {
   records: readonly SavedExamRecord[];
@@ -19,6 +22,7 @@ export interface ChapterBundleStripProps {
 }
 
 const EditingIcon = DESK_ACTION_ICONS.edit;
+const DoneIcon = DESK_ACTION_ICONS.checkCircle;
 
 /**
  * شريط رفيع من سطر واحد لتتبع «حزمة الدرس المتكاملة» للوثائق الستة للدرس المختار.
@@ -85,6 +89,8 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
           {bundle.slots.map((slot) => {
             const isDone = slot.count > 0 && slot.latestRecord !== null;
             const isActive = slot.tabId === activeTab;
+            const slotIconSpec = getDeskDocIconSpec(slot.tabId);
+            const SlotDocIcon = slotIconSpec.icon;
             const fullName = isFr ? slot.labelFr : slot.labelAr;
             const shortName = isFr ? slot.shortFr : slot.shortAr;
 
@@ -129,7 +135,7 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold border whitespace-nowrap shrink-0 transition-all cursor-pointer ${stateClass}`}
               >
                 {isDone ? (
-                  <CheckCircle2
+                  <DoneIcon
                     className={`w-3.5 h-3.5 shrink-0 ${
                       isActive ? "text-emerald-200" : "text-emerald-600"
                     }`}
@@ -141,8 +147,8 @@ export const ChapterBundleStrip: React.FC<ChapterBundleStripProps> = React.memo(
                     strokeWidth={DESK_ICON_STROKE.CONTROL}
                   />
                 ) : (
-                  <CircleDashed
-                    className="w-3.5 h-3.5 text-slate-500 shrink-0"
+                  <SlotDocIcon
+                    className={`w-3.5 h-3.5 shrink-0 ${slotIconSpec.iconClass}`}
                     strokeWidth={DESK_ICON_STROKE.CONTROL}
                   />
                 )}
